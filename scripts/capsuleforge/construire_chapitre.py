@@ -960,7 +960,9 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                          "forme": (chap.get("cameo") or {}).get("forme", "rond")},
                "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie)}
     ressources = []
-    if any(b.get("k") == "f" or b.get("m") for p in parties for s in p["sections"] for x in s["pas"] for b in x.get("diapo") or []):
+    maths_q = any("\\(" in t or "\\[" in t for p in parties for s in p["sections"] for lot in s.get("lots") or []
+                  for q in lot["questions"] for _, t in textes_question(q))   # formules \( … \) des questions de fin de section
+    if maths_q or any(b.get("k") == "f" or b.get("m") for p in parties for s in p["sections"] for x in s["pas"] for b in x.get("diapo") or []):
         (sortie / "lecteur").mkdir(exist_ok=True)
         shutil.copy2(MATHJAX, sortie / "lecteur" / "mathjax.js")
         shutil.copy2(MATHJAX.parent / "MATHJAX_LICENSE", sortie / "lecteur" / "MATHJAX_LICENSE")
