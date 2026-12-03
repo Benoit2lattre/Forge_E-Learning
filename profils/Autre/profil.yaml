@@ -1,0 +1,115 @@
+# Profil : Benoit Delattre Autre — clients personnels, formations professionnelles pour industriels
+# Charte : design system « Benoit Delattre » (Green) — tokens/colors.css, tokens/fonts.css.
+# Utilisé par QuizForge (--profil Autre) et ExoForge (--profil Autre).
+# Les options de la ligne de commande l'emportent sur ce fichier.
+
+nom: Autre
+# Autres noms acceptés pour --profil (la première lettre suffit aussi : A)
+alias: [perso2, pro2, formation2, BD2]
+# true : profil utilisé quand --profil n'est pas donné (un seul profil à true)
+defaut: false
+description: "Benoit Delattre — formations professionnelles (charte teal / terracotta, Newsreader + Manrope)"
+
+# Racine de catégorie Moodle par défaut, ex. le nom du client (vide : <classeur>/<onglet>)
+categorie: ""
+
+langues:
+  base: fr
+  mode: separe      # un test par langue si une version anglaise est demandée par le client
+
+formats: [xml, gift, yaml]
+
+# Possibles : vf, qcm, appariement, courte, numerique, essai, schema (glisser-déposer sur image, projets du pointeur), trous (texte à trous)
+types: [vf, qcm, appariement, courte, numerique, essai, schema, trous]
+
+# Tags ajoutés à chaque question (filtres de Moodle pour les questions aléatoires)
+tags:
+  fixes: []                 # ex. [Ecole1] ; ceux d'un cours ou d'une séance se donnent plutôt avec --tags "MEF;S1"
+  automatiques: [type]      # type (VF, QCM, Schema…), onglet, classeur
+
+bareme:
+  note: 1
+  penalite:
+    vf: 1
+    defaut: 0.3333333
+  qcm:
+    melanger: true
+    numerotation: abc         # abc, ABCD, 123, iii, IIII, none
+    mauvaise_option: equilibree # negative (-1/t par mauvaise case), equilibree (-1/(n-t) : cocher tout vaut 0) ou zero (déconseillé : cocher tout vaut 100 %)
+  appariement:
+    melanger: true
+  numerique:
+    penalite_unite: 0
+
+quiz:                         # composition des quiz de séance (convertir --seance n ; lu par DiagForge)
+  tirage: partiel             # partiel (k questions tirées sur N par catégorie), commun (mêmes questions pour tous,
+                              # ordre mélangé) ou mixte (séance en commun, rappels des séances précédentes tirés)
+  part_tiree: 0.33            # part des questions d'une catégorie tirée (partiel), au moins 1
+  max_tire: 10                # au plus par catégorie
+  rappel: 0.3                 # part des rappels des séances précédentes dans le quiz
+
+charte:
+  # Design system « Benoit Delattre » (Green) : tokens/colors.css, tokens/fonts.css.
+  latex_couleurs: BD_Green_ColorScheme.tex       # jeu de couleurs LaTeX (rôles \TDef, \TRes, \TAtt…) pour les formules ExoForge, rangé dans ce dossier
+  police_titres: "Newsreader"
+  police_texte: "Manrope"
+  police_code: "IBM Plex Mono"
+  polices_url: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+  couleurs:                   # mêmes noms que les jetons du design system (tiret remplacé par _)
+    teal_900: 16302C
+    teal_700: 2B4F4A          # couleur principale
+    teal_600: 356963
+    teal_500: 3F6D66          # focus
+    teal_300: 8FB0A9
+    teal_100: DCE8E5
+    terracotta_700: A8562B
+    terracotta_500: C97B4A    # accent : une mise en avant par écran
+    terracotta_300: E3AD87
+    terracotta_100: F6E4D6
+    blue_700: 3A5A78
+    blue_500: 5B84A6          # information, données
+    blue_300: A8C4D6
+    blue_100: E4EDF2
+    gold_700: 8A6A1E
+    gold_500: B9922E          # mises en valeur, citations
+    gold_300: DDBE7C
+    gold_100: F5E9CC
+    plum_700: 4F2B4B          # violet (extension du design system, accent 5 du modèle)
+    plum_500: 7A4A72
+    plum_300: B996B1
+    plum_100: EFE4EC
+    sand_50: FBF9F6           # fond de page
+    sand_100: F4F1EC          # fond des cartes
+    sand_200: E8E2D8
+    sand_300: D8D0C2          # bordures
+    sand_500: 9C9384
+    sand_700: 5E564A          # texte secondaire
+    sand_900: 2A2620          # texte
+    success_500: 4B7F5E
+    success_100: E1EBE3
+    warning_500: C98A2E
+    warning_100: F5E9D4
+    error_500: B4503A
+    error_100: F3E0DA
+  roles:
+    principal: teal_700
+    principal_clair: teal_100
+    erreur: error_500
+    succes: success_500
+    texte: sand_900
+    texte_secondaire: sand_700
+    fond: sand_50
+    carte: sand_100
+    bord: sand_300
+    focus: teal_500
+    succes_clair: success_100
+    erreur_clair: error_100
+    graphique: teal_700       # courbes des exercices
+    points: terracotta_500    # points de données sur les graphiques
+  # Rétroaction générale dans Moodle : encadré d'information du design system
+  # (fond bleu très clair, coins arrondis, pas de bordure colorée à gauche)
+  retroaction:
+    fond: blue_100
+    arrondi: 10
+    titre: ""                 # ex. "À retenir" ; affiché en teal foncé
+    couleur_titre: teal_900

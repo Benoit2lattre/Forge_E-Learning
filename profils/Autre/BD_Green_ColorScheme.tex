@@ -1,0 +1,159 @@
+% Jeu de couleurs LaTeX « Green » — tire du design system de Benoit Delattre (tokens/colors.css)
+% Profil Forge : Autre. Meme structure et memes commandes que New_BD_ColorScheme.tex :
+% une formule ecrite avec les commandes de role (\TDef, \TRes, \TAtt...) change de couleur, pas de sens.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
+%% PRIMAIRE (teal) : couleur de la marque
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Teal - teal-700 : couleur principale : titres, texte des formules
+% RGB = 43 79 74
+% HEX = #2B4F4A
+\definecolor{Teal}{rgb}{0.169,0.310,0.290}
+
+% Teal2 - teal-900 : survol, encadres
+% RGB = 22 48 44
+% HEX = #16302C
+\definecolor{Teal2}{rgb}{0.086,0.188,0.173}
+
+% Teal3 - teal-500 : focus
+% RGB = 63 109 102
+% HEX = #3F6D66
+\definecolor{Teal3}{rgb}{0.247,0.427,0.400}
+
+% TealClair - teal-100 : fond clair
+% RGB = 220 232 229
+% HEX = #DCE8E5
+\definecolor{TealClair}{rgb}{0.863,0.910,0.898}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
+%% ACCENTS
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Terracota - terracotta-700 : accent chaud fonce : attention
+% RGB = 168 86 43
+% HEX = #A8562B
+\definecolor{Terracota}{rgb}{0.659,0.337,0.169}
+
+% Terracota1 - terracotta-500 : accent chaud (une mise en avant par ecran)
+% RGB = 201 123 74
+% HEX = #C97B4A
+\definecolor{Terracota1}{rgb}{0.788,0.482,0.290}
+
+% Terracota2 - terracotta-300 : accent chaud clair
+% RGB = 227 173 135
+% HEX = #E3AD87
+\definecolor{Terracota2}{rgb}{0.890,0.678,0.529}
+
+% Slate - blue-500 : bleu : information, donnees
+% RGB = 91 132 166
+% HEX = #5B84A6
+\definecolor{Slate}{rgb}{0.357,0.518,0.651}
+
+% Slate2 - blue-700 : bleu fonce
+% RGB = 58 90 120
+% HEX = #3A5A78
+\definecolor{Slate2}{rgb}{0.227,0.353,0.471}
+
+% SlateClair - blue-100 : bleu tres clair : encadre d'information
+% RGB = 228 237 242
+% HEX = #E4EDF2
+\definecolor{SlateClair}{rgb}{0.894,0.929,0.949}
+
+% Gold - gold-700 : or fonce : resultat (lisible en texte)
+% RGB = 138 106 30
+% HEX = #8A6A1E
+\definecolor{Gold}{rgb}{0.541,0.416,0.118}
+
+% Gold2 - gold-500 : or : surlignage
+% RGB = 185 146 46
+% HEX = #B9922E
+\definecolor{Gold2}{rgb}{0.725,0.573,0.180}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
+%% VIOLET (prune) : extension du design system, accent 5 du modele
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Prune - plum-700 : violet fonce (accent 5)
+% RGB = 79 43 75
+% HEX = #4F2B4B
+\definecolor{Prune}{rgb}{0.310,0.169,0.294}
+
+% Prune2 - plum-500 : violet (lien visite)
+% RGB = 122 74 114
+% HEX = #7A4A72
+\definecolor{Prune2}{rgb}{0.478,0.290,0.447}
+
+% PruneClair - plum-100 : violet tres clair
+% RGB = 239 228 236
+% HEX = #EFE4EC
+\definecolor{PruneClair}{rgb}{0.937,0.894,0.925}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%
+%% NEUTRES (sable)
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Sand3 - sand-900 : texte
+% RGB = 42 38 32
+% HEX = #2A2620
+\definecolor{Sand3}{rgb}{0.165,0.149,0.125}
+
+% SandFonce - sand-500 : texte attenue
+% RGB = 156 147 132
+% HEX = #9C9384
+\definecolor{SandFonce}{rgb}{0.612,0.576,0.518}
+
+% Sand - sand-300 : bordures
+% RGB = 216 208 194
+% HEX = #D8D0C2
+\definecolor{Sand}{rgb}{0.847,0.816,0.761}
+
+% Sand2 - sand-100 : fond des cartes
+% RGB = 244 241 236
+% HEX = #F4F1EC
+\definecolor{Sand2}{rgb}{0.957,0.945,0.925}
+
+% Nom de l'ancienne version, hors design system : alias vers la couleur la plus proche
+\colorlet{DarkCyan}{Teal3}
+
+% Textcolor
+\newcommand {\TW}[1] {\textcolor{white}{#1}} % White
+% \TMC (MainColor) : dans couleurs_roles.tex (role couleur principale, roleMC = Teal)
+\newcommand {\TR}[1] {\textcolor{Terracota}{#1}} % Red
+\newcommand {\TB}[1] {\textcolor{Slate}{#1}} % Blue
+\newcommand {\TJ}[1] {\textcolor{Gold2}{#1}} % Yellow
+\newcommand {\TV}[1] {\textcolor{Teal3}{#1}} % Green
+\newcommand {\TN}[1] {\textcolor{Sand3}{#1}} % "Black"
+\newcommand {\TG}[1] {\textcolor{Sand}{#1}} % Light Gray
+\newcommand {\TS}[1] {\textcolor{SandFonce}{#1}} % Dark gray
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% HARMONISATION (proposition v2) - a partir d'ici, memes noms dans tous les jeux
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Les commandes ci-dessus restent valables (anciennes diapos). Attention :
+% \TV = vert ici, mais violet dans Ecole1_ColorScheme : preferer \TVi / \TVe.
+
+% Teintes communes (couleur la plus proche de la palette)
+\newcommand {\TVi}[1] {\textcolor{Prune}{#1}}  % violet
+\newcommand {\TVe}[1] {\textcolor{Teal3}{#1}}  % vert
+% Orange : absent de la palette, remplace par Terracota1
+\newcommand {\TO}[1] {\textcolor{Terracota1}{#1}}  % orange
+
+% Couleurs de role (commandes \TDef, \TPro, \TRes, \TAtt, \TMC, \TExg dans couleurs_roles.tex)
+% Trois teintes bien separees pour Def / Res / Att (bleu, or, terracotta) : les fonds a 50 %
+% des demonstrations guidees restent distincts. Le texte est en teal (roleMC).
+\colorlet{roleDef}{Slate}       % rappel, definition (bleu 500)
+\colorlet{rolePro}{Slate2}      % proposition, modele (bleu 700)
+\colorlet{roleRes}{Gold}        % resultat a retenir (or 700)
+\colorlet{roleAtt}{Terracota}   % attention, erreur (terracotta 700)
+\colorlet{roleExg}{Teal2}       % mise en exergue (encadre)
+\colorlet{roleMC}{Teal}         % couleur principale : bandeau, titres
+\input{couleurs_roles}
