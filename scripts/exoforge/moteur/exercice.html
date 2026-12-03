@@ -314,6 +314,12 @@ function construireRappel(){
     boiteModele.append(html('h3',{},RAP.modele.titre || 'Modèle'), el('div',{class:'vide'},'Se complète au fil des questions.'));
     box.append(boiteModele);
   }
+  // ordre des blocs de l'encadré (facultatif) : rappel.ordre: [texte, image, formules, tableau, graphique, modele]
+  if(Array.isArray(RAP.ordre)){
+    const SEL = {texte:'#rappel-texte', image:':scope > img', tableau:':scope > table.donnees',
+                 graphique:':scope > .graphique, :scope > details.acces', formules:':scope > .rappel-f', modele:':scope > .modele'};
+    RAP.ordre.forEach(n => { if(SEL[n]) box.querySelectorAll(SEL[n]).forEach(e => box.append(e)); });
+  }
 }
 function focus(id){
   const e = id==='modele' ? boiteModele : document.getElementById('rappel-'+id);

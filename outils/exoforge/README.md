@@ -119,7 +119,7 @@ Pour toutes : `tentatives`, `points_par_tentative`, `repeter: 3` (répète l'ét
 
 ### Encadré permanent (`rappel`)
 
-Toujours visible à gauche : `texte`, `image`, `tableau` (lignes calculées), `graphique`, `formules`, et une zone `modele` qui se remplit au fil des étapes.
+Toujours visible à gauche : `texte`, `image`, `tableau` (lignes calculées), `graphique`, `formules`, et une zone `modele` qui se remplit au fil des étapes. Les blocs s'affichent dans cet ordre ; `ordre: [texte, image, formules, tableau]` en impose un autre (les blocs non cités restent à leur place, avant).
 
 **Graphique** (dans l'encadré ou dans une étape) :
 
@@ -170,6 +170,8 @@ Le profil choisit le jeu de couleurs (`\TR`, `\TB`… et les commandes de rôle 
 ### Comportement par défaut (`defauts`)
 
 `tentatives`, `points_par_tentative`, `tolerance`, `ordre_options` (`melange` ou `fixe`), `suite` (`bouton` : « Continuer » ; `auto` : l'étape suivante s'ouvre dès la correction). Chaque étape peut les remplacer.
+
+**Typographie** : le moteur applique la typographie française à tout le texte affiché (espace insécable avant « : », fine insécable avant « ; ? ! », insécables dans « »), hors formules. Pour qu'une valeur ne se sépare pas de son signe égal, écrivez des espaces insécables dans la fiche (« θ = {=theta}° »).
 
 **Accessibilité** : `accessibilite: {lecture_vocale: true}` ajoute un bouton « Écouter » (synthèse vocale) sur les cartes sans enregistrement ; chaque graphique a une description textuelle.
 
