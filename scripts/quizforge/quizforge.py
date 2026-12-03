@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "commun"))
 import chemins  # noqa: E402
+import etiquettes  # noqa: E402  (étiquettes réservées : section, objectif, capsule)
 from charte import COULEUR_PRINCIPALE  # noqa: E402
 from xml.sax.saxutils import escape as xml_escape
 
@@ -506,6 +507,7 @@ def ajouter_tags(qs: list, extra: list, rapport: list):
         if "classeur" in auto and info.get("classeur"):
             tags.append(info["classeur"])
         tags += q.get("tags", [])
+        tags = etiquettes.completer(tags)  # module mxx déduit de la section mxx-syy
         vus, propres = set(), []
         for t in tags:                      # Moodle ne distingue pas les majuscules dans les tags
             if t.lower() not in vus:
@@ -1693,7 +1695,9 @@ def cmd_convertir(a):
             par = Counter(q["seance"] for q in qs if "seance" in q)
             rapport.append("   Séances : " + ", ".join(f"{k} : {v} q." for k, v in sorted(par.items(), key=lambda x: str(x[0])))
                            + " (tags S01, S02… ; --seance n compose le quiz de la séance n avec des rappels)")
-        rapport.append(f"→ {len(qs)} question(s) écrites dans {chemin_court(sortie)}")
+        import relecture
+        fiche = relecture.ecrire(qs, sortie / f"{prefixe}_relecture.html", prefixe, auto_tags(qs, f))
+        rapport.append(f"→ {len(qs)} question(s) écrites dans {chemin_court(sortie)} (fiche de relecture : {fiche.name})")
         import qualite
         rapport += qualite.rapport_hasard(qs, P["bareme"]["qcm"]["mauvaise_option"])
         (sortie / (f"{prefixe}_rapport.txt" if version else "rapport.txt")).write_text("\n".join(rapport) + "\n", encoding="utf-8")
@@ -1954,6 +1958,34 @@ def valider_projet(f: Path) -> list:
     return pbs
 
 
+def auto_tags(qs: list, f: Path) -> list:
+    """Étiquettes ajoutées par QuizForge (types, onglets, classeur) : la fiche de relecture ne les compte pas comme libres."""
+    return list(NOMS_TYPES.values()) + [q.get("categorie", "").rstrip("/").split("/")[-1] for q in qs] + [f.stem]
+
+
+def cmd_relire(a):
+    """Commande ``relire`` : écrit la fiche de relecture HTML d'un classeur ou d'une banque YAML, sans rien convertir.
+
+    Classeur ``x.xlsx`` → ``x_QuizForge/x_relecture.html`` ; banque ``x_banque.yaml`` → ``x_relecture.html`` à côté.
+    """
+    import relecture
+    try:
+        charger_profil(profil_par_defaut())
+    except Exception:
+        pass
+    for f in [trouver_fichier(c, EXT_CLASSEURS + (".yaml", ".yml"), "fichier") for c in a.fichiers]:
+        rapport = []
+        qs = filtrer_types(lire_fichiers([f], "", rapport), rapport)
+        if f.suffix.lower() == ".xlsx":
+            ajouter_tags(qs, [], rapport)
+            dossier, nom = f.parent / f"{f.stem}_QuizForge", f.stem
+        else:
+            dossier, nom = f.parent, re.sub(r"_banque$", "", f.stem)
+        dossier.mkdir(parents=True, exist_ok=True)
+        fiche = relecture.ecrire(qs, dossier / f"{nom}_relecture.html", nom, auto_tags(qs, f))
+        print(f"{len(qs)} question(s) → {chemin_court(fiche)}")
+
+
 def cmd_valider(a):
     """Commande ``valider`` : vérifie classeurs, projets du pointeur et profils, sans rien écrire.
 
@@ -2104,7 +2136,7 @@ def cmd_profils(a):
             print(f"Réglages acceptés : {d / 'index_profils.json'}")
 
 
-COMMANDES = ["convertir", "importer", "reparer", "fusionner", "profils", "modele", "valider", "bilan", "assistant"]
+COMMANDES = ["convertir", "importer", "reparer", "fusionner", "profils", "modele", "valider", "relire", "bilan", "assistant"]
 
 
 def _demander(question: str, defaut: str = "") -> str:
@@ -2314,6 +2346,9 @@ def main(argv=None):
     v = sp.add_parser("valider", help="vérifier classeurs, projets du pointeur et profils (sans rien écrire)")
     v.add_argument("fichiers", nargs="*", help="fichiers ou dossiers (défaut : dossier courant)")
     v.set_defaults(f=cmd_valider)
+    rl = sp.add_parser("relire", help="fiche de relecture HTML (une carte par question, formules affichées) d'un classeur ou d'une banque")
+    rl.add_argument("fichiers", nargs="+", help="classeur(s) .xlsx ou banque(s) _banque.yaml")
+    rl.set_defaults(f=cmd_relire)
     b = sp.add_parser("bilan", help="analyser les résultats d'un test Moodle (exports Notes + Réponses) -> classeur")
     b.add_argument("cibles", nargs="+", help="dossier(s) ou fichiers des exports Moodle (.csv ou .xlsx), et l'export XML des questions")
     b.add_argument("-q", "--questions", nargs="*", help="export XML des questions (sinon : les .xml trouvés dans les dossiers)")

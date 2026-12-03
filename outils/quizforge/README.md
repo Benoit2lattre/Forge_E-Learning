@@ -40,6 +40,7 @@ Sous Windows, `scripts/quizforge/QuizForge.bat` évite la ligne de commande :
 | --- | --- |
 | `convertir <classeurs…>` | classeurs Excel ou fichiers GIFT vers Moodle XML, GIFT, banque YAML |
 | `valider [dossier ou fichier]` | vérifie classeurs, projets du pointeur et profils, sans rien écrire |
+| `relire <classeur ou banque>` | écrit la fiche de relecture HTML : une carte par question, formules affichées, rangées par section (aussi écrite à chaque conversion) |
 | `modele` | crée `modele_QuizForge.xlsx` (un onglet exemple par type) ; `-v` : en-têtes seuls ; `-o "VF;QCM"` : seulement ces onglets ; `--ecraser` pour remplacer un classeur existant |
 | `importer <dossier>` | réunit des fichiers Excel / GIFT existants dans une banque unique, dédoublonnée (`-b banque`, `-x` : aussi en XML) |
 | `fusionner FR.xlsx EN.xlsx` | réunit un classeur et sa traduction en un classeur bilingue |
@@ -163,6 +164,26 @@ Moodle peut tirer des questions aléatoires filtrées par tags. Chaque question 
 5. ceux de la colonne `Tags`.
 
 Les tags de thème servent aussi à [DiagForge](../diagforge/README.md) (réussite par thème). Moodle ne distingue pas les majuscules ; les tags ne passent que par le XML.
+
+### Étiquettes réservées : section, objectif, capsule
+
+Trois formes d'étiquettes sont réservées ; les autres sont libres (thème, chapitre, usage…).
+
+| Étiquette | Sens | Exemple |
+| --- | --- | --- |
+| `mxx-syy` | la section du module ; une seule par question | `m01-s02` |
+| `obj-xx.yy` | un objectif du cours vérifié par la question ; une ou plusieurs | `obj-01.02` (objectif 1.2) |
+| `cap-mxx-syy` | la question est retenue pour la capsule de sa section | `cap-m01-s02` |
+
+Ajoutées sans rien écrire : le type (selon l'onglet), le module `mxx` déduit de la section, la séance `Snn` (colonne `Séance`). Les questions sans `cap-` restent dans la banque complète, pour le quiz en classe.
+
+`valider` signale une étiquette réservée mal écrite (`m1-s2`, `obj-1.1`), une question sans section ou avec deux sections, une capsule qui n'est pas celle de la section, une question sans objectif. Ces contrôles ne s'appliquent qu'aux classeurs qui utilisent au moins une étiquette réservée.
+
+Dans CapsuleForge, les questions de fin de section se demandent par l'étiquette de capsule : `questions: [{banque: m01_tenseurs_banque.yaml, etiquette: cap-m01-s02, nombre: 2}]`.
+
+### Fiche de relecture
+
+Le classeur est fait pour la saisie, pas pour la relecture : cases étroites, formules en LaTeX. `convertir` écrit aussi `<classeur>_relecture.html` dans le dossier de sortie (`relire` le fait seul, depuis un classeur ou une banque YAML). Une carte par question, rangées par section : titre, objectif, « capsule + banque » ou « banque seule », étiquettes libres, puis l'énoncé, la réponse, les leurres avec leur code d'erreur et leur rétroaction, la rétroaction générale. À droite, l'onglet et la ligne du classeur, où corriger. Les formules `\( … \)` sont affichées par MathJax, embarqué : la page s'ouvre hors ligne.
 
 ## Profils
 

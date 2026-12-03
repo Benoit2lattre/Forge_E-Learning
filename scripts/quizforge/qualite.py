@@ -39,6 +39,16 @@ def _texte(s) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _brut(s) -> str:
+    """Renvoie le texte complet, formules LaTeX comprises, en minuscules et espaces réduits (pour repérer des doublons)."""
+    return re.sub(r"\s+", " ", str(s or "")).strip().casefold()
+
+
+def _redige(q) -> bool:
+    """Indique si toutes les options d'un QCM sont rédigées (au moins deux mots hors formules) : la longueur n'a de sens que là."""
+    return all(len(re.findall(r"[^\W\d_]{3,}", _texte(c["texte"]))) >= 2 for c in q.get("choix", []))
+
+
 def _norm(s) -> str:
     """Renvoie le texte brut en minuscules et sans accents (pour comparer des textes)."""
     s = unicodedata.normalize("NFKD", _texte(s).casefold())
@@ -93,7 +103,7 @@ def controler_question(q) -> list:
             out.append((3, "option « toutes / aucune des réponses » : à remplacer par une erreur type"))
         if any(COMBINEE.match(t) for t in textes):
             out.append((3, "option combinée (« A et B ») : préférer un QCM à plusieurs réponses ou des vrai/faux multiples"))
-        dbl = [t for t, n in Counter(_norm(t) for t in textes).items() if n > 1]
+        dbl = [t for t, n in Counter(_brut(c["texte"]) for c in choix).items() if n > 1]   # formules comprises
         if dbl:
             out.append((3, f"options en double : « {dbl[0][:40]} »"))
         if not CONSIGNE.search(_texte(enonce)):
@@ -286,11 +296,12 @@ def controler(qs: list, mode: str = "negative") -> list:
                 lignes.append((1, onglet, f"clé en position {p + 1} dans {n} QCM sur {len(qcm1)} : sans effet pour les "
                                           "étudiants si les options sont mélangées (profil, XML) et si le test Moodle "
                                           "mélange les réponses ; à répartir sinon (import GIFT, mélange désactivé)"))
-            plus_longue = sum(1 for q in qcm1 if len(_texte(q["choix"][_cle_index(q)]["texte"]))
+            redigees = [q for q in qcm1 if _redige(q)]                 # options en formules : longueur sans objet
+            plus_longue = sum(1 for q in redigees if len(_texte(q["choix"][_cle_index(q)]["texte"]))
                               >= max(len(_texte(c["texte"])) for c in q["choix"]))
-            if plus_longue / len(qcm1) > 0.5:
-                lignes.append((3, onglet, f"la clé est l'option la plus longue (ou ex aequo) dans {plus_longue} QCM sur "
-                                          f"{len(qcm1)} (attendu par hasard : environ {100 / k_moy:.0f} %)"))
+            if len(redigees) >= N_MIN_ONGLET and plus_longue / len(redigees) > 0.5:
+                lignes.append((3, onglet, f"la clé est l'option la plus longue (ou ex aequo) dans {plus_longue} QCM rédigés sur "
+                                          f"{len(redigees)} (attendu par hasard : environ {100 / k_moy:.0f} %)"))
         # règle des 3 options : établie pour les QCM à une seule bonne réponse, pas pour les réponses multiples
         # une quatrième option se justifie si chaque leurre vise une erreur type nommée
         qcm4 = [q for q in L if q["type"] == "qcm" and not q.get("plusieurs") and len(q.get("choix", [])) >= 4
@@ -314,5 +325,7 @@ def controler(qs: list, mode: str = "negative") -> list:
         if len(v) > 1:
             lignes.append((2, "classeur", "codes d'erreur écrits de plusieurs façons : " + " ; ".join(f"« {x} »" for x in sorted(v))
                                           + " (DiagForge les compterait comme des erreurs différentes)"))
+    import etiquettes                         # étiquettes réservées : section mxx-syy, objectif obj-xx.yy, capsule cap-mxx-syy
+    lignes += etiquettes.controler(qs, etiquettes.TYPES)
     lignes.sort(key=lambda x: -x[0])
     return [f"[{'!' * p}] {src.split(' › ', 1)[-1]} : {msg}" for p, src, msg in lignes]
