@@ -42,7 +42,7 @@ EXT_AUDIO = (".mp3", ".m4a", ".wav", ".ogg")
 
 # commandes LaTeX connues de MathJax (liste courte : sert seulement à signaler les macros inconnues)
 CONNUES = set("""
-forall exists in notin subset subseteq cup cap times cdot wedge vee perp parallel equiv approx sim neq leq geq le ge
+forall exists otimes oplus in notin subset subseteq cup cap times cdot wedge vee perp parallel equiv approx sim neq leq geq le ge
 int iint iiint oint sum prod lim infty partial nabla to rightarrow leftarrow Rightarrow Longrightarrow longrightarrow
 mapsto Leftrightarrow iff implies quad qquad left right big Big bigg Bigg frac dfrac tfrac sqrt hat bar tilde vec dot ddot
 underline overline mathbb mathscr mathcal mathrm mathbf mathit mathsf mbox text textrm textbf textit emptyset varnothing

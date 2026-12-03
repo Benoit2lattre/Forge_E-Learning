@@ -39,7 +39,16 @@ window.MathJax = {
   }}
 };
 let filMath = Promise.resolve();
+/* typographie française : espace insécable avant ; ! ? (fine) et : (normale), à l'intérieur des « » ; hors formules déjà composées */
+const typo = t => t.replace(/[ \u00a0\u202f]+([;!?])/g, '\u202f$1').replace(/[ \u00a0\u202f]+:(?![\/=])/g, '\u00a0:')
+  .replace(/«[ \u00a0\u202f]*/g, '«\u00a0').replace(/[ \u00a0\u202f]*»/g, '\u00a0»');
+function typoDom(racine){
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {acceptNode: n =>
+    n.parentElement && n.parentElement.closest('mjx-container, script, style, input, textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  let n; while((n = w.nextNode())){ const t = typo(n.nodeValue); if(t !== n.nodeValue) n.nodeValue = t; }
+}
 function maths(noeud){
+  if(noeud) typoDom(noeud);
   if(!window.MathJax || !MathJax.typesetPromise) return;
   filMath = filMath.then(()=>MathJax.typesetPromise([noeud])).then(()=>{
     if(AUTEUR) noeud.querySelectorAll('mjx-container [data-mjx-error]').forEach(e=>{
