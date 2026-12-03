@@ -28,7 +28,7 @@ header{display:flex;gap:14px;flex-wrap:wrap;font-size:.85em;color:#555;margin-bo
 .mark{display:inline-block;min-width:1.6em;font-weight:700}
 .code{font-size:.8em;background:#ede4cc;color:#6b5418;border-radius:4px;padding:1px 6px;margin-left:6px}
 .fb{font-size:.92em;color:#333;margin:4px 0 0 1.6em} p.fb{margin-left:0} .gen{background:#eef3f5;padding:6px 8px;border-radius:6px;font-size:.95em}
-.lib{background:#e4edf2;border-radius:4px;padding:0 6px}.mal{background:#f3c9b8;color:#7a2d0f;border-radius:4px;padding:0 6px}"""
+.lib{background:#e4edf2;border-radius:4px;padding:0 6px}.img img{max-width:100%;max-height:340px;display:block;margin:4px 0}.mal{background:#f3c9b8;color:#7a2d0f;border-radius:4px;padding:0 6px}"""
 
 
 def _t(s) -> str:
@@ -47,8 +47,20 @@ def _ordre(q):
     return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(q.get("titre", "")))]
 
 
-def _corps(q) -> list:
-    c = [f"<p class='enonce'>{_t(q.get('question'))}</p>"]
+def _image(q, dossier) -> str:
+    """Balise ``<img>`` de l'image de la question, embarquée (data:), ou un avertissement si elle manque."""
+    if not q.get("image"):
+        return ""
+    f = Path(q["_image_src"]) if q.get("_image_src") else (Path(dossier) / q["image"] if dossier else None)
+    if not f or not f.is_file():
+        return f"<p class='mal'>Image introuvable{NB}: {_t(q['image'])}</p>"
+    import base64, mimetypes
+    mime = mimetypes.guess_type(f.name)[0] or "image/png"
+    return f"<p class='img'><img alt='Figure de la question' src='data:{mime};base64,{base64.b64encode(f.read_bytes()).decode()}'></p>"
+
+
+def _corps(q, dossier=None) -> list:
+    c = [f"<p class='enonce'>{_t(q.get('question'))}</p>", _image(q, dossier)]
     if q["type"] == "vf":
         c.append(f"<p class='cle'>Réponse{NB}: <b>{'Vrai' if q.get('reponse') else 'Faux'}</b></p>")
         for k, nom in (("feedback_juste", "Si juste"), ("feedback_faux", "Si faux")):
@@ -83,7 +95,7 @@ def _corps(q) -> list:
     return c
 
 
-def ecrire(qs: list, chemin: Path, titre: str, automatiques=()) -> Path:
+def ecrire(qs: list, chemin: Path, titre: str, automatiques=(), dossier=None) -> Path:
     """Écrit la fiche de relecture de ``qs`` dans ``chemin`` et le renvoie."""
     groupes: dict = {}
     for q in sorted(qs, key=_ordre):
@@ -100,7 +112,7 @@ def ecrire(qs: list, chemin: Path, titre: str, automatiques=()) -> Path:
             src = str(q.get("source", "")).split("›", 1)[-1].strip()
             cartes.append(f"<section class='carte{' cap' if cap else ''}'><header><b>{_t(q.get('titre'))}</b>"
                           f"<span>objectif {_t(obj)}</span><span class='ou'>{'capsule + banque' if cap else 'banque seule'}</span>"
-                          f"{libres}{mal}<span class='src'>{_t(src)}</span></header>{''.join(_corps(q))}</section>")
+                          f"{libres}{mal}<span class='src'>{_t(src)}</span></header>{''.join(_corps(q, dossier))}</section>")
     formules = any("\\(" in str(v) or "\\[" in str(v) for q in qs for v in _textes(q))
     mj = ("<script>window.MathJax={tex:{packages:{'[+]':['ams']}},svg:{fontCache:'global'}};</script>"
           f"<script>{MATHJAX.read_text(encoding='utf-8')}</script>") if formules and MATHJAX.exists() else ""

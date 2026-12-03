@@ -485,7 +485,20 @@ def _banque(nom: str, dossier: Path, cache: dict) -> list | None:
         trouves = sorted(racine.rglob(Path(nom).name)) if racine.is_dir() else []
         f = trouves[0] if trouves else None
     cache[nom] = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("questions") or [] if f else None
+    if f:
+        cache[("dossier", nom)] = f.parent           # les images des questions sont rangées à côté de la banque
     return cache[nom]
+
+
+def _image_question(q: dict, dossier: Path | None) -> str:
+    """Image d'une question (``image: images/x.png``, relative à la banque) en URL ``data:``, ou ``""``."""
+    if not q.get("image") or dossier is None:
+        return ""
+    f = dossier / q["image"]
+    if not f.is_file():
+        return ""
+    import base64, mimetypes
+    return f"data:{mimetypes.guess_type(f.name)[0] or 'image/png'};base64,{base64.b64encode(f.read_bytes()).decode('ascii')}"
 
 
 def _question(q: dict) -> dict:
@@ -542,6 +555,10 @@ def questions_ref(ref: dict, dossier: Path, cache: dict, journal=print, sec_id: 
     for q in choisies:
         if q.get("type") in TYPES_QUESTION:
             x = _question(q)
+            if q.get("image"):
+                x["image"] = _image_question(q, cache.get(("dossier", ref["banque"])))
+                if not x["image"]:
+                    journal(f"  section {sec_id} : image introuvable pour {q.get('titre')} ({q['image']})")
             x["cle_tr"] = f"question/{ref['banque']}/{q.get('titre', '')}"
             res.append(x)
     return res

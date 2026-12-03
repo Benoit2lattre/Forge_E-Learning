@@ -124,6 +124,7 @@ header img.logo{height:28px;flex:none;background:#fff;border-radius:4px;padding:
 .carte{background:#fff;color:var(--texte);border-radius:10px;padding:16px 20px;text-align:left;max-width:760px;width:100%;margin:auto;font-size:clamp(14px,1.35vw,17px)}
 .carte .rang{font-size:13px;color:var(--texte2);margin-bottom:4px}
 .carte .enonce{font-weight:600;font-size:1.08em;margin:0 0 10px}
+.carte .qimg{display:block;max-width:100%;max-height:30vh;margin:0 auto 12px;background:#fff;border-radius:6px}
 .carte fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 .carte label.option{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--bord);border-radius:8px;padding:8px 10px;cursor:pointer}
 .carte label.option:hover{background:var(--fond)}
@@ -742,6 +743,7 @@ function questions(refaire) {
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     c.appendChild(el("div", "rang", T("Question {0} sur {1} — {2}", k + 1, tirees.length, s.titre)));
     const en = el("p", "enonce", q.question); en.id = "enonce"; c.appendChild(en);
+    if (q.image) { const im = document.createElement("img"); im.className = "qimg"; im.src = q.image; im.alt = T("Figure de la question"); c.appendChild(im); }
     const f = document.createElement("fieldset"); f.setAttribute("aria-labelledby", "enonce"); c.appendChild(f);
     let options = [], champ = null;
     if (q.type === "numerique") { const d = el("div", "champ"); champ = document.createElement("input"); champ.type = "text"; champ.inputMode = "decimal"; champ.setAttribute("aria-labelledby", "enonce"); champ.autocomplete = "off"; d.append(champ, el("span", "", q.unite || "")); f.appendChild(d); }

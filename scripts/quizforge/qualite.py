@@ -10,6 +10,7 @@ Chaque alerte est un point à vérifier, pas un verdict : une clé plus longue o
 """
 import itertools
 import re
+from pathlib import Path
 import unicodedata
 from collections import Counter, defaultdict
 
@@ -261,6 +262,41 @@ def rapport_hasard(qs: list, mode="negative") -> list:
     return lignes
 
 
+LARGEUR_IMAGE = 700      # px : Moodle réduit une image plus large, le texte de la figure devient petit
+
+
+def largeur_image(f: Path):
+    """Largeur en pixels d'une image PNG, JPEG ou GIF (lue dans l'en-tête), ou ``None``."""
+    b = f.read_bytes()[:64 * 1024]
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(b[16:20], "big")
+    if b[:6] in (b"GIF87a", b"GIF89a"):
+        return int.from_bytes(b[6:8], "little")
+    if b[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(b):
+            if b[i] != 0xFF:
+                return None
+            m, n = b[i + 1], int.from_bytes(b[i + 2:i + 4], "big")
+            if m in (0xC0, 0xC1, 0xC2):
+                return int.from_bytes(b[i + 7:i + 9], "big")
+            i += 2 + n
+    return None
+
+
+def controler_image(q) -> list:
+    """Contrôle l'image d'une question : fichier présent, format, largeur."""
+    f = Path(q.get("_image_src") or q["image"])
+    if not f.is_file():
+        return [(3, f"image introuvable « {q['image']} » (chemin relatif au classeur)")]
+    if f.suffix.lower() not in (".png", ".jpg", ".jpeg", ".gif", ".svg"):
+        return [(2, f"image « {f.name} » : préférer PNG, JPEG ou SVG")]
+    w = largeur_image(f) if f.suffix.lower() != ".svg" else None
+    if w and w > LARGEUR_IMAGE:
+        return [(1, f"image de {w} px de large : Moodle la réduira ; viser {LARGEUR_IMAGE} px au plus")]
+    return []
+
+
 def controler(qs: list, mode: str = "negative") -> list:
     """Contrôle les questions d'un classeur et renvoie des lignes « [poids] source : message », triées par poids décroissant.
 
@@ -325,6 +361,9 @@ def controler(qs: list, mode: str = "negative") -> list:
         if len(v) > 1:
             lignes.append((2, "classeur", "codes d'erreur écrits de plusieurs façons : " + " ; ".join(f"« {x} »" for x in sorted(v))
                                           + " (DiagForge les compterait comme des erreurs différentes)"))
+    for q in qs:                              # image sous l'énoncé (colonne Image)
+        if q.get("image"):
+            lignes += [(p, q.get("source", ""), m) for p, m in controler_image(q)]
     import etiquettes                         # étiquettes réservées : section mxx-syy, objectif obj-xx.yy, capsule cap-mxx-syy
     lignes += etiquettes.controler(qs, etiquettes.TYPES)
     lignes.sort(key=lambda x: -x[0])

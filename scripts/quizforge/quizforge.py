@@ -519,7 +519,7 @@ def ajouter_tags(qs: list, extra: list, rapport: list):
 ENTETES_FIXES = ["num", "numero", "no", "n", "titre", "title", "question", "retroaction", "feedback", "feedback general",
                  "retroaction generale", "tags", "mots cles", "reponse", "response", "reponse correcte",
                  "feedback juste", "feedback faux", "valeur", "tolerance", "unite", "reponses acceptees", "casse",
-                 "reponse attendue", "essai", "projet", "projet pointeur", "mode", "seance", "session"]
+                 "reponse attendue", "essai", "projet", "projet pointeur", "mode", "seance", "session", "image"]
 ENTETES_NUMEROTES = ["option", "feedback", "choix", "rep", "mot", "leurre", "erreur", "feedback erreur", "code erreur", "indice"]
 _SUFFIXE_LANGUE = re.compile(r"(.+?) \(?(en|fr|es|de|it)\)?")
 
@@ -606,6 +606,7 @@ def lire_excel(chemin: Path, racine: str = "", rapport: list | None = None, repa
         c_q = _col(H, "question")
         c_fb = _col(H, "retroaction", "feedback", "feedback general", "retroaction generale")
         c_tags = _col(H, "tags", "mots cles")
+        c_img = _col(H, "image")
         n_ok = 0
         for k, r in enumerate(lignes[ih + 1:], start=ih + 2):
             r = list(r) + [None] * (len(H) - len(r))
@@ -631,6 +632,9 @@ def lire_excel(chemin: Path, racine: str = "", rapport: list | None = None, repa
                 q["feedback"] = txt(r[c_fb])
             if c_tags is not None and txt(r[c_tags]):
                 q["tags"] = decouper_tags(txt(r[c_tags]))
+            if c_img is not None and txt(r[c_img]) and typ != "schema":   # image sous l'énoncé (chemin relatif au classeur)
+                q["image"] = txt(r[c_img])
+                q["_image_src"] = str((chemin.parent / txt(r[c_img])).resolve())
             # séance où la notion est vue (colonne Séance ou ligne « $SEANCE: n » de l'onglet) -> tag S01, S02…
             c_se = _col(H, "seance", "session")
             se = (txt(r[c_se]) if c_se is not None else "") or seance_onglet
@@ -1308,6 +1312,25 @@ def xml_trous(q: dict) -> str:
     return "\n".join(L)
 
 
+def image_question(q: dict) -> Path | None:
+    """Renvoie le fichier de l'image d'une question (colonne ``Image``), s'il existe."""
+    f = q.get("_image_src")
+    return Path(f) if f and Path(f).is_file() else None
+
+
+def texte_question_xml(q: dict) -> str:
+    """Renvoie ``<questiontext>`` ; avec une image, celle-ci est placée sous l'énoncé et embarquée (base64)."""
+    f = image_question(q)
+    if not f:
+        return _texte("questiontext", q["question"])
+    import base64
+    nom = re.sub(r"[^\w.-]+", "_", f.name)
+    html = f'{q["question"]}<p><img src="@@PLUGINFILE@@/{nom}" alt="Figure de la question" style="max-width:100%"></p>'
+    b64 = base64.b64encode(f.read_bytes()).decode("ascii")
+    return (f'    <questiontext format="html"><text>{_x(html)}</text>'
+            f'\n      <file name="{nom}" path="/" encoding="base64">{b64}</file></questiontext>')
+
+
 def xml_question(q: dict) -> str:
     """Renvoie le XML Moodle d'une question, avec le barème du profil actif."""
     if q["type"] == "trous":
@@ -1319,7 +1342,7 @@ def xml_question(q: dict) -> str:
              "courte": "shortanswer", "numerique": "numerical", "essai": "essay"}[t]
     L = [f'  <question type="{mtype}">',
          f"    <name><text>{_x(q['titre'])}</text></name>",
-         _texte("questiontext", q["question"]),
+         texte_question_xml(q),
          _texte("generalfeedback", habiller_retroaction(q.get("feedback", ""))),
          f"    <defaultgrade>{B['note']:g}</defaultgrade>",
          f"    <penalty>{B['penalite'].get(t, B['penalite']['defaut']):.7g}</penalty>",
@@ -1399,7 +1422,7 @@ def ecrire_xml(questions: list, chemin: Path):
 
 def ecrire_banque(questions: list, chemin: Path):
     """Écrit la banque YAML de QuizForge (version et liste des questions) dans ``chemin``."""
-    doc = {"quizforge": VERSION, "questions": questions}
+    doc = {"quizforge": VERSION, "questions": [{k: v for k, v in q.items() if not k.startswith("_")} for q in questions]}
     chemin.write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
 
 
@@ -1672,6 +1695,7 @@ def cmd_convertir(a):
                                "chaque conversion devient une version rangée dans l'édition)")
         a._prefixe = prefixe
         sortie.mkdir(parents=True, exist_ok=True)
+        rapport += copier_images(qs, sortie, "gift" in a.formats)
         if "yaml" in a.formats:
             ecrire_banque(qs, sortie / f"{prefixe}_banque.yaml")
         for suffixe, lot_v in versions(qs, a.langues, a.langue_base):
@@ -1696,7 +1720,7 @@ def cmd_convertir(a):
             rapport.append("   Séances : " + ", ".join(f"{k} : {v} q." for k, v in sorted(par.items(), key=lambda x: str(x[0])))
                            + " (tags S01, S02… ; --seance n compose le quiz de la séance n avec des rappels)")
         import relecture
-        fiche = relecture.ecrire(qs, sortie / f"{prefixe}_relecture.html", prefixe, auto_tags(qs, f))
+        fiche = relecture.ecrire(qs, sortie / f"{prefixe}_relecture.html", prefixe, auto_tags(qs, f), sortie)
         rapport.append(f"→ {len(qs)} question(s) écrites dans {chemin_court(sortie)} (fiche de relecture : {fiche.name})")
         import qualite
         rapport += qualite.rapport_hasard(qs, P["bareme"]["qcm"]["mauvaise_option"])
@@ -1958,6 +1982,31 @@ def valider_projet(f: Path) -> list:
     return pbs
 
 
+def copier_images(qs: list, sortie: Path, gift: bool) -> list:
+    """Copie les images des questions (colonne ``Image``) dans ``<sortie>/images`` ; la banque YAML y renvoie.
+
+    Renvoie les remarques pour le rapport (image introuvable, absente des fichiers GIFT).
+    """
+    import shutil
+    out, n = [], 0
+    for q in qs:
+        if not q.get("image"):
+            continue
+        f = image_question(q)
+        if not f:
+            out.append(f"ATTENTION {q['source']} : image introuvable « {q['image']} » (question écrite sans image)")
+            q.pop("image")
+            continue
+        (sortie / "images").mkdir(exist_ok=True)
+        shutil.copy2(f, sortie / "images" / f.name)
+        q["image"] = f"images/{f.name}"
+        n += 1
+    if n and gift:
+        out.append(f"   {n} question(s) avec image : l'image est dans le Moodle XML et la banque, pas dans les GIFT "
+                   "(le format ne l'embarque pas)")
+    return out
+
+
 def auto_tags(qs: list, f: Path) -> list:
     """Étiquettes ajoutées par QuizForge (types, onglets, classeur) : la fiche de relecture ne les compte pas comme libres."""
     return list(NOMS_TYPES.values()) + [q.get("categorie", "").rstrip("/").split("/")[-1] for q in qs] + [f.stem]
@@ -1982,7 +2031,7 @@ def cmd_relire(a):
         else:
             dossier, nom = f.parent, re.sub(r"_banque$", "", f.stem)
         dossier.mkdir(parents=True, exist_ok=True)
-        fiche = relecture.ecrire(qs, dossier / f"{nom}_relecture.html", nom, auto_tags(qs, f))
+        fiche = relecture.ecrire(qs, dossier / f"{nom}_relecture.html", nom, auto_tags(qs, f), f.parent)
         print(f"{len(qs)} question(s) → {chemin_court(fiche)}")
 
 

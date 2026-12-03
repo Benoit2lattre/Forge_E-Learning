@@ -181,6 +181,17 @@ Ajoutées sans rien écrire : le type (selon l'onglet), le module `mxx` déduit 
 
 Dans CapsuleForge, les questions de fin de section se demandent par l'étiquette de capsule : `questions: [{banque: m01_tenseurs_banque.yaml, etiquette: cap-m01-s02, nombre: 2}]`.
 
+### Image sous l'énoncé (`Image`)
+
+Une colonne `Image`, dans n'importe quel onglet sauf Schéma, place une figure sous l'énoncé : chemin relatif au classeur, par exemple `images/s03_fig_bases.png`. PNG ou JPEG, 700 px de large au plus (Moodle réduit une image plus large, et son texte devient petit).
+
+- Moodle XML : l'image est embarquée dans l'énoncé (rien à téléverser à part).
+- Banque YAML : l'image est copiée dans `images/` à côté de la banque, qui y renvoie ; CapsuleForge l'affiche sous l'énoncé.
+- GIFT : le format n'embarque pas d'image ; la question sort sans figure, le rapport le signale.
+- `valider` signale une image introuvable ou trop large.
+
+Une image sert quand le calcul ne prend son sens que par la situation (un changement de base dans le plan, le repère d'une pièce) : sans elle, la question devient une question de mathématiques.
+
 ### Fiche de relecture
 
 Le classeur est fait pour la saisie, pas pour la relecture : cases étroites, formules en LaTeX. `convertir` écrit aussi `<classeur>_relecture.html` dans le dossier de sortie (`relire` le fait seul, depuis un classeur ou une banque YAML). Une carte par question, rangées par section : titre, objectif, « capsule + banque » ou « banque seule », étiquettes libres, puis l'énoncé, la réponse, les leurres avec leur code d'erreur et leur rétroaction, la rétroaction générale. À droite, l'onglet et la ligne du classeur, où corriger. Les formules `\( … \)` sont affichées par MathJax, embarqué : la page s'ouvre hors ligne.
