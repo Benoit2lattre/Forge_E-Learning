@@ -40,4 +40,6 @@ Chaque jeu de couleurs d'un profil (ex. `profils/Ecole1/Ecole1_ColorScheme.tex`)
 | `\TMC{…}` | `roleMC` | couleur principale (équation en titre) |
 | `\TExg{…}` | `roleExg` | mise en exergue : résultat encadré (mode math) |
 
+Trois rôles de plus donnent la couleur des triplés : `roleMath` (Mathis), `roleMeca` (Mériem) et `rolePhy` (Phil). Ils colorent les avatars et les bulles ; ils n'ont pas de commande `\T…`.
+
 Les anciennes commandes de couleur (`\TR`, `\TV`, `\TB`…) restent définies dans chaque jeu pour les diapositives existantes, mais leur couleur dépend du jeu : `\TV` est violet dans Ecole1 et vert dans Delattre. Pour un nouveau contenu, préférer les commandes de rôle, ou `\TVi` / `\TVe` (violet / vert dans tous les jeux).
