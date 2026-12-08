@@ -29,6 +29,7 @@ parts:
       - file: reference/README
         sections:
           - file: reference/fiches_methode
+          - file: reference/lexique
           - file: reference/A_tests_retroaction/README
             sections:
               - glob: reference/A_tests_retroaction/[a-z]*
