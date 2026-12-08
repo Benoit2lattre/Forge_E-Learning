@@ -107,7 +107,7 @@ Ton factuel, phrases courtes, pas d'adjectif de jugement sur les auteurs, typogr
 ### 9. Contrôles avant de rendre
 
 - Relire chaque numéro de page contre le texte de l'article.
-- `python3 scripts/verifier_fiche.py <fiche>` : en-tête lisible, champs présents, règles complètes, réserves graduées, renvois aux pages.
+- `python3 scripts/verifier_fiche.py <fiche>` : en-tête lisible, champs présents, règles complètes, réserves graduées, renvois aux pages ; avertissement pour un sigle non développé à sa première apparition (ni défini dans le lexique, s'il y en a un).
 - Dans un dépôt Forge : dans la page d'axe `reference/<axe>/README.md`, remplacer « à lire » par le lien vers la fiche et corriger l'apport s'il contredit la fiche ; lancer `python3 scripts/commun/verifier_depot.py`.
 - Ne rien commiter : l'enseignant relit et commite lui-même.
 

@@ -260,6 +260,10 @@ Pour approfondir : Botturi, 2006.
 
 Employé dans : axe J ; 3 fiches, dont Figl et al., 2010, Botturi, 2006, Dalziel et al., 2016.
 
+<a id="e2ml-ascii"></a>**E2ML** · outil · *E2ML*
+
+Voir [E²ML](#e2ml).
+
 <a id="ebel-nedelsky"></a>**Ebel (méthode d')** · méthode · *Ebel and Nedelsky methods*
 
 Méthodes de fixation du seuil par jury : Ebel classe les questions par difficulté et importance ; Nedelsky part des [leurres](#leurre) qu'un candidat tout juste suffisant saurait éliminer.
@@ -436,6 +440,10 @@ Voir [hétérogénéité (méta-analyse)](#heterogeneite).
 
 Voir [LLM — grand modèle de langage](#ia-llm).
 
+<a id="ic"></a>**IC, IC95 — intervalle de confiance** · statistique · *confidence interval (CI)*
+
+Voir [intervalle de confiance](#intervalle-confiance).
+
 <a id="ims-ld"></a>**IMS LD — IMS Learning Design** · outil · *IMS Learning Design*
 
 Spécification de 2003 pour décrire un scénario pédagogique de façon lisible par une machine : rôles, activités, environnements et enchaînement.
@@ -548,9 +556,19 @@ Pour approfondir : Kolagar et al., 2025.
 
 Employé dans : axes [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), M, O ; 14 fiches, dont [Parker et Zavala-Cerna, 2026](H_specificites_stem/parker2026.md), Kolagar et al., 2025, Scaria et al., 2024, [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Feng et al., 2024](B_conception_qcm/feng2024.md).
 
+<a id="lms"></a>**LMS — plateforme d'apprentissage** · sigle · *learning management system*
+
+Plateforme en ligne qui héberge les cours, les activités et les notes des étudiants, comme Moodle.
+
+Employé dans : axes [I](I_accessibilite/README.md), J ; 2 fiches, dont [McMillan et Boyden, 2026](I_accessibilite/mcmillan2026.md), Etcheverry et al., 2019.
+
 ## M
 
 <a id="mancova"></a>**MANCOVA** · statistique · *multivariate analysis of covariance*
+
+Voir [ANOVA — analyse de variance](#anova).
+
+<a id="manova"></a>**MANOVA** · statistique · *multivariate analysis of variance*
 
 Voir [ANOVA — analyse de variance](#anova).
 
@@ -569,6 +587,10 @@ Règles de conception de documents texte-image-son tirées d'expériences (Mayer
 Pour approfondir : [Mayer et al., 2019](E_multimedia/mayer2019.md).
 
 Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), J, K ; 12 fiches, dont [Mayer et al., 2019](E_multimedia/mayer2019.md), [Mayer, 2017](E_multimedia/mayer2017.md), [Craig et Schroeder, 2017](E_multimedia/craig2017.md), [Mayer, 2021](E_multimedia/mayer2021.md), Molinari et al., 2025.
+
+<a id="mcq"></a>**MCQ** · sigle · *multiple-choice question*
+
+Voir [QCM — question à choix multiple](#qcm).
 
 <a id="merrill"></a>**Merrill (premiers principes de)** · méthode · *first principles of instruction*
 
@@ -831,6 +853,10 @@ Un test unilatéral ne cherche un écart que dans un sens annoncé ; il rend la
 Pour approfondir : [Liu et al., 2022](E_multimedia/liu2021.md).
 
 Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), N ; 18 fiches, dont [Liu et al., 2022](E_multimedia/liu2021.md), [Gill et Greenhow, 2008](H_specificites_stem/gill2008.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Liu et al., 2022](E_multimedia/liu2022.md), [Fleur et al., 2023](G_restitution/fleur2023.md).
+
+<a id="tex"></a>**TeX** · outil · *TeX*
+
+Voir [MathML](#mathml-latex).
 
 <a id="tp"></a>**TP — travaux pratiques** · sigle · *laboratory sessions*
 
