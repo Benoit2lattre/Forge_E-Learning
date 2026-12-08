@@ -1,10 +1,11 @@
 # Skills : l'aide d'un assistant d'IA autour de Forge
 
-Un *skill* est un ensemble d'instructions et de fichiers de référence qu'un assistant d'IA (ici [Claude](https://claude.ai), d'Anthropic) charge quand une tâche s'y prête : il décrit une méthode, les fichiers à lire, le format attendu et les contrôles à faire. Les outils Forge sont des programmes ordinaires, qui fonctionnent sans IA ; les skills décrits ici aident l'enseignant **autour** des outils : lire la recherche, préparer des brouillons de questions, préparer une capsule, mettre le site au propre.
+Un *skill* est un ensemble d'instructions et de fichiers de référence qu'un assistant d'IA (ici [Claude](https://claude.ai), d'Anthropic) charge quand une tâche s'y prête : il décrit une méthode, les fichiers à lire, le format attendu et les contrôles à faire. Les outils Forge sont des programmes ordinaires, qui fonctionnent sans IA ; les skills décrits ici aident l'enseignant **autour** des outils : faire le point sur la recherche, lire un article, préparer des brouillons de questions, préparer une capsule, mettre le site au propre.
 
 | Skill | Utilité | État |
 | --- | --- | --- |
-| {doc}`critique-pedagogie` | lecture critique d'un article de recherche en éducation et fiche de lecture au format Forge | existe (utilisé pour les 197 fiches) |
+| {doc}`critique-pedagogie` | lecture critique d'un article de recherche en éducation et fiche de lecture, règles pour les outils de l'enseignant | existe (utilisé pour les 197 fiches) ; public, fonctionne sans le dépôt : source dans `skills/critique-pedagogie/` |
+| {doc}`lit-review-pedagogie` | revue de littérature en conception pédagogique : guide de lecture, plan de téléchargement priorisé, `.bib` et `.ris`, page de synthèse ; comparaison d'outils au besoin | existe (utilisé pour les axes J à O) ; public, fonctionne sans le dépôt : source dans `skills/lit-review-pedagogie/` |
 | {doc}`creation-syllabus` | brouillon de banque de questions QuizForge et de fiches ExoForge à partir d'un syllabus | en projet (cahier des charges écrit) |
 | {doc}`preparation-capsules` | aide à la préparation d'un chapitre CapsuleForge : découpage, scénario, questions, traduction, relecture | en projet |
 | {doc}`finition-site` | remise au propre du dépôt et du site avant une version publique | existe (adaptation d'un skill de finition de documentation) ; source dans `skills/finition-site/` |

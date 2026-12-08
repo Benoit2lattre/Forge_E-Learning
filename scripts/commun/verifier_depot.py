@@ -11,7 +11,8 @@ Refuse :
 - tout fichier de plus de 5 Mo ;
 - les types lourds ou personnels (``.pptx``, ``.mp4``, ``.mov``, ``.aup3``, ``.approj``, ``.wav``, ``.m4a``),
   sauf les diaporamas d'exemple des outils (``outils/<outil>/exemples/``, voir ``EXEMPLES``) ;
-- toute adresse de courriel qui n'est pas fictive (domaines autorisés dans ``DOMAINES_FICTIFS``).
+- toute adresse de courriel qui n'est pas fictive (domaines autorisés dans ``DOMAINES_FICTIFS``) ;
+- toute copie jointe à un skill public qui diffère de son original (voir ``COPIES``).
 
 Code de sortie 1 s'il y a un problème : le commit est alors annulé.
 """
@@ -29,6 +30,14 @@ DOMAINES_FICTIFS = ("exemple.fr", "exemple.com", "example.com", "example.org", "
                     "users.noreply.github.com", "noreply.github.com")
 COURRIEL = re.compile(rb"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{1,})")
 IMAGE_DENSITE = re.compile(r"^\d+x\.(png|jpe?g|webp|gif|svg|avif)$")  # logo@2x.png : nom d'image, pas une adresse
+# Copies jointes aux skills publics (qui doivent fonctionner sans le dépôt) : copie -> original.
+COPIES = {
+    "skills/critique-pedagogie/references/fiches_methode.md": "reference/fiches_methode.md",
+    "skills/critique-pedagogie/references/exemple_fiche.md": "reference/F_video_interactive/alemdag2022.md",
+    "skills/lit-review-pedagogie/references/fiches_methode.md": "reference/fiches_methode.md",
+    "skills/lit-review-pedagogie/references/exemple_page_axe.md": "reference/F_video_interactive/README.md",
+    "skills/lit-review-pedagogie/references/fonctions_outils.md": "skills/critique-pedagogie/references/fonctions_outils.md",
+}
 TEXTE = (".py", ".md", ".txt", ".csv", ".yaml", ".yml", ".json", ".xml", ".html", ".tex", ".bib", ".css", ".js", ".gift", ".bat")
 
 
@@ -79,11 +88,23 @@ def controler(chemins):
     return problemes
 
 
+def controler_copies():
+    """Renvoie la liste des copies de ``COPIES`` absentes ou différentes de leur original."""
+    problemes = []
+    for copie, original in COPIES.items():
+        a, b = RACINE / copie, RACINE / original
+        if not a.is_file() or not b.is_file():
+            problemes.append(f"{copie} : copie ou original ({original}) introuvable")
+        elif a.read_bytes() != b.read_bytes():
+            problemes.append(f"{copie} : différente de {original} (recopier l'original)")
+    return problemes
+
+
 def main():
     """Point d'entrée : contrôle les fichiers et quitte avec le code 1 en cas de problème."""
     index = "--index" in sys.argv
     liste = fichiers(index)
-    pbs = controler(liste)
+    pbs = controler(liste) + controler_copies()
     if pbs:
         print("verifier_depot : commit refusé\n - " + "\n - ".join(pbs), file=sys.stderr)
         print("Corrigez, ou retirez ces fichiers du commit (git restore --staged <fichier>).", file=sys.stderr)
