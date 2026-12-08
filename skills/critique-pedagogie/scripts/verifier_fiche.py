@@ -47,7 +47,9 @@ def verifier(p):
     for s in ('En une phrase', 'Avis critique'):
         if s not in corps: pb.append(f'section absente : {s}')
     if not re.search(r'\*\*(Majeure|Importante|Mineure)\*\*', corps): pb.append('aucune réserve graduée (Majeure, Importante, Mineure)')
-    if not re.search(r'\bp\.\s?\d|§\s?\d|tableau \d|fig\. \d', corps): pb.append('aucun renvoi à une page, un tableau ou une section')
+    renvoi = re.search(r'\bpp?\.\s?\d|§\s?[\dIVXLA-Z]|\b(?i:tableau|table|figure|fig\.)\s?[\dIVXL]\b', corps)
+    sans_pagination = 'sans pagination' in str(h.get('lecture', '')) and re.search(r'section|«', corps)
+    if not (renvoi or sans_pagination): pb.append('aucun renvoi à une page, un tableau ou une section')
     return pb
 ok = True
 if yaml is None:
