@@ -14,9 +14,9 @@ Voir [hétérogénéité (méta-analyse)](#heterogeneite).
 
 Modèle de conception de van Merriënboer pour les compétences complexes, en quatre composantes : tâches d'apprentissage complètes, de la plus simple à la plus complexe ; informations de soutien ; informations procédurales données au moment utile ; entraînement de routines.
 
-Pour approfondir : Frerejean et al., 2019.
+Pour approfondir : [Frerejean et al., 2019](N_strategies/frerejean2019.md).
 
-Employé dans : axes L, N ; 7 fiches, dont Costa et al., 2021, Frerejean et al., 2019, Merrill, 2002, Senadheera et al., 2024, Stefaniak et Xu, 2020.
+Employé dans : axes [L](L_demarches/README.md), [N](N_strategies/README.md) ; 7 fiches, dont [Costa et al., 2021](N_strategies/costa2021.md), [Frerejean et al., 2019](N_strategies/frerejean2019.md), [Merrill, 2002](N_strategies/merrill2002.md), [Senadheera et al., 2024](L_demarches/senadheera2024.md), [Stefaniak et Xu, 2020](L_demarches/stefaniak2020.md).
 
 ## A
 
@@ -24,17 +24,17 @@ Employé dans : axes L, N ; 7 fiches, dont Costa et al., 2021, Frerejean et al
 
 Démarche de conception en cinq étapes : analyse, conception (design), développement, mise en œuvre (implementation), évaluation ; souvent présentée comme linéaire, utilisée en pratique avec des retours en arrière.
 
-Pour approfondir : Stefaniak et Xu, 2020.
+Pour approfondir : [Stefaniak et Xu, 2020](L_demarches/stefaniak2020.md).
 
-Employé dans : axes J, L, O ; 8 fiches, dont Senadheera et al., 2024, Stefaniak et Xu, 2020, Baldwin et al., 2018, Visscher-Voerman et Gustafson, 2004, Wedman et Tessmer, 1993.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md), [O](O_ia/README.md) ; 8 fiches, dont [Senadheera et al., 2024](L_demarches/senadheera2024.md), [Stefaniak et Xu, 2020](L_demarches/stefaniak2020.md), [Baldwin et al., 2018](L_demarches/baldwin2018.md), [Visscher-Voerman et Gustafson, 2004](L_demarches/visschervoerman2004.md), [Wedman et Tessmer, 1993](L_demarches/wedman1993.md).
 
 <a id="alignement"></a>**alignement constructif** · méthode · *constructive alignment*
 
 Principe de Biggs : objectifs, activités et évaluations visent la même performance, au même niveau, pour que l'étudiant fasse ce qu'on veut lui faire apprendre.
 
-Pour approfondir : Biggs, 1996.
+Pour approfondir : [Biggs, 1996](M_alignment/biggs1996.md).
 
-Employé dans : axes J, L, M, N ; 9 fiches, dont Romainville, 2023, Loughlin et al., 2020, Biggs, 1996, Bonnaire et al., 2017, Wang et al., 2012.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 9 fiches, dont [Romainville, 2023](M_alignment/romainville2023.md), [Loughlin et al., 2020](M_alignment/loughlin2020.md), [Biggs, 1996](M_alignment/biggs1996.md), [Bonnaire et al., 2017](M_alignment/bonnaire2017.md), [Wang et al., 2012](M_alignment/wang2012.md).
 
 <a id="alpha"></a>**alpha de Cronbach** · statistique · *Cronbach's alpha*
 
@@ -42,7 +42,7 @@ Indice de cohérence interne d'un test (de 0 à 1) : il augmente avec le nombre
 
 Pour approfondir : [Taber, 2018](C_analyse_items/taber2018.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), J, K, L ; 22 fiches, dont [Taber, 2018](C_analyse_items/taber2018.md), [Edelsbrunner et al., 2025](C_analyse_items/edelsbrunner2025.md), [Ali et al., 2016](B_conception_qcm/ali2016.md), [Slepkov et Godfrey, 2019](A_tests_retroaction/slepkov2019.md), [Slepkov et al., 2021](C_analyse_items/slepkov2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), P ; 23 fiches, dont [Taber, 2018](C_analyse_items/taber2018.md), [Edelsbrunner et al., 2025](C_analyse_items/edelsbrunner2025.md), [Ali et al., 2016](B_conception_qcm/ali2016.md), [Slepkov et Godfrey, 2019](A_tests_retroaction/slepkov2019.md), [Slepkov et al., 2021](C_analyse_items/slepkov2021.md).
 
 <a id="ancova"></a>**ANCOVA** · statistique · *analysis of covariance*
 
@@ -54,63 +54,63 @@ Méthode de fixation du seuil de réussite : des juges estiment, question par q
 
 Pour approfondir : Norcini (2003), *Setting standards on educational tests* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P.
+Employé dans : axe P ; 4 fiches, dont Vaheoja, 2022, McLachlan et al., 2021, Downing et al., 2006, Norcini, 2003.
 
 <a id="anova"></a>**ANOVA — analyse de variance** · statistique · *analysis of (co)variance*
 
 Analyses de variance : comparent les moyennes de plusieurs groupes (ANOVA), en tenant compte d'une mesure initiale (ANCOVA), ou sur plusieurs mesures à la fois (MANCOVA).
 
-Pour approfondir : Martin et al., 2005.
+Pour approfondir : [Martin et al., 2005](N_strategies/martin2005.md).
 
-Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), K, M, N ; 11 fiches, dont Wang et al., 2012, Martin et al., 2005, [Yu et al., 2024](E_multimedia/yu2023.md), [Aguilar, 2022](G_restitution/aguilar2022.md), [Kalyuga, 2008](E_multimedia/kalyuga2008.md).
+Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 11 fiches, dont [Wang et al., 2012](M_alignment/wang2012.md), [Martin et al., 2005](N_strategies/martin2005.md), [Yu et al., 2024](E_multimedia/yu2023.md), [Aguilar, 2022](G_restitution/aguilar2022.md), [Kalyuga, 2008](E_multimedia/kalyuga2008.md).
 
 <a id="app"></a>**APP — apprentissage par problèmes** · sigle · *problem-based learning (PBL)*
 
 Méthode où l'étudiant part d'un problème concret, souvent en groupe, cherche lui-même les connaissances qui lui manquent pour le résoudre, avec un tuteur qui guide sans faire cours.
 
-Pour approfondir : Dochy et al., 2003.
+Pour approfondir : [Dochy et al., 2003](N_strategies/dochy2003.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), K, N, O ; 7 fiches, dont Martin et Padula, 2018, Dochy et al., 2003, Erdem et al., 2025, [Poutot et Blandin, 2015](H_specificites_stem/poutot2015.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 7 fiches, dont [Martin et Padula, 2018](N_strategies/martin2018.md), [Dochy et al., 2003](N_strategies/dochy2003.md), [Erdem et al., 2025](N_strategies/erdem2025.md), [Poutot et Blandin, 2015](H_specificites_stem/poutot2015.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md).
 
 <a id="apprentissage-par-projets"></a>**apprentissage par projets** · notion · *project-based learning*
 
 Méthode où l'étudiant apprend en menant un projet sur plusieurs semaines jusqu'à un produit (rapport, prototype, logiciel) ; proche de l'[APP](#app), mais centrée sur la réalisation.
 
-Pour approfondir : Erdem et al., 2025.
+Pour approfondir : [Erdem et al., 2025](N_strategies/erdem2025.md).
 
-Employé dans : axes L, N, O ; 1 fiche, dont Erdem et al., 2025.
+Employé dans : axes [L](L_demarches/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 1 fiche, dont [Erdem et al., 2025](N_strategies/erdem2025.md).
 
 <a id="approche-competences"></a>**approche par compétences** · notion · *competency-based education*
 
 Organisation d'une formation et de son évaluation autour de compétences (savoir agir en situation) plutôt que de contenus.
 
-Pour approfondir : Henri et al., 2017.
+Pour approfondir : [Henri et al., 2017](M_alignment/henri2017.md).
 
-Employé dans : axe M ; 2 fiches, dont Henri et al., 2017, Tilmant et al., 2025.
+Employé dans : axe [M](M_alignment/README.md) ; 2 fiches, dont [Henri et al., 2017](M_alignment/henri2017.md), [Tilmant et al., 2025](M_alignment/tilmant2025.md).
 
 <a id="approche-programme"></a>**approche-programme** · notion · *program-based approach*
 
 Organisation d'une formation où l'équipe enseignante construit ensemble le programme autour des compétences visées à la sortie, plutôt que cours par cours.
 
-Pour approfondir : Romainville, 2023.
+Pour approfondir : [Romainville, 2023](M_alignment/romainville2023.md).
 
-Employé dans : axe M.
+Employé dans : axe [M](M_alignment/README.md).
 
 <a id="arcs"></a>**ARCS — modèle de motivation de Keller** · sigle · *Attention, Relevance, Confidence, Satisfaction*
 
 Modèle de motivation de Keller : attention, pertinence (relevance), confiance, satisfaction ; sert de grille pour concevoir ou évaluer la motivation suscitée par un cours.
 
-Pour approfondir : Keller (1987), *Development and use of the ARCS model of instructional design* (référence de la bibliographie, sans fiche) ; Weinert et al., 2024.
+Pour approfondir : Keller (1987), *Development and use of the ARCS model of instructional design* (référence de la bibliographie, sans fiche) ; [Weinert et al., 2024](J_scenarios/weinert2024.md).
 
-Employé dans : axes J, L ; 2 fiches, dont Weinert et al., 2024, Stefaniak et Xu, 2020.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md) ; 2 fiches, dont [Weinert et al., 2024](J_scenarios/weinert2024.md), [Stefaniak et Xu, 2020](L_demarches/stefaniak2020.md).
 
 <a id="assure"></a>**ASSURE** · sigle · *ASSURE model*
 
 Démarche de conception de séance de Heinich et al., en six étapes, centrée sur le choix des médias : analyser le public, fixer les objectifs, choisir méthodes et supports, les utiliser, faire participer, évaluer et réviser.
 
-Pour approfondir : Kim et Downey (2016), *Examining the Use of the ASSURE Model by K–12 Teachers* (référence de la bibliographie, sans fiche) ; Senadheera et al., 2024.
+Pour approfondir : Kim et Downey (2016), *Examining the Use of the ASSURE Model by K–12 Teachers* (référence de la bibliographie, sans fiche) ; [Senadheera et al., 2024](L_demarches/senadheera2024.md).
 
-Employé dans : axe L ; 2 fiches, dont Senadheera et al., 2024, Stefaniak et Xu, 2020.
+Employé dans : axe [L](L_demarches/README.md) ; 2 fiches, dont [Senadheera et al., 2024](L_demarches/senadheera2024.md), [Stefaniak et Xu, 2020](L_demarches/stefaniak2020.md).
 
 <a id="auto-explication"></a>**auto-explication** · notion · *self-explanation*
 
@@ -136,15 +136,15 @@ Les études aux résultats significatifs sont plus souvent publiées, ce qui gon
 
 Pour approfondir : [Alemdag, 2022](F_video_interactive/alemdag2022.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), K, N ; 32 fiches, dont [Alemdag, 2022](F_video_interactive/alemdag2022.md), [Noetel et al., 2021](F_video_interactive/noetel2021b.md), Erdem et al., 2025, [Berney et Bétrancourt, 2016](E_multimedia/berney2016.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 32 fiches, dont [Alemdag, 2022](F_video_interactive/alemdag2022.md), [Noetel et al., 2021](F_video_interactive/noetel2021b.md), [Erdem et al., 2025](N_strategies/erdem2025.md), [Berney et Bétrancourt, 2016](E_multimedia/berney2016.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
 
 <a id="bloom"></a>**Bloom (taxonomie de)** · méthode · *Bloom's taxonomy (revised)*
 
 Classement des objectifs selon le processus cognitif visé (se souvenir, comprendre, appliquer, analyser, évaluer, créer) ; la révision de 2001 y ajoute le type de connaissance.
 
-Pour approfondir : Krathwohl, 2002.
+Pour approfondir : [Krathwohl, 2002](M_alignment/krathwohl2002.md).
 
-Employé dans : axes [B](B_conception_qcm/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), J, L, M, N, O ; 20 fiches, dont Dhyne et Plumat, 2025, Scaria et al., 2024, Kolagar et al., 2025, Krathwohl, 2002, Larsen et al., 2022.
+Employé dans : axes [B](B_conception_qcm/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [J](J_scenarios/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 20 fiches, dont [Dhyne et Plumat, 2025](O_ia/dhyne2025.md), [Scaria et al., 2024](M_alignment/scaria2024.md), [Kolagar et al., 2025](M_alignment/kolagar2025.md), [Krathwohl, 2002](M_alignment/krathwohl2002.md), [Larsen et al., 2022](M_alignment/larsen2022.md).
 
 ## C
 
@@ -154,7 +154,7 @@ Effort demandé à la mémoire de travail, dont la capacité est limitée ; la 
 
 Pour approfondir : [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), J, K, N ; 25 fiches, dont Weinert et al., 2024, [Beege et Ploetzner, 2024](D_exemples_guidage/beege2024.md), [Dieterich et al., 2025](D_exemples_guidage/dieterich2025.md), [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Renkl et Atkinson, 2003](D_exemples_guidage/renkl2003.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 25 fiches, dont [Weinert et al., 2024](J_scenarios/weinert2024.md), [Beege et Ploetzner, 2024](D_exemples_guidage/beege2024.md), [Dieterich et al., 2025](D_exemples_guidage/dieterich2025.md), [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Renkl et Atkinson, 2003](D_exemples_guidage/renkl2003.md).
 
 <a id="chatgpt"></a>**ChatGPT** · outil · *ChatGPT*
 
@@ -164,9 +164,9 @@ Voir [LLM — grand modèle de langage](#ia-llm).
 
 Organisation où l'étudiant découvre le contenu avant la séance (vidéo, lecture) et où la séance sert à des activités, des exercices et des discussions.
 
-Pour approfondir : van Alten et al., 2019.
+Pour approfondir : [van Alten et al., 2019](N_strategies/vanalten2019.md).
 
-Employé dans : axes [F](F_video_interactive/README.md), J, L, M, N ; 17 fiches, dont Kapur et al., 2022, [Deng et Gao, 2023](F_video_interactive/deng2023.md), [Gutiérrez-González et al., 2024](F_video_interactive/gutierrez2024.md), Lo et Hew, 2019, van Alten et al., 2019.
+Employé dans : axes [F](F_video_interactive/README.md), [J](J_scenarios/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 17 fiches, dont [Kapur et al., 2022](N_strategies/kapur2022.md), [Deng et Gao, 2023](F_video_interactive/deng2023.md), [Gutiérrez-González et al., 2024](F_video_interactive/gutierrez2024.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [van Alten et al., 2019](N_strategies/vanalten2019.md).
 
 <a id="kappa-cohen"></a>**Cohen (kappa de)** · statistique · *Cohen's kappa*
 
@@ -178,15 +178,15 @@ Méthode qui fixe le seuil de réussite comme une part (par exemple 60 %) du sco
 
 Pour approfondir : Cohen-Schotanus et van der Vleuten (2010), *A standard setting method with the best performing students as point of reference: Practical and affordable* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P.
+Employé dans : axe P ; 2 fiches, dont Vaheoja, 2022, Cohen-Schotanus et van der Vleuten, 2010.
 
 <a id="backward-design"></a>**conception à rebours** · méthode · *backward design*
 
 Démarche qui part des résultats attendus, puis fixe les preuves d'apprentissage (évaluations), et seulement ensuite les activités.
 
-Pour approfondir : González et al., 2023.
+Pour approfondir : [González et al., 2023](L_demarches/gonzalez2023.md).
 
-Employé dans : axes L, M, O ; 5 fiches, dont González et al., 2023, Reynolds et Kearns, 2016, Dazeley et al., 2024, Krathwohl, 2002, Großmann et al., 2025.
+Employé dans : axes [L](L_demarches/README.md), [M](M_alignment/README.md), [O](O_ia/README.md) ; 5 fiches, dont [González et al., 2023](L_demarches/gonzalez2023.md), [Reynolds et Kearns, 2016](L_demarches/reynolds2016.md), [Dazeley et al., 2024](L_demarches/dazeley2024.md), [Krathwohl, 2002](M_alignment/krathwohl2002.md), [Großmann et al., 2025](O_ia/grossmann2025.md).
 
 <a id="conception-universelle"></a>**conception universelle de l'apprentissage** · méthode · *universal design for learning*
 
@@ -204,17 +204,17 @@ Employé dans : axe P.
 
 Part des choix laissés à l'étudiant dans une ressource : rythme, ordre, contenu, aides consultées.
 
-Pour approfondir : Scheiter et Gerjets, 2007.
+Pour approfondir : [Scheiter et Gerjets, 2007](K_parcours/scheiter2007.md).
 
-Employé dans : axes [E](E_multimedia/README.md), K ; 5 fiches, dont Scheiter et Gerjets, 2007, [Yu et al., 2024](E_multimedia/yu2023.md), DeStefano et LeFevre, 2007, Lacey et al., 2024, Landers et Reddock, 2016.
+Employé dans : axes [E](E_multimedia/README.md), [K](K_parcours/README.md) ; 5 fiches, dont [Scheiter et Gerjets, 2007](K_parcours/scheiter2007.md), [Yu et al., 2024](E_multimedia/yu2023.md), [DeStefano et LeFevre, 2007](K_parcours/destefano2007.md), [Lacey et al., 2024](K_parcours/lacey2024.md), [Landers et Reddock, 2016](K_parcours/landers2016.md).
 
 <a id="cti"></a>**CTI — Commission des titres d'ingénieur** · sigle · *French engineering accreditation body*
 
 Commission des titres d'ingénieur : organisme qui habilite les écoles françaises à délivrer le titre d'ingénieur diplômé, avec un référentiel qui demande une [approche par compétences](#approche-competences).
 
-Pour approfondir : Tilmant et al., 2025.
+Pour approfondir : [Tilmant et al., 2025](M_alignment/tilmant2025.md).
 
-Employé dans : axe M ; 1 fiche, dont Tilmant et al., 2025.
+Employé dans : axe [M](M_alignment/README.md) ; 1 fiche, dont [Tilmant et al., 2025](M_alignment/tilmant2025.md).
 
 <a id="cua"></a>**CUA — conception universelle de l'apprentissage** · sigle · *universal design for learning (UDL)*
 
@@ -222,7 +222,7 @@ Cadre de conception (CAST) qui prévoit dès le départ plusieurs façons de pr�
 
 Pour approfondir : [Schreffler et al., 2019](I_accessibilite/schreffler2019.md) ; Boysen (2024), *A critical analysis of the research evidence behind CAST’s universal design for learning guidelines* (référence de la bibliographie, sans fiche).
 
-Employé dans : axes [I](I_accessibilite/README.md), K, O ; 7 fiches, dont [Schreffler et al., 2019](I_accessibilite/schreffler2019.md), [Almeqdad et al., 2023](I_accessibilite/almeqdad2023.md), [Saenen et al., 2026](I_accessibilite/saenen2026.md), [Capp, 2017](I_accessibilite/capp2017.md), [Li et al., 2024](I_accessibilite/li2024.md).
+Employé dans : axes [I](I_accessibilite/README.md), [K](K_parcours/README.md), [O](O_ia/README.md) ; 7 fiches, dont [Schreffler et al., 2019](I_accessibilite/schreffler2019.md), [Almeqdad et al., 2023](I_accessibilite/almeqdad2023.md), [Saenen et al., 2026](I_accessibilite/saenen2026.md), [Capp, 2017](I_accessibilite/capp2017.md), [Li et al., 2024](I_accessibilite/li2024.md).
 
 ## D
 
@@ -236,7 +236,7 @@ Part des étudiants qui réussissent une question (de 0 à 1) ; malgré son nom
 
 Pour approfondir : [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), J, K, L, M, N, O, P ; 68 fiches, dont [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [Ali et al., 2016](B_conception_qcm/ali2016.md), Großmann et al., 2025, Hu et al., 2024.
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 75 fiches, dont McLachlan et al., 2021, [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), Cohen-Schotanus et van der Vleuten, 2010, Wyse et Babcock, 2017.
 
 <a id="discrimination"></a>**discrimination d'une question** · statistique · *item discrimination*
 
@@ -244,7 +244,7 @@ Capacité d'une question à séparer les étudiants forts des faibles : écart 
 
 Pour approfondir : [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), O, P ; 31 fiches, dont [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Rush et al., 2016](B_conception_qcm/rush2016.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), [O](O_ia/README.md), P ; 31 fiches, dont [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Rush et al., 2016](B_conception_qcm/rush2016.md).
 
 <a id="distracteur"></a>**distracteur** · notion · *distractor*
 
@@ -256,9 +256,9 @@ Voir [leurre](#leurre).
 
 Langage visuel de description de scénarios pédagogiques (Botturi), fait de diagrammes d'objectifs, d'activités et de leur enchaînement.
 
-Pour approfondir : Botturi, 2006.
+Pour approfondir : [Botturi, 2006](J_scenarios/botturi2006.md).
 
-Employé dans : axe J ; 3 fiches, dont Figl et al., 2010, Botturi, 2006, Dalziel et al., 2016.
+Employé dans : axe [J](J_scenarios/README.md) ; 3 fiches, dont [Figl et al., 2010](J_scenarios/figl2010.md), [Botturi, 2006](J_scenarios/botturi2006.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md).
 
 <a id="e2ml-ascii"></a>**E2ML** · outil · *E2ML*
 
@@ -270,15 +270,15 @@ Méthodes de fixation du seuil par jury : Ebel classe les questions par difficu
 
 Pour approfondir : Downing et al. (2003), *Establishing Passing Standards for Classroom Achievement Tests in Medical Education: A Comparative Study of Four Methods* (référence de la bibliographie, sans fiche).
 
-Employé dans : axes [B](B_conception_qcm/README.md), P ; 1 fiche, dont [Burton, 2005](B_conception_qcm/burton2005.md).
+Employé dans : axes [B](B_conception_qcm/README.md), P ; 3 fiches, dont Burr et al., 2016, Downing et al., 2006, [Burton, 2005](B_conception_qcm/burton2005.md).
 
 <a id="echec-productif"></a>**échec productif** · méthode · *productive failure*
 
 Méthode où l'étudiant cherche d'abord un problème qu'il ne sait pas encore résoudre, avant l'enseignement qui reprend ses tentatives.
 
-Pour approfondir : Sinha et Kapur, 2021.
+Pour approfondir : [Sinha et Kapur, 2021](N_strategies/sinha2021.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), N ; 4 fiches, dont Sinha et Kapur, 2021, [Loibl et Leuders, 2019](D_exemples_guidage/loibl2019.md), Kapur et al., 2022, [Dieterich et al., 2025](D_exemples_guidage/dieterich2025.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [N](N_strategies/README.md) ; 4 fiches, dont [Sinha et Kapur, 2021](N_strategies/sinha2021.md), [Loibl et Leuders, 2019](D_exemples_guidage/loibl2019.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Dieterich et al., 2025](D_exemples_guidage/dieterich2025.md).
 
 <a id="espacement"></a>**effet d'espacement** · notion · *spacing effect*
 
@@ -286,7 +286,7 @@ Répartir l'étude ou les tests d'une même notion dans le temps fait mieux rete
 
 Pour approfondir : [Murray et al., 2025](A_tests_retroaction/murray2025.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [I](I_accessibilite/README.md), J ; 9 fiches, dont [Marinus et al., 2016](I_accessibilite/marinus2016.md), [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Rello et Baeza-Yates, 2015](I_accessibilite/rello2015.md), [Kuster et al., 2017](I_accessibilite/kuster2017.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md) ; 9 fiches, dont [Marinus et al., 2016](I_accessibilite/marinus2016.md), [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Rello et Baeza-Yates, 2015](I_accessibilite/rello2015.md), [Kuster et al., 2017](I_accessibilite/kuster2017.md).
 
 <a id="effet-de-test"></a>**effet de test** · notion · *testing effect, retrieval practice*
 
@@ -294,7 +294,7 @@ Se tester (rappeler activement une connaissance) fait mieux retenir que relire l
 
 Pour approfondir : [Adesope et al., 2017](A_tests_retroaction/adesope2017.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), K, N ; 12 fiches, dont [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Adesope et al., 2017](A_tests_retroaction/adesope2017.md), [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Enders et al., 2020](A_tests_retroaction/enders2020.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 12 fiches, dont [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Adesope et al., 2017](A_tests_retroaction/adesope2017.md), [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Enders et al., 2020](A_tests_retroaction/enders2020.md).
 
 <a id="effet-plafond"></a>**effet plafond** · statistique · *ceiling effect*
 
@@ -306,23 +306,23 @@ Quand beaucoup d'étudiants ont la note minimale (plancher) ou maximale (plafond
 
 Pour approfondir : [Ploetzner et al., 2021](E_multimedia/ploetzner2021.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [I](I_accessibilite/README.md), K ; 8 fiches, dont [Ploetzner et al., 2021](E_multimedia/ploetzner2021.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Biard et al., 2018](E_multimedia/biard2018.md), [Mayer et al., 2019](E_multimedia/mayer2019.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md) ; 8 fiches, dont [Ploetzner et al., 2021](E_multimedia/ploetzner2021.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Biard et al., 2018](E_multimedia/biard2018.md), [Mayer et al., 2019](E_multimedia/mayer2019.md).
 
 <a id="eiah"></a>**EIAH — environnement informatique pour l'apprentissage humain** · sigle · *technology-enhanced learning environment*
 
 Terme français pour les logiciels et plateformes conçus pour l'apprentissage, et pour le champ de recherche qui les étudie.
 
-Pour approfondir : Poellhuber et al., 2025.
+Pour approfondir : [Poellhuber et al., 2025](O_ia/poellhuber2025.md).
 
-Employé dans : axes J, O ; 1 fiche, dont Poellhuber et al., 2025.
+Employé dans : axes [J](J_scenarios/README.md), [O](O_ia/README.md) ; 1 fiche, dont [Poellhuber et al., 2025](O_ia/poellhuber2025.md).
 
 <a id="eml"></a>**EML — langage de modélisation pédagogique** · outil · *educational modelling language*
 
 Famille de langages pour décrire formellement un scénario pédagogique (qui fait quoi, avec quelles ressources, dans quel ordre) ; [IMS LD](#ims-ld), [PoEML](#poeml) et [E²ML](#e2ml) en sont des exemples.
 
-Pour approfondir : Botturi, 2006.
+Pour approfondir : [Botturi, 2006](J_scenarios/botturi2006.md).
 
-Employé dans : axe J ; 2 fiches, dont Dalziel et al., 2016, Émin et al., 2011.
+Employé dans : axe [J](J_scenarios/README.md) ; 3 fiches, dont [Botturi, 2006](J_scenarios/botturi2006.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md), [Émin et al., 2011](J_scenarios/emin2011.md).
 
 <a id="essai-randomise"></a>**essai randomisé** · statistique · *randomised controlled trial*
 
@@ -330,7 +330,7 @@ Employé dans : axe J ; 2 fiches, dont Dalziel et al., 2016, Émin et al., 201
 
 Pour approfondir : [Noetel et al., 2021](F_video_interactive/noetel2021b.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), K, M, N, O ; 30 fiches, dont [Noetel et al., 2021](F_video_interactive/noetel2021b.md), Costa et al., 2021, [Kaliisa et al., 2024](G_restitution/kaliisa2024.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md), Stathakarou et al., 2018.
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 30 fiches, dont [Noetel et al., 2021](F_video_interactive/noetel2021b.md), [Costa et al., 2021](N_strategies/costa2021.md), [Kaliisa et al., 2024](G_restitution/kaliisa2024.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md), [Stathakarou et al., 2018](K_parcours/stathakarou2018.md).
 
 <a id="estompage"></a>**estompage** · notion · *fading*
 
@@ -338,7 +338,7 @@ Passage progressif de l'[exemple résolu](#exemple-resolu) à l'exercice : on r
 
 Pour approfondir : [Renkl et al., 2002](D_exemples_guidage/renkl2002.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), N ; 17 fiches, dont [Renkl et Atkinson, 2003](D_exemples_guidage/renkl2003.md), [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), [Atkinson et al., 2003](D_exemples_guidage/atkinson2003.md), [Renkl et al., 2002](D_exemples_guidage/renkl2002.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [N](N_strategies/README.md) ; 17 fiches, dont [Renkl et Atkinson, 2003](D_exemples_guidage/renkl2003.md), [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), [Atkinson et al., 2003](D_exemples_guidage/atkinson2003.md), [Renkl et al., 2002](D_exemples_guidage/renkl2002.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md).
 
 <a id="eta2"></a>**η² — part de variance expliquée** · statistique · *eta squared*
 
@@ -346,7 +346,7 @@ Part de la variance des résultats expliquée par un facteur dans une [analyse d
 
 Pour approfondir : [Renkl et al., 2002](D_exemples_guidage/renkl2002.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), K, M, N ; 24 fiches, dont [Yu et al., 2024](E_multimedia/yu2023.md), [Renkl et al., 2002](D_exemples_guidage/renkl2002.md), Amadieu et al., 2010, [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), [Renkl et al., 2004](D_exemples_guidage/renkl2004.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 24 fiches, dont [Yu et al., 2024](E_multimedia/yu2023.md), [Renkl et al., 2002](D_exemples_guidage/renkl2002.md), [Amadieu et al., 2010](K_parcours/amadieu2010.md), [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), [Renkl et al., 2004](D_exemples_guidage/renkl2004.md).
 
 <a id="etayage"></a>**étayage** · notion · *scaffolding*
 
@@ -354,7 +354,7 @@ Aide temporaire (indice, guide, question) qui permet à l'étudiant de faire ce 
 
 Pour approfondir : [Belland et al., 2017](D_exemples_guidage/belland2016.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), K, M, N ; 6 fiches, dont [Belland et al., 2017](D_exemples_guidage/belland2016.md), Hooshyar et al., 2024, [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), Scheiter et Gerjets, 2007, Henri et al., 2017.
+Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 6 fiches, dont [Belland et al., 2017](D_exemples_guidage/belland2016.md), [Hooshyar et al., 2024](K_parcours/hooshyar2024.md), [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), [Scheiter et Gerjets, 2007](K_parcours/scheiter2007.md), [Henri et al., 2017](M_alignment/henri2017.md).
 
 <a id="quasi-experimental"></a>**étude quasi-expérimentale** · statistique · *quasi-experimental study*
 
@@ -362,7 +362,7 @@ Comparaison de groupes formés sans tirage au sort (deux classes, deux années)�
 
 Pour approfondir : [Morris et al., 2021](A_tests_retroaction/morris2021.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), N ; 8 fiches, dont [Morris et al., 2021](A_tests_retroaction/morris2021.md), Sinha et Kapur, 2021, [Chernikova et al., 2020](E_multimedia/chernikova2020.md), [Deng et Gao, 2023](F_video_interactive/deng2023.md), [Deng et al., 2024](F_video_interactive/deng2024.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [N](N_strategies/README.md) ; 8 fiches, dont [Morris et al., 2021](A_tests_retroaction/morris2021.md), [Sinha et Kapur, 2021](N_strategies/sinha2021.md), [Chernikova et al., 2020](E_multimedia/chernikova2020.md), [Deng et Gao, 2023](F_video_interactive/deng2023.md), [Deng et al., 2024](F_video_interactive/deng2024.md).
 
 <a id="exemple-resolu"></a>**exemple résolu** · notion · *worked example*
 
@@ -370,7 +370,7 @@ Problème présenté avec sa solution complète, étape par étape, que l'étudi
 
 Pour approfondir : [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), J, K, N ; 18 fiches, dont [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md), [Foster et al., 2018](D_exemples_guidage/foster2018.md), [Kalyuga et al., 2001](D_exemples_guidage/kalyuga2001.md), [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), Musial et al., 2011.
+Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 18 fiches, dont [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md), [Foster et al., 2018](D_exemples_guidage/foster2018.md), [Kalyuga et al., 2001](D_exemples_guidage/kalyuga2001.md), [Moreno et al., 2009](D_exemples_guidage/moreno2009.md), [Musial et al., 2011](J_scenarios/musial2011.md).
 
 ## F
 
@@ -396,9 +396,9 @@ Voir [classe inversée](#classe-inversee).
 
 Séquence de neuf étapes pour une séance (Gagné) : capter l'attention, annoncer l'objectif, rappeler les prérequis, présenter le contenu, guider, faire pratiquer, donner un retour, évaluer, favoriser le transfert.
 
-Pour approfondir : Gagné et Briggs (1974), *Principles of Instructional Design* (référence de la bibliographie, sans fiche) ; Martin et al., 2005.
+Pour approfondir : Gagné et Briggs (1974), *Principles of Instructional Design* (référence de la bibliographie, sans fiche) ; [Martin et al., 2005](N_strategies/martin2005.md).
 
-Employé dans : axes N, O ; 3 fiches, dont Fan et al., 2024, Martin et al., 2005, Frerejean et al., 2019.
+Employé dans : axes [N](N_strategies/README.md), [O](O_ia/README.md) ; 3 fiches, dont [Fan et al., 2024](O_ia/fan2024.md), [Martin et al., 2005](N_strategies/martin2005.md), [Frerejean et al., 2019](N_strategies/frerejean2019.md).
 
 <a id="g-hedges"></a>**g de Hedges** · statistique · *Hedges' g*
 
@@ -412,7 +412,7 @@ Outil libre de création de contenus interactifs (vidéo interactive, quiz, [sc�
 
 Pour approfondir : [Jiang et al., 2022](F_video_interactive/jiang2022.md).
 
-Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), J, K, L ; 16 fiches, dont [Jiang et al., 2022](F_video_interactive/jiang2022.md), [Thurner et al., 2022](F_video_interactive/thurner2022.md), [Jacob et Centofanti, 2023](F_video_interactive/jacob2023.md), [Deng et al., 2024](F_video_interactive/deng2024.md), [Gutiérrez-González et al., 2024](F_video_interactive/gutierrez2024.md).
+Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md) ; 16 fiches, dont [Jiang et al., 2022](F_video_interactive/jiang2022.md), [Thurner et al., 2022](F_video_interactive/thurner2022.md), [Jacob et Centofanti, 2023](F_video_interactive/jacob2023.md), [Deng et al., 2024](F_video_interactive/deng2024.md), [Gutiérrez-González et al., 2024](F_video_interactive/gutierrez2024.md).
 
 <a id="heterogeneite"></a>**hétérogénéité (méta-analyse)** · statistique · *heterogeneity, prediction interval*
 
@@ -420,7 +420,7 @@ Dans une [méta-analyse](#meta-analyse), la dispersion des effets réels entre �
 
 Pour approfondir : [Adesope et Nesbit, 2012](E_multimedia/adesope2012.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), K, N ; 30 fiches, dont [Wisniewski et al., 2020](A_tests_retroaction/wisniewski2020.md), Lo et Hew, 2019, [Adesope et Nesbit, 2012](E_multimedia/adesope2012.md), [Rey et al., 2019](E_multimedia/rey2019.md), [Schneider et al., 2018](E_multimedia/schneider2018.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 30 fiches, dont [Wisniewski et al., 2020](A_tests_retroaction/wisniewski2020.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [Adesope et Nesbit, 2012](E_multimedia/adesope2012.md), [Rey et al., 2019](E_multimedia/rey2019.md), [Schneider et al., 2018](E_multimedia/schneider2018.md).
 
 <a id="hofstee-beuk"></a>**Hofstee (méthode de)** · méthode · *Hofstee and Beuk compromise methods*
 
@@ -428,7 +428,7 @@ Méthodes de compromis : les juges donnent un seuil et un taux d'échec accepta
 
 Pour approfondir : Wyse et Babcock (2017), *An Investigation of Undefined Cut Scores With the Hofstee Standard‐Setting Method* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P.
+Employé dans : axe P ; 5 fiches, dont Wyse et Babcock, 2017, Burr et al., 2016, Downing et al., 2006, Norcini, 2003, Cohen-Schotanus et van der Vleuten, 2010.
 
 ## I
 
@@ -448,9 +448,9 @@ Voir [intervalle de confiance](#intervalle-confiance).
 
 Spécification de 2003 pour décrire un scénario pédagogique de façon lisible par une machine : rôles, activités, environnements et enchaînement.
 
-Pour approfondir : Dagnino et al., 2018.
+Pour approfondir : [Dagnino et al., 2018](J_scenarios/dagnino2018.md).
 
-Employé dans : axe J ; 6 fiches, dont Conole et Wills, 2013, Dagnino et al., 2018, Botturi, 2006, Celik et Magoulas, 2016, Dalziel et al., 2016.
+Employé dans : axe [J](J_scenarios/README.md) ; 6 fiches, dont [Conole et Wills, 2013](J_scenarios/conole2013.md), [Dagnino et al., 2018](J_scenarios/dagnino2018.md), [Botturi, 2006](J_scenarios/botturi2006.md), [Celik et Magoulas, 2016](J_scenarios/celik2016.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md).
 
 <a id="intervalle-confiance"></a>**intervalle de confiance** · statistique · *confidence interval*
 
@@ -458,7 +458,7 @@ Plage de valeurs compatibles avec les données pour un effet ou une moyenne ; �
 
 Pour approfondir : [Wisniewski et al., 2020](A_tests_retroaction/wisniewski2020.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), K, L, M, N ; 25 fiches, dont Karich et al., 2014, [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Richter et al., 2016](E_multimedia/richter2016.md), [Wisniewski et al., 2020](A_tests_retroaction/wisniewski2020.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 25 fiches, dont [Karich et al., 2014](K_parcours/karich2014.md), [Murray et al., 2025](A_tests_retroaction/murray2025.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Richter et al., 2016](E_multimedia/richter2016.md), [Wisniewski et al., 2020](A_tests_retroaction/wisniewski2020.md).
 
 <a id="intervalle-prediction"></a>**intervalle de prédiction** · statistique · *prediction interval*
 
@@ -470,7 +470,7 @@ Une aide utile aux débutants ([exemple résolu](#exemple-resolu), explication d
 
 Pour approfondir : [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), J, K, N ; 13 fiches, dont [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Kalyuga, 2008](E_multimedia/kalyuga2008.md), [Chernikova et al., 2020](E_multimedia/chernikova2020.md), Sinha et Kapur, 2021, [Kalyuga et al., 2001](D_exemples_guidage/kalyuga2001.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 13 fiches, dont [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Kalyuga, 2008](E_multimedia/kalyuga2008.md), [Chernikova et al., 2020](E_multimedia/chernikova2020.md), [Sinha et Kapur, 2021](N_strategies/sinha2021.md), [Kalyuga et al., 2001](D_exemples_guidage/kalyuga2001.md).
 
 <a id="irt"></a>**IRT** · statistique · *item response theory*
 
@@ -486,9 +486,9 @@ Voir [point-bisériale (corrélation)](#point-biseriale).
 
 Accord entre deux juges qui classent les mêmes objets, corrigé de l'accord dû au hasard (de 0 à 1).
 
-Pour approfondir : Larsen et al., 2022.
+Pour approfondir : [Larsen et al., 2022](M_alignment/larsen2022.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), M, N, O ; 24 fiches, dont Larsen et al., 2022, Scaria et al., 2024, Kapur et al., 2022, Großmann et al., 2025, Meixner et al., 2026.
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 25 fiches, dont [Larsen et al., 2022](M_alignment/larsen2022.md), [Scaria et al., 2024](M_alignment/scaria2024.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Großmann et al., 2025](O_ia/grossmann2025.md), [Meixner et al., 2026](O_ia/meixner2026.md).
 
 <a id="kcr"></a>**KCR** · sigle · *knowledge of correct response*
 
@@ -508,9 +508,9 @@ Employé dans : axes [A](A_tests_retroaction/README.md), [E](E_multimedia/READM
 
 Logiciel de conception et d'exécution de séquences d'activités en ligne, organisées en un enchaînement visuel.
 
-Pour approfondir : Dalziel et al., 2016.
+Pour approfondir : [Dalziel et al., 2016](J_scenarios/dalziel2016.md).
 
-Employé dans : axe J ; 4 fiches, dont Dalziel et al., 2016, Celik et Magoulas, 2016, Conole et Wills, 2013, Etcheverry et al., 2019.
+Employé dans : axe [J](J_scenarios/README.md) ; 4 fiches, dont [Dalziel et al., 2016](J_scenarios/dalziel2016.md), [Celik et Magoulas, 2016](J_scenarios/celik2016.md), [Conole et Wills, 2013](J_scenarios/conole2013.md), [Etcheverry et al., 2019](J_scenarios/marquesuzaa2019.md).
 
 <a id="latex"></a>**LaTeX** · outil · *LaTeX*
 
@@ -520,9 +520,9 @@ Voir [MathML](#mathml-latex).
 
 Représentation visuelle d'un scénario pédagogique : une frise des tâches, des ressources et des accompagnements dans le temps.
 
-Pour approfondir : Agostinho, 2011.
+Pour approfondir : [Agostinho, 2011](J_scenarios/agostinho2011.md).
 
-Employé dans : axe J ; 2 fiches, dont Agostinho, 2011, Conole et Wills, 2013.
+Employé dans : axe [J](J_scenarios/README.md) ; 2 fiches, dont [Agostinho, 2011](J_scenarios/agostinho2011.md), [Conole et Wills, 2013](J_scenarios/conole2013.md).
 
 <a id="learning-design"></a>**learning design** · notion · *learning design*
 
@@ -532,9 +532,9 @@ Voir [EML — langage de modélisation pédagogique](#eml).
 
 Outil en ligne de Laurillard pour concevoir une séquence en répartissant le temps entre types d'apprentissage (acquisition, recherche, discussion, pratique, collaboration, production).
 
-Pour approfondir : Laurillard et al., 2018.
+Pour approfondir : [Laurillard et al., 2018](J_scenarios/laurillard2018.md).
 
-Employé dans : axes J, M ; 4 fiches, dont Zalavra et al., 2022, Celik et Magoulas, 2016, Dalziel et al., 2016, Laurillard et al., 2018.
+Employé dans : axes [J](J_scenarios/README.md), [M](M_alignment/README.md) ; 4 fiches, dont [Zalavra et al., 2022](J_scenarios/zalavra2022.md), [Celik et Magoulas, 2016](J_scenarios/celik2016.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md), [Laurillard et al., 2018](J_scenarios/laurillard2018.md).
 
 <a id="lecteur-ecran"></a>**lecteur d'écran** · outil · *screen reader*
 
@@ -552,15 +552,15 @@ Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/R
 
 Modèle de langage (LLM) : programme entraîné sur de très grands corpus de textes qui produit du texte en réponse à une consigne (par exemple ChatGPT) ; l'IA générative produit textes, images ou code de cette façon.
 
-Pour approfondir : Kolagar et al., 2025.
+Pour approfondir : [Kolagar et al., 2025](M_alignment/kolagar2025.md).
 
-Employé dans : axes [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), M, O ; 14 fiches, dont [Parker et Zavala-Cerna, 2026](H_specificites_stem/parker2026.md), Kolagar et al., 2025, Scaria et al., 2024, [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Feng et al., 2024](B_conception_qcm/feng2024.md).
+Employé dans : axes [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), [M](M_alignment/README.md), [O](O_ia/README.md) ; 14 fiches, dont [Parker et Zavala-Cerna, 2026](H_specificites_stem/parker2026.md), [Kolagar et al., 2025](M_alignment/kolagar2025.md), [Scaria et al., 2024](M_alignment/scaria2024.md), [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Feng et al., 2024](B_conception_qcm/feng2024.md).
 
 <a id="lms"></a>**LMS — plateforme d'apprentissage** · sigle · *learning management system*
 
 Plateforme en ligne qui héberge les cours, les activités et les notes des étudiants, comme Moodle.
 
-Employé dans : axes [I](I_accessibilite/README.md), J ; 2 fiches, dont [McMillan et Boyden, 2026](I_accessibilite/mcmillan2026.md), Etcheverry et al., 2019.
+Employé dans : axes [I](I_accessibilite/README.md), [J](J_scenarios/README.md) ; 2 fiches, dont [McMillan et Boyden, 2026](I_accessibilite/mcmillan2026.md), [Etcheverry et al., 2019](J_scenarios/marquesuzaa2019.md).
 
 ## M
 
@@ -586,7 +586,7 @@ Règles de conception de documents texte-image-son tirées d'expériences (Mayer
 
 Pour approfondir : [Mayer et al., 2019](E_multimedia/mayer2019.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), J, K ; 12 fiches, dont [Mayer et al., 2019](E_multimedia/mayer2019.md), [Mayer, 2017](E_multimedia/mayer2017.md), [Craig et Schroeder, 2017](E_multimedia/craig2017.md), [Mayer, 2021](E_multimedia/mayer2021.md), Molinari et al., 2025.
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md) ; 12 fiches, dont [Mayer et al., 2019](E_multimedia/mayer2019.md), [Mayer, 2017](E_multimedia/mayer2017.md), [Craig et Schroeder, 2017](E_multimedia/craig2017.md), [Mayer, 2021](E_multimedia/mayer2021.md), [Molinari et al., 2025](J_scenarios/molinari2025.md).
 
 <a id="mcq"></a>**MCQ** · sigle · *multiple-choice question*
 
@@ -596,9 +596,9 @@ Voir [QCM — question à choix multiple](#qcm).
 
 Cinq principes communs aux théories de l'enseignement selon Merrill : partir d'un problème réel, activer les connaissances, montrer, faire appliquer, faire intégrer.
 
-Pour approfondir : Merrill, 2002.
+Pour approfondir : [Merrill, 2002](N_strategies/merrill2002.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), J, L, M, N, O ; 18 fiches, dont Merrill, 2002, Rosenberg-Kima et al., 2022, Wijngaards-de Meij et Merx, 2018, [Atkinson et al., 2003](D_exemples_guidage/atkinson2003.md), Botturi, 2006.
+Employé dans : axes [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [J](J_scenarios/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 18 fiches, dont [Merrill, 2002](N_strategies/merrill2002.md), [Rosenberg-Kima et al., 2022](N_strategies/rosenbergkima2022.md), [Wijngaards-de Meij et Merx, 2018](M_alignment/wijngaardsdemeij2018.md), [Atkinson et al., 2003](D_exemples_guidage/atkinson2003.md), [Botturi, 2006](J_scenarios/botturi2006.md).
 
 <a id="meta-analyse"></a>**méta-analyse** · statistique · *meta-analysis*
 
@@ -606,15 +606,15 @@ Synthèse statistique des résultats de plusieurs études sur la même question,
 
 Pour approfondir : [Adesope et al., 2017](A_tests_retroaction/adesope2017.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), K, L, M, N, O, P ; 64 fiches, dont Erdem et al., 2025, Kapur et al., 2022, Lo et Hew, 2019, van Alten et al., 2019, [Noetel et al., 2021](E_multimedia/noetel2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 64 fiches, dont [Erdem et al., 2025](N_strategies/erdem2025.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [van Alten et al., 2019](N_strategies/vanalten2019.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
 
 <a id="misa"></a>**MISA** · outil · *MISA method, MOT editor*
 
 Méthode d'ingénierie pédagogique de Paquette (MISA), outillée par l'éditeur graphique de modèles MOT.
 
-Pour approfondir : Paquette (2002), *L'ingénierie pédagogique* (référence de la bibliographie, sans fiche) ; Celik et Magoulas, 2016.
+Pour approfondir : Paquette (2002), *L'ingénierie pédagogique* (référence de la bibliographie, sans fiche) ; [Celik et Magoulas, 2016](J_scenarios/celik2016.md).
 
-Employé dans : axes J, L ; 1 fiche, dont Celik et Magoulas, 2016.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md) ; 1 fiche, dont [Celik et Magoulas, 2016](J_scenarios/celik2016.md).
 
 <a id="moderateur"></a>**modérateur** · statistique · *moderator*
 
@@ -622,15 +622,15 @@ Caractéristique (public, durée, format) dont on teste si elle change la taille
 
 Pour approfondir : [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), K, N ; 29 fiches, dont [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), Hooshyar et al., 2024, van Alten et al., 2019, [Adesope et al., 2017](A_tests_retroaction/adesope2017.md), [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 29 fiches, dont [Pan et Rickard, 2018](A_tests_retroaction/pan2018.md), [Hooshyar et al., 2024](K_parcours/hooshyar2024.md), [van Alten et al., 2019](N_strategies/vanalten2019.md), [Adesope et al., 2017](A_tests_retroaction/adesope2017.md), [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md).
 
 <a id="mooc"></a>**MOOC** · sigle · *massive open online course*
 
 Cours en ligne ouvert à un très grand nombre de participants, en général gratuit, fait de vidéos, de quiz et de forums.
 
-Pour approfondir : Stathakarou et al., 2018.
+Pour approfondir : [Stathakarou et al., 2018](K_parcours/stathakarou2018.md).
 
-Employé dans : axes [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), J, K, N ; 10 fiches, dont Stathakarou et al., 2018, Laurillard et al., 2018, Rahayu et al., 2024, [Guo et al., 2014](F_video_interactive/guo2014.md), [Thurner et al., 2022](F_video_interactive/thurner2022.md).
+Employé dans : axes [F](F_video_interactive/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 10 fiches, dont [Stathakarou et al., 2018](K_parcours/stathakarou2018.md), [Laurillard et al., 2018](J_scenarios/laurillard2018.md), [Rahayu et al., 2024](K_parcours/rahayu2024.md), [Guo et al., 2014](F_video_interactive/guo2014.md), [Thurner et al., 2022](F_video_interactive/thurner2022.md).
 
 <a id="mot"></a>**MOT** · outil · *MOT graphic editor*
 
@@ -660,9 +660,9 @@ Employé dans : axe [I](I_accessibilite/README.md) ; 8 fiches, dont [Chauhan e
 
 Démarche et outils de conception de cours de l'Open University (Royaume-Uni) : cartes de cours, vues d'ensemble des activités, ateliers d'équipe.
 
-Pour approfondir : Conole et Wills, 2013.
+Pour approfondir : [Conole et Wills, 2013](J_scenarios/conole2013.md).
 
-Employé dans : axe J ; 2 fiches, dont Conole et Wills, 2013, Dalziel et al., 2016.
+Employé dans : axe [J](J_scenarios/README.md) ; 2 fiches, dont [Conole et Wills, 2013](J_scenarios/conole2013.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md).
 
 ## P
 
@@ -674,17 +674,17 @@ Voir [APP — apprentissage par problèmes](#app).
 
 Organisation où l'étudiant ne passe à la notion suivante qu'après avoir atteint un seuil de réussite, avec remédiation et nouvel essai sinon (Bloom).
 
-Pour approfondir : Henri et al., 2017.
+Pour approfondir : [Henri et al., 2017](M_alignment/henri2017.md).
 
-Employé dans : axe M ; 2 fiches, dont Henri et al., 2017, Romainville, 2023.
+Employé dans : axe [M](M_alignment/README.md) ; 2 fiches, dont [Henri et al., 2017](M_alignment/henri2017.md), [Romainville, 2023](M_alignment/romainville2023.md).
 
 <a id="pedagogie-differenciee"></a>**pédagogie différenciée** · méthode · *differentiated instruction*
 
 Adapter contenus, tâches ou rythmes aux différences entre étudiants au sein d'un même cours.
 
-Pour approfondir : Grugeon-Allys et al., 2023.
+Pour approfondir : [Grugeon-Allys et al., 2023](K_parcours/grugeon2023.md).
 
-Employé dans : axes J, K, O ; 3 fiches, dont Grugeon-Allys et al., 2023, Hu et al., 2024, Yang et Stefaniak, 2025.
+Employé dans : axes [J](J_scenarios/README.md), [K](K_parcours/README.md), [O](O_ia/README.md) ; 3 fiches, dont [Grugeon-Allys et al., 2023](K_parcours/grugeon2023.md), [Hu et al., 2024](O_ia/hu2024.md), [Yang et Stefaniak, 2025](O_ia/yang2025.md).
 
 <a id="pensee-voix-haute"></a>**pensée à voix haute** · méthode · *think-aloud protocol*
 
@@ -692,15 +692,15 @@ Méthode de recherche où l'étudiant dit à voix haute ce qu'il pense pendant q
 
 Pour approfondir : [Renkl et al., 2004](D_exemples_guidage/renkl2004.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), O ; 4 fiches, dont [Große et Renkl, 2007](D_exemples_guidage/grosse2007.md), [Renkl et al., 2004](D_exemples_guidage/renkl2004.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), Poellhuber et al., 2025.
+Employé dans : axes [D](D_exemples_guidage/README.md), [O](O_ia/README.md) ; 4 fiches, dont [Große et Renkl, 2007](D_exemples_guidage/grosse2007.md), [Renkl et al., 2004](D_exemples_guidage/renkl2004.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Poellhuber et al., 2025](O_ia/poellhuber2025.md).
 
 <a id="poeml"></a>**PoEML** · outil · *Perspective-oriented EML*
 
 Langage visuel de modélisation de scénarios pédagogiques (Perspective-oriented EML), qui décrit un scénario selon plusieurs points de vue.
 
-Pour approfondir : Figl et al., 2010.
+Pour approfondir : [Figl et al., 2010](J_scenarios/figl2010.md).
 
-Employé dans : axe J ; 1 fiche, dont Figl et al., 2010.
+Employé dans : axe [J](J_scenarios/README.md) ; 1 fiche, dont [Figl et al., 2010](J_scenarios/figl2010.md).
 
 <a id="point-biseriale"></a>**point-bisériale (corrélation)** · statistique · *point-biserial correlation, corrected item-total*
 
@@ -722,7 +722,7 @@ Question où l'étudiant choisit la ou les bonnes réponses parmi des propositio
 
 Pour approfondir : [Frisbie, 1992](B_conception_qcm/frisbie1992.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), J, K, L, M, N, O, P ; 96 fiches, dont [Ali et al., 2016](B_conception_qcm/ali2016.md), [Feng et al., 2024](B_conception_qcm/feng2024.md), [Couch et al., 2018](B_conception_qcm/couch2018.md), Riehm et al., 2026, [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 102 fiches, dont [Ali et al., 2016](B_conception_qcm/ali2016.md), [Feng et al., 2024](B_conception_qcm/feng2024.md), [Couch et al., 2018](B_conception_qcm/couch2018.md), [Riehm et al., 2026](O_ia/riehm2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
 
 ## R
 
@@ -736,15 +736,15 @@ Résistance des matériaux : calcul des contraintes et des déformations des pi
 
 Pour approfondir : [Steif et Hansen, 2006](H_specificites_stem/steif2006.md).
 
-Employé dans : axes [B](B_conception_qcm/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), M ; 9 fiches, dont [Ford et al., 2020](H_specificites_stem/ford2020.md), [Brown et al., 2007](H_specificites_stem/brown2007.md), [Bruhl et al., 2022](H_specificites_stem/bruhl2022.md), [Steif et Hansen, 2006](H_specificites_stem/steif2006.md), Bonnaire et al., 2017.
+Employé dans : axes [B](B_conception_qcm/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), [M](M_alignment/README.md) ; 9 fiches, dont [Ford et al., 2020](H_specificites_stem/ford2020.md), [Brown et al., 2007](H_specificites_stem/brown2007.md), [Bruhl et al., 2022](H_specificites_stem/bruhl2022.md), [Steif et Hansen, 2006](H_specificites_stem/steif2006.md), [Bonnaire et al., 2017](M_alignment/bonnaire2017.md).
 
 <a id="dbr"></a>**recherche orientée par la conception** · méthode · *design-based research*
 
 Recherche menée dans de vrais cours, qui conçoit un dispositif, l'essaie, l'améliore sur plusieurs cycles et en tire des principes de conception.
 
-Pour approfondir : Sanchez et Monod-Ansaldi, 2015.
+Pour approfondir : [Sanchez et Monod-Ansaldi, 2015](L_demarches/sanchez2015.md).
 
-Employé dans : axes J, L, N ; 3 fiches, dont Sanchez et Monod-Ansaldi, 2015, Laurillard et al., 2018, Weinert et al., 2024.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md), [N](N_strategies/README.md) ; 3 fiches, dont [Sanchez et Monod-Ansaldi, 2015](L_demarches/sanchez2015.md), [Laurillard et al., 2018](J_scenarios/laurillard2018.md), [Weinert et al., 2024](J_scenarios/weinert2024.md).
 
 <a id="retroaction-elaboree"></a>**rétroaction élaborée** · notion · *elaborated feedback*
 
@@ -760,9 +760,9 @@ Employé dans : axe [A](A_tests_retroaction/README.md) ; 2 fiches, dont [Pan e
 
 Démarche de conception par prototypes successifs (Allen), proposée comme alternative itérative à [ADDIE](#addie) : on produit vite une version, on la teste, on la corrige.
 
-Pour approfondir : Allen (2006), *Creating successful e-learning : a rapid system for getting it right the first time, every time* (référence de la bibliographie, sans fiche) ; Sanchez et Monod-Ansaldi, 2015.
+Pour approfondir : Allen (2006), *Creating successful e-learning : a rapid system for getting it right the first time, every time* (référence de la bibliographie, sans fiche) ; [Sanchez et Monod-Ansaldi, 2015](L_demarches/sanchez2015.md).
 
-Employé dans : axes J, L ; 2 fiches, dont Etcheverry et al., 2019, Sanchez et Monod-Ansaldi, 2015.
+Employé dans : axes [J](J_scenarios/README.md), [L](L_demarches/README.md) ; 2 fiches, dont [Etcheverry et al., 2019](J_scenarios/marquesuzaa2019.md), [Sanchez et Monod-Ansaldi, 2015](L_demarches/sanchez2015.md).
 
 <a id="scaffolding"></a>**scaffolding** · notion · *scaffolding*
 
@@ -772,25 +772,25 @@ Voir [étayage](#etayage).
 
 Activité où le choix de l'étudiant à chaque étape oriente la suite (autre explication, autre situation, remédiation).
 
-Pour approfondir : Laurent et al., 2022.
+Pour approfondir : [Laurent et al., 2022](K_parcours/laurent2022.md).
 
-Employé dans : axe K ; 1 fiche, dont Laurent et al., 2022.
+Employé dans : axe [K](K_parcours/README.md) ; 1 fiche, dont [Laurent et al., 2022](K_parcours/laurent2022.md).
 
 <a id="scorm"></a>**SCORM** · outil · *Sharable Content Object Reference Model*
 
 Norme d'emballage de contenus de formation (un fichier .zip) qui permet à une plateforme comme Moodle de les lancer et de récupérer note, progression et temps passé.
 
-Pour approfondir : Celik et Magoulas, 2016.
+Pour approfondir : [Celik et Magoulas, 2016](J_scenarios/celik2016.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), J, N ; 8 fiches, dont Celik et Magoulas, 2016, Dalziel et al., 2016, [Rhodes et Sarbaum, 2015](A_tests_retroaction/rhodes2015.md), Etcheverry et al., 2019, Molinari et al., 2025.
+Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [N](N_strategies/README.md) ; 8 fiches, dont [Celik et Magoulas, 2016](J_scenarios/celik2016.md), [Dalziel et al., 2016](J_scenarios/dalziel2016.md), [Rhodes et Sarbaum, 2015](A_tests_retroaction/rhodes2015.md), [Etcheverry et al., 2019](J_scenarios/marquesuzaa2019.md), [Molinari et al., 2025](J_scenarios/molinari2025.md).
 
 <a id="solo"></a>**SOLO — taxonomie de Biggs et Collis** · sigle · *Structure of the Observed Learning Outcome*
 
 Taxonomie de Biggs et Collis qui classe une réponse selon sa structure : préstructurelle, unistructurelle, multistructurelle, relationnelle, abstraite étendue.
 
-Pour approfondir : Biggs, 1996.
+Pour approfondir : [Biggs, 1996](M_alignment/biggs1996.md).
 
-Employé dans : axe M ; 3 fiches, dont Biggs, 1996, Krathwohl, 2002, Larsen et al., 2022.
+Employé dans : axe [M](M_alignment/README.md) ; 3 fiches, dont [Biggs, 1996](M_alignment/biggs1996.md), [Krathwohl, 2002](M_alignment/krathwohl2002.md), [Larsen et al., 2022](M_alignment/larsen2022.md).
 
 <a id="stack"></a>**STACK** · outil · *STACK (Moodle question type)*
 
@@ -804,7 +804,7 @@ Employé dans : axe [H](H_specificites_stem/README.md) ; 3 fiches, dont [Ortha
 
 Sciences, technologies, ingénierie et mathématiques : désigne les disciplines scientifiques et techniques dans la littérature anglophone.
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), L ; 7 fiches, dont [Belland et al., 2017](D_exemples_guidage/belland2016.md), [Schreffler et al., 2019](I_accessibilite/schreffler2019.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [L](L_demarches/README.md) ; 7 fiches, dont [Belland et al., 2017](D_exemples_guidage/belland2016.md), [Schreffler et al., 2019](I_accessibilite/schreffler2019.md), [Bego et al., 2024](A_tests_retroaction/bego2024.md), [Huang et al., 2026](D_exemples_guidage/huang2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
 
 <a id="sti"></a>**STI — système tutoriel intelligent** · sigle · *intelligent tutoring system (ITS)*
 
@@ -812,7 +812,7 @@ Logiciel qui suit la résolution de l'étudiant pas à pas, compare chaque étap
 
 Pour approfondir : [Salden et al., 2010](D_exemples_guidage/salden2010.md).
 
-Employé dans : axes [D](D_exemples_guidage/README.md), [I](I_accessibilite/README.md), J ; 8 fiches, dont [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Booth et al., 2013](D_exemples_guidage/booth2013.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Salden et al., 2009](D_exemples_guidage/salden2009.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md).
+Employé dans : axes [D](D_exemples_guidage/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md) ; 8 fiches, dont [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Booth et al., 2013](D_exemples_guidage/booth2013.md), [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Salden et al., 2009](D_exemples_guidage/salden2009.md), [Belland et al., 2017](D_exemples_guidage/belland2016.md).
 
 ## T
 
@@ -822,7 +822,7 @@ Employé dans : axes [D](D_exemples_guidage/README.md), [I](I_accessibilite/REA
 
 Pour approfondir : [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), K, M, N ; 39 fiches, dont Hooshyar et al., 2024, Lo et Hew, 2019, [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Fyfield et al., 2022](E_multimedia/fyfield2022.md), [Ha et Fang, 2018](E_multimedia/ha2018.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 39 fiches, dont [Hooshyar et al., 2024](K_parcours/hooshyar2024.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Fyfield et al., 2022](E_multimedia/fyfield2022.md), [Ha et Fang, 2018](E_multimedia/ha2018.md).
 
 <a id="taux-reussite"></a>**taux de réussite (d'une question)** · statistique · *item facility*
 
@@ -832,7 +832,7 @@ Voir [difficulté d'une question (taux de réussite)](#difficulte).
 
 Travaux dirigés : séances d'exercices en petit groupe avec un enseignant. Travaux pratiques : séances d'expérimentation ou de manipulation, en laboratoire ou sur ordinateur.
 
-Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), J, K, L, M, N, O ; 27 fiches, dont Molinari et al., 2025, Martin et Padula, 2018, [Jiang et al., 2022](F_video_interactive/jiang2022.md), González et al., 2023, Camillieri, 2019.
+Employé dans : axes [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 27 fiches, dont [Molinari et al., 2025](J_scenarios/molinari2025.md), [Martin et Padula, 2018](N_strategies/martin2018.md), [Jiang et al., 2022](F_video_interactive/jiang2022.md), [González et al., 2023](L_demarches/gonzalez2023.md), [Camillieri, 2019](N_strategies/camillieri2019.md).
 
 <a id="bilateral"></a>**test bilatéral** · statistique · *two-tailed test*
 
@@ -844,7 +844,7 @@ Test passé plusieurs jours ou semaines après l'apprentissage, pour mesurer la 
 
 Pour approfondir : [Salden et al., 2010](D_exemples_guidage/salden2010.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), J, K, N, O ; 44 fiches, dont [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Schwerter et al., 2022](A_tests_retroaction/schwerter2022.md), [Salden et al., 2009](D_exemples_guidage/salden2009.md), [Fang et Guo, 2026](E_multimedia/fang2026.md), [Ploetzner et al., 2021](E_multimedia/ploetzner2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md), [O](O_ia/README.md) ; 44 fiches, dont [Salden et al., 2010](D_exemples_guidage/salden2010.md), [Schwerter et al., 2022](A_tests_retroaction/schwerter2022.md), [Salden et al., 2009](D_exemples_guidage/salden2009.md), [Fang et Guo, 2026](E_multimedia/fang2026.md), [Ploetzner et al., 2021](E_multimedia/ploetzner2021.md).
 
 <a id="unilateral"></a>**test unilatéral, test bilatéral** · statistique · *one-tailed, two-tailed test*
 
@@ -852,7 +852,7 @@ Un test unilatéral ne cherche un écart que dans un sens annoncé ; il rend la
 
 Pour approfondir : [Liu et al., 2022](E_multimedia/liu2021.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), N ; 18 fiches, dont [Liu et al., 2022](E_multimedia/liu2021.md), [Gill et Greenhow, 2008](H_specificites_stem/gill2008.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Liu et al., 2022](E_multimedia/liu2022.md), [Fleur et al., 2023](G_restitution/fleur2023.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [N](N_strategies/README.md) ; 18 fiches, dont [Liu et al., 2022](E_multimedia/liu2021.md), [Gill et Greenhow, 2008](H_specificites_stem/gill2008.md), [Schwonke et al., 2009](D_exemples_guidage/schwonke2009.md), [Liu et al., 2022](E_multimedia/liu2022.md), [Fleur et al., 2023](G_restitution/fleur2023.md).
 
 <a id="tex"></a>**TeX** · outil · *TeX*
 
@@ -896,9 +896,9 @@ Employé dans : axe [B](B_conception_qcm/README.md) ; 12 fiches, dont [Hubbard
 
 Serveur d'exercices interactifs de mathématiques et de sciences, avec des valeurs tirées au hasard et une correction automatique.
 
-Pour approfondir : Bosco et Virey, 2023.
+Pour approfondir : [Bosco et Virey, 2023](N_strategies/bosco2023.md).
 
-Employé dans : axes K, N ; 2 fiches, dont Bosco et Virey, 2023, Grugeon-Allys et al., 2023.
+Employé dans : axes [K](K_parcours/README.md), [N](N_strategies/README.md) ; 2 fiches, dont [Bosco et Virey, 2023](N_strategies/bosco2023.md), [Grugeon-Allys et al., 2023](K_parcours/grugeon2023.md).
 
 <a id="worked-example"></a>**worked example** · notion · *worked example*
 
