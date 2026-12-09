@@ -41,7 +41,7 @@ QuizForge produit le Moodle XML (et le GIFT), ExoForge la page HTML5 et le paque
 
 ## Une bibliographie derrière chaque réglage
 
-Les réglages des outils s'appuient sur une lecture de la recherche en éducation, rangée dans [reference/](reference/README.md) : **15 axes**, **715 références** ([forge.bib](reference/forge.bib), importable dans Zotero), **287 fiches de lecture** en français et **913 règles** adressées aux outils.
+Les réglages des outils s'appuient sur une lecture de la recherche en éducation, rangée dans [reference/](reference/README.md) : **16 axes**, **829 références** ([forge.bib](reference/forge.bib), importable dans Zotero), **334 fiches de lecture** en français et **1008 règles** adressées aux outils.
 
 Une fiche résume un article lu en texte complet (question, public, méthode, résultats chiffrés, lecture critique), puis donne les règles qu'il justifie pour un outil, chacune avec un **niveau de preuve** (de A, preuve solide et répliquée, à D, indice faible) et une **transférabilité** à l'enseignement scientifique en école d'ingénieurs. Méthode : [fiches_methode.md](reference/fiches_methode.md).
 
@@ -67,7 +67,7 @@ Une fiche résume un article lu en texte complet (question, public, méthode, r�
 | CapsuleForge | 0.9 | chapitre pilote complet jusqu'aux paquets SCORM 2004 et 1.2 reçus par Moodle ; chapitre bilingue (sous-titres, questions, exercice) et voix de synthèse ; vidéo ; enregistrement d'écran ; capsule habillée pour plusieurs écoles ; diaporama sans voix ; vidéo insérée dans le diaporama ; fin du pas réglable ; PDF à part, en versions | contrôle des chevauchements après le modèle ou la traduction ; caméo dans le lecteur ; remarques de vérification dans la relecture | partir d'une intention (plan, squelette) ; simulation ActivePresenter ; éditeur d'assemblage ; export H5P |
 | DiagForge | 0.6 | bilan sur le bac à sable Moodle et des promotions fictives | commande `diagforge.py` ; tirage, équité, rétention ; erreurs types | essai sur une vraie promotion ; restitution aux étudiants ; traces SCORM |
 | Style, profils | — | profils `Delattre` et `Ecole1` | — | thème modifiable dans CapsuleForge |
-| Bibliographie | — | 15 axes, 287 fiches | — | règles de restitution (axe G) à appliquer dans DiagForge |
+| Bibliographie | — | 16 axes, 334 fiches | — | règles de restitution (axe G) à appliquer dans DiagForge |
 
 Limite connue : Moodle ne prend pas officiellement en charge SCORM 2004 ([FAQ SCORM de Moodle](https://docs.moodle.org/en/SCORM_FAQ)) ; les paquets de CapsuleForge y ont fonctionné, comme ses paquets SCORM 1.2 (`--scorm-version 1.2`), plus sûrs pour d'autres plateformes. Détail outil par outil : page « État des outils » du site.
 

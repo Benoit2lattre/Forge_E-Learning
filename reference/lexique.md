@@ -42,7 +42,7 @@ Indice de cohérence interne d'un test (de 0 à 1) : il augmente avec le nombre
 
 Pour approfondir : [Taber, 2018](C_analyse_items/taber2018.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), P ; 23 fiches, dont [Taber, 2018](C_analyse_items/taber2018.md), [Edelsbrunner et al., 2025](C_analyse_items/edelsbrunner2025.md), [Ali et al., 2016](B_conception_qcm/ali2016.md), [Slepkov et Godfrey, 2019](A_tests_retroaction/slepkov2019.md), [Slepkov et al., 2021](C_analyse_items/slepkov2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [H](H_specificites_stem/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [P](P_seuils_baremes/README.md) ; 27 fiches, dont [Taber, 2018](C_analyse_items/taber2018.md), [Edelsbrunner et al., 2025](C_analyse_items/edelsbrunner2025.md), [Ali et al., 2016](B_conception_qcm/ali2016.md), [Slepkov et Godfrey, 2019](A_tests_retroaction/slepkov2019.md), [Slepkov et al., 2021](C_analyse_items/slepkov2021.md).
 
 <a id="ancova"></a>**ANCOVA** · statistique · *analysis of covariance*
 
@@ -54,7 +54,7 @@ Méthode de fixation du seuil de réussite : des juges estiment, question par q
 
 Pour approfondir : Norcini (2003), *Setting standards on educational tests* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P ; 4 fiches, dont Vaheoja, 2022, McLachlan et al., 2021, Downing et al., 2006, Norcini, 2003.
+Employé dans : axe [P](P_seuils_baremes/README.md) ; 11 fiches, dont [Wyse, 2020](P_seuils_baremes/wyse2020.md), [Vaheoja, 2022](P_seuils_baremes/vaheoja2022.md), [McLachlan et al., 2021](P_seuils_baremes/mclachlan2021.md), [Sridharan et Sivaramakrishnan, 2025](P_seuils_baremes/sridharan2025b.md), [Moreno-López et Hope, 2022](P_seuils_baremes/morenolopez2022.md).
 
 <a id="anova"></a>**ANOVA — analyse de variance** · statistique · *analysis of (co)variance*
 
@@ -136,7 +136,7 @@ Les études aux résultats significatifs sont plus souvent publiées, ce qui gon
 
 Pour approfondir : [Alemdag, 2022](F_video_interactive/alemdag2022.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md) ; 32 fiches, dont [Alemdag, 2022](F_video_interactive/alemdag2022.md), [Noetel et al., 2021](F_video_interactive/noetel2021b.md), [Erdem et al., 2025](N_strategies/erdem2025.md), [Berney et Bétrancourt, 2016](E_multimedia/berney2016.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [N](N_strategies/README.md), [P](P_seuils_baremes/README.md) ; 33 fiches, dont [Alemdag, 2022](F_video_interactive/alemdag2022.md), [Noetel et al., 2021](F_video_interactive/noetel2021b.md), [Erdem et al., 2025](N_strategies/erdem2025.md), [Berney et Bétrancourt, 2016](E_multimedia/berney2016.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
 
 <a id="bloom"></a>**Bloom (taxonomie de)** · méthode · *Bloom's taxonomy (revised)*
 
@@ -178,7 +178,7 @@ Méthode qui fixe le seuil de réussite comme une part (par exemple 60 %) du sco
 
 Pour approfondir : Cohen-Schotanus et van der Vleuten (2010), *A standard setting method with the best performing students as point of reference: Practical and affordable* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P ; 2 fiches, dont Vaheoja, 2022, Cohen-Schotanus et van der Vleuten, 2010.
+Employé dans : axe [P](P_seuils_baremes/README.md) ; 5 fiches, dont [Taylor, 2011](P_seuils_baremes/taylor2011.md), [Vaheoja, 2022](P_seuils_baremes/vaheoja2022.md), [Cohen-Schotanus et van der Vleuten, 2010](P_seuils_baremes/cohenschotanus2010.md), [Homer et Darling, 2016](P_seuils_baremes/homer2016.md), [Wright, 2016](P_seuils_baremes/wright2016.md).
 
 <a id="backward-design"></a>**conception à rebours** · méthode · *backward design*
 
@@ -198,7 +198,7 @@ Expression d'Antibi : tendance des correcteurs à maintenir une part d'élèves
 
 Pour approfondir : Frath (2020), *ANTHROPOLOGY OF EVALUATION: THE ‘MACABRE CONSTANT’* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P.
+Employé dans : axe [P](P_seuils_baremes/README.md).
 
 <a id="controle-apprenant"></a>**contrôle par l'apprenant** · notion · *learner control*
 
@@ -236,7 +236,7 @@ Part des étudiants qui réussissent une question (de 0 à 1) ; malgré son nom
 
 Pour approfondir : [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 75 fiches, dont McLachlan et al., 2021, [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), Cohen-Schotanus et van der Vleuten, 2010, Wyse et Babcock, 2017.
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), [P](P_seuils_baremes/README.md) ; 88 fiches, dont [McLachlan et al., 2021](P_seuils_baremes/mclachlan2021.md), [Sridharan et Sivaramakrishnan, 2025](P_seuils_baremes/sridharan2025b.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Tavakol et al., 2023](P_seuils_baremes/tavakol2023.md), [Testa et al., 2018](B_conception_qcm/testa2018.md).
 
 <a id="discrimination"></a>**discrimination d'une question** · statistique · *item discrimination*
 
@@ -244,7 +244,7 @@ Capacité d'une question à séparer les étudiants forts des faibles : écart 
 
 Pour approfondir : [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), [O](O_ia/README.md), P ; 31 fiches, dont [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Rush et al., 2016](B_conception_qcm/rush2016.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), [O](O_ia/README.md), [P](P_seuils_baremes/README.md) ; 35 fiches, dont [Hingorjo et Jaleel, 2012](C_analyse_items/hingorjo2012.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Metsämuuronen, 2025](P_seuils_baremes/metsamuuronen2025.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md).
 
 <a id="distracteur"></a>**distracteur** · notion · *distractor*
 
@@ -270,7 +270,7 @@ Méthodes de fixation du seuil par jury : Ebel classe les questions par difficu
 
 Pour approfondir : Downing et al. (2003), *Establishing Passing Standards for Classroom Achievement Tests in Medical Education: A Comparative Study of Four Methods* (référence de la bibliographie, sans fiche).
 
-Employé dans : axes [B](B_conception_qcm/README.md), P ; 3 fiches, dont Burr et al., 2016, Downing et al., 2006, [Burton, 2005](B_conception_qcm/burton2005.md).
+Employé dans : axes [B](B_conception_qcm/README.md), [P](P_seuils_baremes/README.md) ; 6 fiches, dont [Homer et Darling, 2016](P_seuils_baremes/homer2016.md), [Downing et al., 2003](P_seuils_baremes/downing2003.md), [Burr et al., 2016](P_seuils_baremes/burr2016.md), [Downing et al., 2006](P_seuils_baremes/downing2006.md), [Burton, 2005](B_conception_qcm/burton2005.md).
 
 <a id="echec-productif"></a>**échec productif** · méthode · *productive failure*
 
@@ -428,7 +428,7 @@ Méthodes de compromis : les juges donnent un seuil et un taux d'échec accepta
 
 Pour approfondir : Wyse et Babcock (2017), *An Investigation of Undefined Cut Scores With the Hofstee Standard‐Setting Method* (référence de la bibliographie, sans fiche).
 
-Employé dans : axe P ; 5 fiches, dont Wyse et Babcock, 2017, Burr et al., 2016, Downing et al., 2006, Norcini, 2003, Cohen-Schotanus et van der Vleuten, 2010.
+Employé dans : axe [P](P_seuils_baremes/README.md) ; 10 fiches, dont [Wyse, 2020](P_seuils_baremes/wyse2020.md), [Wyse et Babcock, 2017](P_seuils_baremes/wyse2017.md), [De Gruijter, 1985](P_seuils_baremes/degruijter1985.md), [Wyse, 2020](P_seuils_baremes/wyse2020b.md), [Burr et al., 2016](P_seuils_baremes/burr2016.md).
 
 ## I
 
@@ -488,7 +488,7 @@ Accord entre deux juges qui classent les mêmes objets, corrigé de l'accord dû
 
 Pour approfondir : [Larsen et al., 2022](M_alignment/larsen2022.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 25 fiches, dont [Larsen et al., 2022](M_alignment/larsen2022.md), [Scaria et al., 2024](M_alignment/scaria2024.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Großmann et al., 2025](O_ia/grossmann2025.md), [Meixner et al., 2026](O_ia/meixner2026.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), [P](P_seuils_baremes/README.md) ; 26 fiches, dont [Larsen et al., 2022](M_alignment/larsen2022.md), [Möltner et al., 2015](P_seuils_baremes/moltner2015.md), [Scaria et al., 2024](M_alignment/scaria2024.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Großmann et al., 2025](O_ia/grossmann2025.md).
 
 <a id="kcr"></a>**KCR** · sigle · *knowledge of correct response*
 
@@ -546,7 +546,7 @@ Réponse fausse mais plausible proposée dans un [QCM](#qcm) ; un bon leurre co
 
 Pour approfondir : [Gierl et al., 2017](C_analyse_items/gierl2017.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md) ; 46 fiches, dont [Feng et al., 2024](B_conception_qcm/feng2024.md), [Arhin, 2024](B_conception_qcm/arhin2024.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [Raymond et al., 2018](C_analyse_items/raymond2018.md), [Ali et al., 2016](B_conception_qcm/ali2016.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [P](P_seuils_baremes/README.md) ; 47 fiches, dont [Feng et al., 2024](B_conception_qcm/feng2024.md), [Arhin, 2024](B_conception_qcm/arhin2024.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [Raymond et al., 2018](C_analyse_items/raymond2018.md), [Ali et al., 2016](B_conception_qcm/ali2016.md).
 
 <a id="ia-llm"></a>**LLM — grand modèle de langage** · sigle · *generative AI, large language model*
 
@@ -606,7 +606,7 @@ Synthèse statistique des résultats de plusieurs études sur la même question,
 
 Pour approfondir : [Adesope et al., 2017](A_tests_retroaction/adesope2017.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 64 fiches, dont [Erdem et al., 2025](N_strategies/erdem2025.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [van Alten et al., 2019](N_strategies/vanalten2019.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), [P](P_seuils_baremes/README.md) ; 65 fiches, dont [Erdem et al., 2025](N_strategies/erdem2025.md), [Kapur et al., 2022](N_strategies/kapur2022.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [van Alten et al., 2019](N_strategies/vanalten2019.md), [Noetel et al., 2021](E_multimedia/noetel2021.md).
 
 <a id="misa"></a>**MISA** · outil · *MISA method, MOT editor*
 
@@ -708,7 +708,7 @@ Corrélation entre la réussite à une question et le score au test ; calculée
 
 Pour approfondir : [Slepkov et al., 2021](C_analyse_items/slepkov2021.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md) ; 10 fiches, dont [Slepkov et al., 2021](C_analyse_items/slepkov2021.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [Attali et Fraenkel, 2000](C_analyse_items/attali2000.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Srisomsak et al., 2025](C_analyse_items/srisomsak2025.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), [P](P_seuils_baremes/README.md) ; 11 fiches, dont [Slepkov et al., 2021](C_analyse_items/slepkov2021.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [Attali et Fraenkel, 2000](C_analyse_items/attali2000.md), [Ali et Ruit, 2015](B_conception_qcm/ali2015.md), [Srisomsak et al., 2025](C_analyse_items/srisomsak2025.md).
 
 <a id="pratique-recuperation"></a>**pratique de récupération** · notion · *retrieval practice*
 
@@ -722,7 +722,7 @@ Question où l'étudiant choisit la ou les bonnes réponses parmi des propositio
 
 Pour approfondir : [Frisbie, 1992](B_conception_qcm/frisbie1992.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), P ; 102 fiches, dont [Ali et al., 2016](B_conception_qcm/ali2016.md), [Feng et al., 2024](B_conception_qcm/feng2024.md), [Couch et al., 2018](B_conception_qcm/couch2018.md), [Riehm et al., 2026](O_ia/riehm2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [J](J_scenarios/README.md), [K](K_parcours/README.md), [L](L_demarches/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [O](O_ia/README.md), [P](P_seuils_baremes/README.md) ; 114 fiches, dont [Ali et al., 2016](B_conception_qcm/ali2016.md), [Feng et al., 2024](B_conception_qcm/feng2024.md), [Couch et al., 2018](B_conception_qcm/couch2018.md), [Riehm et al., 2026](O_ia/riehm2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
 
 ## R
 
@@ -822,7 +822,7 @@ Employé dans : axes [D](D_exemples_guidage/README.md), [I](I_accessibilite/REA
 
 Pour approfondir : [Barbieri et al., 2023](D_exemples_guidage/barbieri2023.md).
 
-Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md) ; 39 fiches, dont [Hooshyar et al., 2024](K_parcours/hooshyar2024.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Fyfield et al., 2022](E_multimedia/fyfield2022.md), [Ha et Fang, 2018](E_multimedia/ha2018.md).
+Employé dans : axes [A](A_tests_retroaction/README.md), [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [D](D_exemples_guidage/README.md), [E](E_multimedia/README.md), [F](F_video_interactive/README.md), [G](G_restitution/README.md), [H](H_specificites_stem/README.md), [I](I_accessibilite/README.md), [K](K_parcours/README.md), [M](M_alignment/README.md), [N](N_strategies/README.md), [P](P_seuils_baremes/README.md) ; 40 fiches, dont [Hooshyar et al., 2024](K_parcours/hooshyar2024.md), [Lo et Hew, 2019](N_strategies/lo2019.md), [Kalyuga, 2007](D_exemples_guidage/kalyuga2007.md), [Fyfield et al., 2022](E_multimedia/fyfield2022.md), [Ha et Fang, 2018](E_multimedia/ha2018.md).
 
 <a id="taux-reussite"></a>**taux de réussite (d'une question)** · statistique · *item facility*
 
@@ -868,7 +868,7 @@ Modèles statistiques qui estiment ensemble le niveau de chaque étudiant et les
 
 Pour approfondir : [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md).
 
-Employé dans : axes [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md) ; 7 fiches, dont [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Parker et Zavala-Cerna, 2026](H_specificites_stem/parker2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md), [Couch et al., 2018](B_conception_qcm/couch2018.md).
+Employé dans : axes [B](B_conception_qcm/README.md), [C](C_analyse_items/README.md), [H](H_specificites_stem/README.md), [P](P_seuils_baremes/README.md) ; 10 fiches, dont [Homer et Darling, 2016](P_seuils_baremes/homer2016.md), [Testa et al., 2018](B_conception_qcm/testa2018.md), [MacDonald et Paunonen, 2002](C_analyse_items/macdonald2002.md), [Parker et Zavala-Cerna, 2026](H_specificites_stem/parker2026.md), [Brassil et Couch, 2019](B_conception_qcm/brassil2019.md).
 
 <a id="tuteur-intelligent"></a>**tuteur intelligent** · notion · *intelligent tutor*
 

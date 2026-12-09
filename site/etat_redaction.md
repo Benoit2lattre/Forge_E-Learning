@@ -32,7 +32,7 @@ Point sur la documentation de la version 0.3 en préparation : chaque page ou mo
 | {doc}`Index de la bibliographie <../reference/README>` | rédigé | la colonne « État » emploie les priorités de lecture P1 / P2, à expliciter pour un lecteur extérieur |
 | {doc}`Méthode des fiches <../reference/fiches_methode>` | rédigé | — |
 | Axes A à I (9 pages) | rédigés | synthèses à jour des fiches écrites ; quelques articles inaccessibles en texte complet sont signalés sans fiche |
-| 287 fiches de lecture | rédigées | — |
+| 334 fiches de lecture | rédigées | — |
 | {doc}`Liste des références <bibliographie_complete>` | générée | produite à partir de `forge.bib` |
 
 ## Pages du site
