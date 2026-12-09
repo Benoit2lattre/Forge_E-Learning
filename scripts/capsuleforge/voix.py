@@ -133,9 +133,65 @@ def numero_locuteur(modele: Path, locuteur: str) -> int:
     raise SystemExit(f"Locuteur « {locuteur} » inconnu pour {modele.stem} : " + (", ".join(noms) or "un seul locuteur"))
 
 
+def _table_langue(d: dict, langue: str) -> dict:
+    """Table d'une langue (``fr-FR`` puis ``fr``) dans un dictionnaire ``{langue: {mot: dit}}``."""
+    d = d or {}
+    return dict(d.get(langue) or d.get(langue.split("-")[0]) or {})
+
+
+def _yaml(f: Path) -> dict:
+    import yaml
+    try:
+        return yaml.safe_load(f.read_text(encoding="utf-8")) or {} if f.is_file() else {}
+    except (OSError, yaml.YAMLError) as e:
+        print(f"  prononciation : {f} illisible ({e}), ignoré")
+        return {}
+
+
+def cours_de(dossier: Path) -> list[Path]:
+    """Dossiers des cours (``data/cours/<nom>/cours.yaml``) dont les sources citent cette capsule."""
+    data = dossier.resolve().parents[1]                      # data/capsuleforge/<capsule> → data
+    racine = data.parent
+    out = []
+    for c in sorted((data / "cours").glob("*/cours.yaml")):
+        caps = ((_yaml(c).get("sources") or {}).get("capsules")) or []
+        cible = dossier.resolve()
+        for x in map(str, caps):                             # chemin relatif au dépôt, absolu, ou motif (mmc_*)
+            vus = [Path(x)] if Path(x).is_absolute() else (list(racine.glob(x)) if any(ch in x for ch in "*?[") else [racine / x])
+            if any(v.resolve() == cible for v in vus):
+                out.append(c.parent)
+                break
+    return out
+
+
+def table_prononciation(yaml_chap: Path, chap: dict, langue: str) -> tuple[dict, list[str]]:
+    """Table de prononciation d'une capsule et ses origines, de la plus générale à la plus précise (la dernière l'emporte) :
+
+    1. ``data/capsuleforge/_voix/prononciation.yaml`` : toutes les capsules (noms propres, abréviations…) ;
+    2. ``data/cours/<cours>/prononciation.yaml`` : chaque cours dont ``cours.yaml`` cite la capsule dans ses sources ;
+    3. la clé ``prononciation`` de ``chapitre.yaml`` : la capsule seule.
+    Chaque fichier est rangé par langue : ``{fr: {Hamilton: Hamiltonne}, en: {…}}``.
+    """
+    dossier = yaml_chap.parent
+    table, origines = {}, []
+    fichiers = [("toutes les capsules", dossier.parent / "_voix" / "prononciation.yaml")] + \
+        [(f"cours {c.name}", c / "prononciation.yaml") for c in cours_de(dossier)]
+    for nom, f in fichiers:
+        t = _table_langue(_yaml(f), langue)
+        if t:
+            table.update(t); origines.append(f"{nom} ({len(t)})")
+    t = _table_langue(chap.get("prononciation"), langue)
+    if t:
+        table.update(t); origines.append(f"chapitre ({len(t)})")
+    return table, origines
+
+
 def prononcer(texte: str, table: dict) -> str:
-    """Remplace, pour la voix seulement, les mots mal prononcés (``{"Mathis": "Matisse"}``) ; mots entiers, casse comprise."""
-    for mot, dit in (table or {}).items():
+    """Remplace, pour la voix seulement, les mots mal prononcés (``{"Mathis": "Matisse"}``) ; mots entiers, casse comprise.
+
+    Les mots les plus longs passent d'abord, pour qu'une expression l'emporte sur un mot qu'elle contient.
+    """
+    for mot, dit in sorted((table or {}).items(), key=lambda x: -len(str(x[0]))):
         texte = re.sub(rf"(?<!\w){re.escape(str(mot))}(?!\w)", str(dit), texte)
     return texte
 
@@ -247,7 +303,9 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
     if moteur != "essai" and not nom:
         raise SystemExit(f"Pas de voix par défaut pour {langue} avec {moteur} : la donner avec --voix")
     m = MOTEURS[moteur](nom, dossier.parent / "_voix", vitesse)
-    table = (chap.get("prononciation") or {}).get(langue) or (chap.get("prononciation") or {}).get(langue.split("-")[0]) or {}
+    table, origines = table_prononciation(yaml_chap, chap, langue)
+    if origines:
+        journal(f"  prononciation : {len(table)} mot(s) — " + " ; ".join(origines))
     n, manque = 0, []
     for p in chap.get("parties") or []:
         for s in p.get("sections") or []:
