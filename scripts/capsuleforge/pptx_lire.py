@@ -211,6 +211,19 @@ def vide(texte: str) -> bool:
     return not re.sub(r"[\s·•|,;:/—–\-()]+", "", texte or "")
 
 
+def _formule_tikz(corps: str) -> str | None:
+    """Formule d'une image IguanaTeX faite en TikZ, ou ``None`` si c'est un dessin.
+
+    Une formule TikZ est une chaîne de nœuds mathématiques posés bout à bout à partir d'un nœud ``(base)`` en (0,0)
+    (les flèches, accolades et étiquettes dessinées autour ne sont pas reprises). Un schéma (axes, figure) ou un
+    gabarit fait de matrices TikZ n'a pas de texte : il reste une image, sans code dans le volet « Texte ».
+    """
+    if "\\matrix" in corps or not re.search(r"\\node(?:\[[^\]]*\])?\s*\(base\)\s*at\s*\(0,\s*0\)", corps):
+        return None
+    morceaux = re.findall(r"\\node(?:\[[^\]]*\])?\s*\([^()]*\)\s*at\s*\((?:[^()]|\([^()]*\))*\)\s*\{\$(.*?)\$\}\s*;", corps, re.S)
+    return " ".join(" ".join(morceaux).split()) or None
+
+
 def _latex_iguanatex(z: zipfile.ZipFile, rels_diapo: dict, el) -> str | None:
     """Renvoie la formule LaTeX d'une équation IguanaTeX (étiquette ``LATEXADDIN`` de la forme), sans préambule."""
     nv = next((x for x in el if x.tag.endswith("Pr") and x.tag.startswith(P + "nv")), None)
@@ -225,6 +238,8 @@ def _latex_iguanatex(z: zipfile.ZipFile, rels_diapo: dict, el) -> str | None:
                 src = tag.get("val") or ""
                 corps = src.split("\\begin{document}")[-1].split("\\end{document}")[0]
                 corps = corps.strip()
+                if "\\begin{tikzpicture}" in corps:
+                    return _formule_tikz(corps)
                 for a, b in (("$$", "$$"), ("\\[", "\\]"), ("$", "$")):
                     if corps.startswith(a) and corps.endswith(b) and len(corps) > len(a) + len(b):
                         corps = corps[len(a):-len(b)]

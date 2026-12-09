@@ -907,7 +907,8 @@ function dessiner(force) {
     for (const [o, i] of vus) { if (o.type === "spot") continue; const e = document.createElement("div"); e.className = "o " + o.type + (o.forme === "ellipse" ? " ellipse" : ""); e.dataset.i = i;
       if (o.type !== "pointeur") { e.style.left = 100 * o.cadre[0] / L + "%"; e.style.top = 100 * o.cadre[1] / H + "%"; e.style.width = 100 * o.cadre[2] / L + "%"; e.style.height = 100 * o.cadre[3] / H + "%"; }
       if (o.type === "cache") e.style.background = o.couleur || "#fff";
-      z.appendChild(e); } }
+      z.appendChild(e); }
+    [...z.querySelectorAll(".o.cache")].reverse().forEach(c => z.prepend(c)); }   /* un cache fait partie de la diapositive : sous le voile des spots */
   dessinerDidac(q, t);
   for (const [o, i] of vus) if (o.type === "pointeur") { const e = z.querySelector(`.o[data-i="${i}"]`), p = surTrajet(o, t); if (e) { e.style.left = 100 * p[0] / L + "%"; e.style.top = 100 * p[1] / H + "%"; } }
   let k = -1; q.phrases.forEach((ph, i) => { if (ph[0] <= t + 0.02) k = i; }); if (k >= 0 && t > q.phrases[k][1] + 0.6) k = -1;

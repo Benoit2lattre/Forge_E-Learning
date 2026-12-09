@@ -655,6 +655,8 @@ function calque(force) {
     if (o.id === choisi && o.type !== "pointeur") { const p = document.createElement("div"); p.className = "poignee"; p.dataset.poignee = "1"; e.appendChild(p); }
     z.appendChild(e);
   }
+  [...z.querySelectorAll(".o.cache")].reverse().forEach(c => z.prepend(c));   // un cache fait partie de la diapositive : sous le voile des spots
+  const voile = z.querySelector(":scope > svg"); if (voile) voile.style.pointerEvents = "none";   // le voile laisse saisir le cache qu'il couvre
 }
 $("calque").onpointerdown = ev => {
   const z = $("calque"), cible = ev.target.closest(".o"), [x0, y0] = pointImage(ev); ev.preventDefault();
