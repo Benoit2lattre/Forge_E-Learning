@@ -975,7 +975,8 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                "cameo": {"position": (chap.get("cameo") or {}).get("position", "bas-droite"),
                          "taille": float((chap.get("cameo") or {}).get("taille", 0.22)),
                          "forme": (chap.get("cameo") or {}).get("forme", "rond")},
-               "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie)}
+               "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie),
+               "texte_diapo": chap.get("texte_diapositives", True) is not False}   # volet « Texte » : recopier le texte des diapositives
     ressources = []
     maths_q = any("\\(" in t or "\\[" in t for p in parties for s in p["sections"] for lot in s.get("lots") or []
                   for q in lot["questions"] for _, t in textes_question(q))   # formules \( … \) des questions de fin de section

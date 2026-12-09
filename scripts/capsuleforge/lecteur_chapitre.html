@@ -420,7 +420,7 @@ const UI = { en: {
   "Revoir la section": "Watch the section again", "Exercice terminé : {0}/100": "Exercise finished: {0}/100", " (meilleur score {0}/100)": " (best score {0}/100)",
   "Déjà fait : meilleur score {0}/100.": "Already done: best score {0}/100.", "Faites l'exercice jusqu'au bout pour l'enregistrer.": "Complete the exercise to record it.",
   "Recommencer l'exercice": "Restart the exercise", "Section déjà vue": "Section already viewed", ", questions faites.": ", questions done.", ", questions à faire.": ", questions to do.",
-  "▶ Revoir la section": "▶ Watch again", "▶ Reprendre": "▶ Resume", "▶ Commencer": "▶ Start", "{0} sur {1}": "{0} of {1}", "Texte de la section": "Section text", "Document PDF de la capsule (diapositives et textes, à imprimer)": "PDF document of the capsule (slides and text, to print)", "Aéré": "Spaced", "Texte plus petit": "Smaller text", "Texte plus grand": "Larger text",
+  "▶ Revoir la section": "▶ Watch again", "▶ Reprendre": "▶ Resume", "▶ Commencer": "▶ Start", "{0} sur {1}": "{0} of {1}", "Texte de la section": "Section text", "Document PDF de la capsule (diapositives et textes, à imprimer)": "PDF document of the capsule (slides and text, to print)", "Aéré": "Spaced", "Diapositives": "Slides", "Montrer ou cacher le texte des diapositives": "Show or hide the slide text", "Texte plus petit": "Smaller text", "Texte plus grand": "Larger text",
   "Lettres et mots plus espacés (texte et sous-titres)": "Wider letter and word spacing (text and subtitles)",
   "Le son de ce passage est introuvable ou illisible ({0}).": "The audio for this passage is missing or unreadable ({0}).", "🔊 Son": "🔊 Sound", "🔇 Muet": "🔇 Muted", "👤 Caméo": "👤 Cameo", "Cliquer pour mettre en pause ou reprendre": "Click to pause or resume", "👤 Sans caméo": "👤 No cameo", "Médaillon vidéo de l'enseignant (V)": "Teacher video inset (V)",
   "Ce chapitre n'a pas encore de section à lire.": "This chapter has no section to play yet.", " (synthèse)": " (synthetic)",
@@ -1127,9 +1127,12 @@ function texte() {
   bouton("A+", "Texte plus grand", () => reglerTexte(+(memo.lire("taille_texte", 1)) + 0.1, null));
   bouton(T("Aéré"), "Lettres et mots plus espacés (texte et sous-titres)", () => reglerTexte(null, !$("texte").classList.contains("aere")), "b-aere")
     .setAttribute("aria-pressed", $("texte").classList.contains("aere"));
+  const avecDiapo = C.texte_diapo !== false && S.s.pas.some(q => q.diapo && q.diapo.length), voirDiapo = avecDiapo && memo.lire("texte_diapo", true) !== false;
+  if (avecDiapo) bouton(T("Diapositives"), "Montrer ou cacher le texte des diapositives", () => { memo.ecrire("texte_diapo", !voirDiapo); texte(); }, "b-diapo")
+    .setAttribute("aria-pressed", voirDiapo);
   z.appendChild(h);
   if (S.s.narration) { const n = document.createElement("p"); n.className = "pas"; n.innerHTML = md(S.s.narration); z.appendChild(n); }
-  S.s.pas.forEach((q, i) => { if (q.diapo && q.diapo.length) z.appendChild(blocsDiapo(q, i));
+  S.s.pas.forEach((q, i) => { if (voirDiapo && q.diapo && q.diapo.length) z.appendChild(blocsDiapo(q, i));
     const p = document.createElement("p"); p.className = "pas";
     if (q.phrases.length) q.phrases.forEach((ph, k) => { const s = document.createElement("span"); s.className = "ph"; s.dataset.k = i + "." + k; s.textContent = ph[2] + " "; s.onclick = () => aller(debutPas(i) + ph[0] + 0.01, true); p.appendChild(s); });
     else p.textContent = (stL !== LG.source && q.texte_tr && q.texte_tr[stL]) || q.texte || ""; if (p.textContent) { typoDom(p); z.appendChild(p); } });

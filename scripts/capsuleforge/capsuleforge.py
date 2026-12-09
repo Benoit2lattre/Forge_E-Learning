@@ -191,6 +191,15 @@ def cmd_construire(a):
         y2 = y if y.name != "capsule.yaml" and y.is_file() else y2
         if getattr(a, "cours", None):
             return construire_pour_cours(a, y2)
+        if getattr(a, "texte_diapositives", None):                            # réglage de l'auteur, retenu pour la capsule
+            chap = F.lire(y2)
+            voulu = a.texte_diapositives == "oui"
+            if (chap.get("texte_diapositives", True) is not False) != voulu:
+                if voulu:
+                    chap.pop("texte_diapositives", None)
+                else:
+                    chap["texte_diapositives"] = False
+                F.ecrire(chap, y2)
         sortie = Path(a.sortie) if a.sortie else chemins.SORTIES / "capsuleforge" / y2.parent.name
         import pptx_edition as PE
         langues = PE.produire_langues(PE.plan_langues(y2, F.lire(y2), None), y2.parent)   # diapositives traduites
@@ -806,6 +815,8 @@ def main(argv=None):
     c.add_argument("--scorm-version", choices=["2004", "1.2"], default="2004", help="format des paquets : 2004 (défaut) ou 1.2 (seul format officiellement pris en charge par Moodle)")
     c.add_argument("--cours", help="cours[:déclinaison[/édition]] : capsule habillée pour l'édition (profil de l'école, "
                    "titre, codes, promo), rangée comme version de l'édition et inscrite au registre")
+    c.add_argument("--texte-diapositives", choices=["oui", "non"], help="chapitre : recopier le texte des diapositives dans le volet "
+                   "« Texte » du lecteur (oui par défaut) ; le choix est retenu dans chapitre.yaml")
     c.add_argument("--pdf", action="store_true", help="noter une version du PDF et la joindre aux paquets (voir la commande pdf)")
     c.add_argument("--pdf-contenu", help="ce que le PDF met sous chaque diapositive : texte (texte dit, défaut), diapo "
                    "(texte de la diapositive), ou diapos (les images seules) ; plusieurs séparés par des virgules")

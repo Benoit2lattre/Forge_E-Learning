@@ -722,6 +722,8 @@ class Atelier:
             argv += ["--scorm", scorm, "--scorm-version", version]
         if p.get("audio") == "origine":
             argv += ["--audio", "origine"]
+        if p.get("texte_diapositives") in (True, False) and (d / "chapitre.yaml").is_file() and p.get("lecteur") != "1":
+            argv += ["--texte-diapositives", "oui" if p["texte_diapositives"] else "non"]
         if p.get("lecteur") in ("1", "2"):
             argv += ["--lecteur", p["lecteur"]]
         elif (d / "capsule.yaml").is_file() and (d / "chapitre.yaml").is_file():

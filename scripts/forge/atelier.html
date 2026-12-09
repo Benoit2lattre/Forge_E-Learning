@@ -399,14 +399,16 @@ async function detailCapsule(zone, nom) {
   const CONTENUS_PDF = [["texte", "diapositives et texte dit"], ["texte,diapo", "texte dit et texte des diapositives"], ["diapo", "texte des diapositives"], ["diapos", "diapositives seules"]];
   const NOTES_PDF = [["aucune", "pas de place"], ["marge", "en marge"], ["dessous", "sous chaque diapositive"]];
   const libPdf = v => `${d.noms_langues[v.langue] || v.langue} · ${(CONTENUS_PDF.find(c => c[0] === v.contenu) || [0, v.contenu])[1]}` + (v.notes !== "aucune" ? ` · notes ${(NOTES_PDF.find(c => c[0] === v.notes) || [0, v.notes])[1]}` : "");
+  const texteDiapos = el("input", { type: "checkbox" }); texteDiapos.checked = d.texte_diapositives !== false;
   const construire = el("div", { class: "carte" }, el("div", { class: "nom" }, "5. Construire"),
+    el("label", { class: "case", title: "Volet « Texte » du lecteur : le texte des diapositives au-dessus du texte dit. Décoché, le volet ne montre que le texte dit ; l'étudiant peut aussi le masquer lui-même. Retenu pour la capsule." }, texteDiapos, "recopier le texte des diapositives"),
     el("label", {}, "Paquets SCORM ", choix("scorm", [["", "aucun (lecteur seul)"], ["chapitre", "un pour la capsule"], ["parties", "un par partie"], ["tout", "les deux"]], "")),
     el("label", {}, "Format ", choix("version", [["1.2", "SCORM 1.2 (conseillé, Moodle)"], ["2004", "SCORM 2004"]], "1.2")),
     d.cameo && d.cameo.pas ? reglageCameo(d.cameo, lancer) : null,
     el("div", { class: "sous" }, typo(d.pdfs.some(v => v.paquet) ? "PDF joint : " + d.pdfs.filter(v => v.paquet).map(libPdf).join(" ; ") + " (refaits à la construction)" : "Aucun PDF joint (carte « 6. PDF »)")),
     coursChoisi() ? el("div", { class: "sous" }, "Cours choisi : capsule habillée pour l'édition et rangée comme version (registre).") : null,
     el("div", { class: "actions" }, el("button", { class: "btn second", type: "button", onclick: () => lancer("capsule.verifier", {}) }, "Vérifier"),
-      el("button", { class: "btn", type: "button", onclick: () => lancer("capsule.construire", { scorm: opt("scorm", ""), version: opt("version", "1.2") }) }, "Construire"),
+      el("button", { class: "btn", type: "button", onclick: () => lancer("capsule.construire", { scorm: opt("scorm", ""), version: opt("version", "1.2"), texte_diapositives: texteDiapos.checked }) }, "Construire"),
       coursChoisi() ? el("button", { class: "btn second", type: "button", onclick: () => registreDialog({ capsule: d.nom }, d.titre || d.nom) }, "Registre") : null),
     d.paquets.length ? el("div", { class: "paquets" }, el("div", { class: "sous" }, "Paquets construits :"), d.paquets.map(z => el("div", { class: "paquet", title: z.fichier },
       el("span", {}, el("b", {}, z.libelle), el("span", { class: "sous" }, `${z.version} · ${quand(z.date)}`)),

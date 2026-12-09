@@ -190,6 +190,7 @@ def detail(nom: str) -> dict:
             "parties": parties, "erreurs": err, "avertissements": av, "traductions": trad,
             "diaporamas": [{"fichier": f, "sections": secs, "chemin": _diaporama(f, connus)} for f, secs in diaporamas.items()],
             "video_pptx": ((chap.get("powerpoint") or {}).get("video")) or "fine",
+            "texte_diapositives": chap.get("texte_diapositives", True) is not False,
             "construit": _date(SORTIES / nom / "index.html"),
             "lecteur": f"/dist/capsuleforge/{nom}/index.html" if (SORTIES / nom / "index.html").is_file() else None,
             "paquets": paquets(nom), "voix": voix_disponibles(), "pdfs": pdfs(d, nom, source),

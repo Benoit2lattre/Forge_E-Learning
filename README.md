@@ -41,7 +41,7 @@ QuizForge produit le Moodle XML (et le GIFT), ExoForge la page HTML5 et le paque
 
 ## Une bibliographie derrière chaque réglage
 
-Les réglages des outils s'appuient sur une lecture de la recherche en éducation, rangée dans [reference/](reference/README.md) : **16 axes**, **829 références** ([forge.bib](reference/forge.bib), importable dans Zotero), **334 fiches de lecture** en français et **1008 règles** adressées aux outils.
+Les réglages des outils s'appuient sur une lecture de la recherche en éducation, rangée dans [reference/](reference/README.md) : **16 axes**, **829 références** ([forge.bib](reference/forge.bib), importable dans Zotero), **334 fiches de lecture** en français et **1015 règles** adressées aux outils.
 
 Une fiche résume un article lu en texte complet (question, public, méthode, résultats chiffrés, lecture critique), puis donne les règles qu'il justifie pour un outil, chacune avec un **niveau de preuve** (de A, preuve solide et répliquée, à D, indice faible) et une **transférabilité** à l'enseignement scientifique en école d'ingénieurs. Méthode : [fiches_methode.md](reference/fiches_methode.md).
 
@@ -56,6 +56,18 @@ Une fiche résume un article lu en texte complet (question, public, méthode, r�
 | [G — Restitution aux étudiants](reference/G_restitution/README.md) | que montrer à l'étudiant de ses résultats ? | 16 | 33 |
 | [H — Spécificités STEM](reference/H_specificites_stem/README.md) | paramètres aléatoires, erreurs types en mécanique | 29 | 121 |
 | [I — Accessibilité](reference/I_accessibilite/README.md) | lisibilité, dyslexie, audio | 20 | 65 |
+
+Les axes J à P forment une étude préliminaire à la première étape, concevoir le cours, que la version 0.4 commencera à outiller (TrameForge, skill de conception). Les outils de la version 0.3 n'appliquent pas encore leurs règles, qui pourront être amendées d'ici la finalisation de la 0.4. L'axe P, ajouté ensuite, prépare de même un module de DiagForge : le seuil de réussite et le barème décidés après la correction d'un examen écrit.
+
+| Axe | Question pour les outils | Fiches | Règles |
+| --- | --- | ---: | ---: |
+| [J — Représentation, édition et vérification des scénarios](reference/J_scenarios/README.md) | comment représenter, éditer et vérifier un scénario de cours ? | 20 | 76 |
+| [K — Parcours, embranchements et différenciation](reference/K_parcours/README.md) | quelles libertés de parcours donner à l'étudiant ? | 17 | 58 |
+| [L — Démarches de conception](reference/L_demarches/README.md) | quelles étapes de conception outiller ? | 12 | 44 |
+| [M — Alignement et objectifs](reference/M_alignment/README.md) | comment relier objectifs, activités et évaluations ? | 12 | 47 |
+| [N — Modèles de stratégie pédagogique](reference/N_strategies/README.md) | quelle séquence proposer par défaut ? | 16 | 53 |
+| [O — IA générative et conception pédagogique](reference/O_ia/README.md) | que confier à un modèle de langage, avec quels garde-fous ? | 13 | 40 |
+| [P — Seuil de réussite et barème après correction](reference/P_seuils_baremes/README.md) | comment fixer le seuil et le barème d'un examen après la correction, et décider sur plusieurs épreuves ? | 47 | 95 |
 
 ## État des outils (version 0.3)
 
