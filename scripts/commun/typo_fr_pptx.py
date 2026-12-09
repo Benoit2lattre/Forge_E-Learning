@@ -3,8 +3,10 @@ r"""Espaces insécables de la typographie française dans un .pptx (dossier déz
 PowerPoint coupe la ligne sur une espace ordinaire : un « ? », un « : » ou un guillemet fermant peut
 alors se retrouver seul en début de ligne, surtout après un changement de modèle ou de police.
 Ce script remplace, dans le texte des diapositives :
-  - l'espace avant : ; ? ! et » par une espace insécable (U+00A0) ;
-  - l'espace après « par une espace insécable.
+
+- l'espace avant : ; ? ! et » par une espace insécable (U+00A0) ;
+- l'espace après « par une espace insécable.
+
 Il travaille paragraphe par paragraphe, à travers les découpages en « runs » de PowerPoint.
 Le texte des formules IguanaTeX (attributs descr, étiquettes) n'est pas touché.
 
