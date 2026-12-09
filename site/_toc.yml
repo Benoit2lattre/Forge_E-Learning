@@ -75,6 +75,9 @@ parts:
           - file: reference/O_ia/README
             sections:
               - glob: reference/O_ia/[a-z]*
+          - file: reference/P_seuils_baremes/README
+            sections:
+              - glob: reference/P_seuils_baremes/[a-z]*
           - file: site/bibliographie_complete
   - caption: Pour aller plus loin
     chapters:
