@@ -1,6 +1,6 @@
 # Comment les fiches de lecture sont écrites
 
-Une fiche n'est écrite que pour un article qui justifie un choix dans un outil Forge (QuizForge, ExoForge, DiagForge, CapsuleForge). Elle est rédigée à partir du texte complet, pas du résumé : chaque chiffre renvoie à une page ou à un tableau de l'article.
+Une fiche n'est écrite que pour un article qui justifie un choix dans un outil Forge (QuizForge, ExoForge, DiagForge, CapsuleForge, TrameForge, skill de conception). Elle est rédigée à partir du texte complet, pas du résumé : chaque chiffre renvoie à une page ou à un tableau de l'article.
 
 ## Plan d'une fiche
 

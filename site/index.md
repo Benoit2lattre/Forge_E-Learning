@@ -68,7 +68,7 @@ Les outils partagent un style générique et des profils d'établissement (coule
 
 ## Une bibliographie derrière chaque réglage
 
-Les choix des outils ne sont pas des préférences : chacun s'appuie sur une lecture de la recherche en éducation. La {doc}`bibliographie <../reference/README>` est organisée en **9 axes**, compte **250 références** (`reference/forge.bib`, importable dans Zotero) et **197 fiches de lecture** écrites en français, d'où sont tirées **602 règles** adressées aux outils.
+Les choix des outils ne sont pas des préférences : chacun s'appuie sur une lecture de la recherche en éducation. La {doc}`bibliographie <../reference/README>` est organisée en **15 axes**, compte **715 références** (`reference/forge.bib`, importable dans Zotero) et **287 fiches de lecture** écrites en français, d'où sont tirées **913 règles** adressées aux outils.
 
 Une fiche de lecture résume un article lu en texte complet : question, public, méthode, résultats chiffrés, lecture critique (limites majeures et mineures), puis les **règles** qu'il justifie pour un outil, chacune avec un **niveau de preuve** (de A, preuve solide et répliquée, à D, indice faible ou avis d'expert) et une **transférabilité** au cas de l'enseignement scientifique en école d'ingénieurs. La méthode est décrite dans {doc}`../reference/fiches_methode`.
 

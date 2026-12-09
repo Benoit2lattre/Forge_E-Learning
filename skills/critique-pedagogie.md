@@ -1,6 +1,6 @@
 # Lecture critique d'articles de pédagogie
 
-**État : existe.** Utilisé pour écrire les 197 fiches de lecture de la {doc}`bibliographie <../reference/README>`. Le skill est public et fonctionne seul, sans le dépôt : source dans `skills/critique-pedagogie/`, installation plus bas.
+**État : existe.** Utilisé pour écrire les 287 fiches de lecture de la {doc}`bibliographie <../reference/README>`. Le skill est public et fonctionne seul, sans le dépôt : source dans `skills/critique-pedagogie/`, installation plus bas.
 
 ## Utilité
 

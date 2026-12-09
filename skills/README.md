@@ -4,7 +4,7 @@ Un *skill* est un ensemble d'instructions et de fichiers de référence qu'un as
 
 | Skill | Utilité | État |
 | --- | --- | --- |
-| {doc}`critique-pedagogie` | lecture critique d'un article de recherche en éducation et fiche de lecture, règles pour les outils de l'enseignant | existe (utilisé pour les 197 fiches) ; public, fonctionne sans le dépôt : source dans `skills/critique-pedagogie/` |
+| {doc}`critique-pedagogie` | lecture critique d'un article de recherche en éducation et fiche de lecture, règles pour les outils de l'enseignant | existe (utilisé pour les 287 fiches) ; public, fonctionne sans le dépôt : source dans `skills/critique-pedagogie/` |
 | {doc}`lit-review-pedagogie` | revue de littérature en conception pédagogique : guide de lecture, plan de téléchargement priorisé, `.bib` et `.ris`, page de synthèse ; comparaison d'outils au besoin | existe (utilisé pour les axes J à O) ; public, fonctionne sans le dépôt : source dans `skills/lit-review-pedagogie/` |
 | {doc}`creation-syllabus` | brouillon de banque de questions QuizForge et de fiches ExoForge à partir d'un syllabus | en projet (cahier des charges écrit) |
 | {doc}`preparation-capsules` | aide à la préparation d'un chapitre CapsuleForge : découpage, scénario, questions, traduction, relecture | en projet |
