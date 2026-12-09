@@ -63,7 +63,7 @@ Les fiches des exemples et de `data/exoforge`. Construire (avec le profil de la 
 
 On choisit la capsule ; son résumé (parties, sections, durée, langues, remarques de vérification) et cinq étapes s'affichent :
 
-1. **Sources** : reprendre chaque diaporama cité par les sections (avec PowerPoint pour les images, ou sans) — l'atelier le retrouve dans `data/capsuleforge` ou dans le dossier `e_learning` voisin du dépôt, sinon on le désigne une fois ; importer une vidéo ; filmer l'écran.
+1. **Sources** : reprendre chaque diaporama cité par les sections (avec PowerPoint pour les images, ou sans), en entier ou seulement quelques diapositives (champ « Diapositives » : `4`, `6-12`, `3,5,9` ; le texte relu, les objets ajoutés et les instants réglés sont gardés) — l'atelier le retrouve dans `data/capsuleforge` ou dans le dossier `e_learning` voisin du dépôt, sinon on le désigne une fois ; importer une vidéo ; filmer l'écran.
 2. **Texte dit** : transcrire, puis relire phrase par phrase avec le son et l'image (l'écran de relecture s'ouvre dans un onglet).
 3. **Traduction** : langue, pré-remplissage (à la main, Argos hors ligne, DeepL), relire la traduction, l'importer dans la capsule.
 4. **Voix de synthèse** : langue, moteur, voix, vitesse.

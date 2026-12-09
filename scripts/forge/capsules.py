@@ -282,10 +282,14 @@ def chemins_rel(f: Path) -> str:
 def voix_disponibles() -> dict:
     """Voix Piper téléchargées, par langue (fr_FR-tom-medium → fr) ; voix Edge proposées par défaut."""
     piper = {}
-    for v in sorted((DOSSIER / "_voix").glob("*.onnx")):
-        piper.setdefault(v.stem.split("_")[0], []).append(v.stem)
     try:
         import voix as V
+    except Exception:
+        V = None
+    for v in sorted((DOSSIER / "_voix").glob("*.onnx")):
+        noms = list((V.locuteurs(v) if V else {}) or {})
+        piper.setdefault(v.stem.split("_")[0], []).extend([f"{v.stem}:{n}" for n in noms] or [v.stem])
+    try:
         edge = {l: [n] for l, n in V.VOIX_DEFAUT.get("edge", {}).items()}
         for l, n in V.VOIX_DEFAUT.get("piper", {}).items():
             if n not in piper.get(l, []):

@@ -317,6 +317,9 @@ function info() {
 }
 
 function hauteur(t) { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+/* la largeur d'une ligne change sans que la fenêtre change (barre de défilement qui apparaît, volet replié) : on recalcule */
+const LARGEURS = typeof ResizeObserver === "function" ? new ResizeObserver(es => es.forEach(e => {
+  const t = e.target, l = Math.round(e.contentRect.width); if (+t.dataset.largeur !== l) { t.dataset.largeur = l; hauteur(t); } })) : null;
 
 function dessinerPhrases() {
   const z = $("phrases"); z.textContent = "";
@@ -347,7 +350,7 @@ function dessinerPhrases() {
     g.append(j, du, num);
     const t = document.createElement("textarea"); t.value = ph.texte; t.rows = 1; t.spellcheck = true; t.lang = "fr";
     t.oninput = () => { ph.texte = t.value; hauteur(t); marquer(); info(); if (muet()) { estimer(P); resoudre(); dessinerPiste(); suivre(true); } };
-    t.onfocus = () => { if (son.paused && horodatee(ph) && phraseA(son.currentTime || 0) !== i) { arretA = null; son.currentTime = ph.debut_s + 0.01; suivre(true); } infoAjout(); };
+    t.onfocus = () => { hauteur(t); if (son.paused && horodatee(ph) && phraseA(son.currentTime || 0) !== i) { arretA = null; son.currentTime = ph.debut_s + 0.01; suivre(true); } infoAjout(); };
     t.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); couper(i, t.selectionStart); } else if (e.key === "Enter") e.preventDefault(); };
     const o = document.createElement("div"); o.className = "outils";
     const o1 = document.createElement("div");
@@ -391,7 +394,7 @@ function dessinerPhrases() {
         message("Apparition " + a.id + " accrochée au début de L" + (i + 1)); };
       o.append(s);
     }
-    l.prepend(g, t, o); z.appendChild(l); hauteur(t);
+    l.prepend(g, t, o); z.appendChild(l); hauteur(t); if (LARGEURS) LARGEURS.observe(t);
   });
   while (k < app.length) marque(app[k++]);
   while (ko < obj.length) marqueO(obj[ko++]);

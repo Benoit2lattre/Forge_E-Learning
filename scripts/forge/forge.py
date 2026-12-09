@@ -620,7 +620,13 @@ class Atelier:
             argv += ["--video", p["video"]]
         if p.get("sans_images"):
             argv.append("--sans-images")
-        return self._tache_cap(d, f"Reprendre « {f.name} » dans « {t} »", argv)
+        diapos = re.sub(r"\s+", "", p.get("diapos") or "")
+        if diapos:
+            if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", diapos):
+                raise ValueError("diapositives : un numéro, une plage ou une liste (ex. 4, 6-12, 3,5,9)")
+            argv += ["--diapos", diapos]
+        quoi = f" (diapositives {diapos})" if diapos else ""
+        return self._tache_cap(d, f"Reprendre « {f.name} »{quoi} dans « {t} »", argv)
 
     def a_cap_transcrire(self, p: dict) -> Tache:
         d, t = self._cap(p)
@@ -689,7 +695,7 @@ class Atelier:
         argv = C.argv_base(PY, "voix") + [str(d), "--langue", langue, "--moteur", moteur]
         nom = (p.get("voix") or "").replace(" (à télécharger)", "")
         if nom:
-            if not re.fullmatch(r"[A-Za-z0-9_.-]+", nom):
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+(:[A-Za-z0-9_-]+)?", nom):
                 raise ValueError("nom de voix invalide")
             argv += ["--voix", nom]
         vitesse = float(p.get("vitesse") or 1.0)

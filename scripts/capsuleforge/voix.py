@@ -26,6 +26,7 @@ Licence : GPL v3.
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import time
 from pathlib import Path
@@ -46,7 +47,11 @@ TAUX = 22050
 # --------------------------------------------------------------------------- moteurs : texte -> (échantillons float32, taux)
 
 class Piper:
-    """Moteur Piper (voix neuronale locale) ; le modèle ``<nom>.onnx`` est téléchargé dans ``dossier`` s'il manque."""
+    """Moteur Piper (voix neuronale locale) ; le modèle ``<nom>.onnx`` est téléchargé dans ``dossier`` s'il manque.
+
+    Pour un modèle à plusieurs locuteurs, ``nom`` s'écrit ``modèle:locuteur`` (``fr_FR-upmc-medium:pierre``) ;
+    sans locuteur, Piper prend le premier (numéro 0).
+    """
 
     def __init__(self, nom: str, dossier: Path, vitesse: float = 1.0):
         try:
@@ -54,13 +59,17 @@ class Piper:
         except ImportError:
             raise SystemExit("La voix Piper demande piper-tts :  uv pip install piper-tts")
         dossier.mkdir(parents=True, exist_ok=True)
-        modele = dossier / f"{nom}.onnx"
+        base, _, locuteur = nom.partition(":")
+        modele = dossier / f"{base}.onnx"
         if not modele.is_file():
             from piper.download_voices import download_voice
-            print(f"Téléchargement de la voix « {nom} » dans {dossier}…")
-            download_voice(nom, dossier)
+            print(f"Téléchargement de la voix « {base} » dans {dossier}…")
+            download_voice(base, dossier)
         self.voix = PiperVoice.load(str(modele))
-        self.config = SynthesisConfig(length_scale=1.0 / max(0.5, vitesse))
+        reglages = {"length_scale": 1.0 / max(0.5, vitesse)}
+        if locuteur:
+            reglages["speaker_id"] = numero_locuteur(modele, locuteur)
+        self.config = SynthesisConfig(**reglages)
 
     def dire(self, texte: str):
         """Synthétise ``texte`` et renvoie ``(échantillons float32, taux d'échantillonnage)``."""
@@ -102,6 +111,33 @@ class Essai:
 
 
 MOTEURS = {"piper": Piper, "edge": Edge, "essai": Essai}
+
+
+def locuteurs(modele: Path) -> dict:
+    """Locuteurs d'un modèle Piper (``{nom: numéro}``, lus dans ``<modèle>.onnx.json``) ; vide s'il n'en a qu'un."""
+    import json
+    try:
+        cfg = json.loads(Path(str(modele) + ".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return dict(cfg.get("speaker_id_map") or {}) if (cfg.get("num_speakers") or 1) > 1 else {}
+
+
+def numero_locuteur(modele: Path, locuteur: str) -> int:
+    """Numéro d'un locuteur, donné par son nom (``pierre``) ou son numéro (``1``)."""
+    noms = locuteurs(modele)
+    if locuteur in noms:
+        return int(noms[locuteur])
+    if locuteur.isdigit() and int(locuteur) in noms.values():
+        return int(locuteur)
+    raise SystemExit(f"Locuteur « {locuteur} » inconnu pour {modele.stem} : " + (", ".join(noms) or "un seul locuteur"))
+
+
+def prononcer(texte: str, table: dict) -> str:
+    """Remplace, pour la voix seulement, les mots mal prononcés (``{"Mathis": "Matisse"}``) ; mots entiers, casse comprise."""
+    for mot, dit in (table or {}).items():
+        texte = re.sub(rf"(?<!\w){re.escape(str(mot))}(?!\w)", str(dit), texte)
+    return texte
 
 
 def _decoder(f: Path):
@@ -211,6 +247,7 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
     if moteur != "essai" and not nom:
         raise SystemExit(f"Pas de voix par défaut pour {langue} avec {moteur} : la donner avec --voix")
     m = MOTEURS[moteur](nom, dossier.parent / "_voix", vitesse)
+    table = (chap.get("prononciation") or {}).get(langue) or (chap.get("prononciation") or {}).get(langue.split("-")[0]) or {}
     n, manque = 0, []
     for p in chap.get("parties") or []:
         for s in p.get("sections") or []:
@@ -233,6 +270,7 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
                     if langue != src and q.get("phrases"):
                         manque.append(q.get("id"))
                     continue
+                textes = [prononcer(t, table) for t in textes]   # sous-titres inchangés : seule la voix entend la correction
                 emp = _empreinte(textes, moteur, nom or "", vitesse, _pauses(q, chap))
                 deja = q.get("audio") if langue == src else ((q.get("voix") or {}).get(langue) or {}).get("audio")
                 ancienne = source.get("voix_empreinte") if langue == src else ((q.get("voix") or {}).get(langue) or {}).get("empreinte")

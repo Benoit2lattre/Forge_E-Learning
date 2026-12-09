@@ -524,7 +524,7 @@ def cmd_traduire(a):
     if not y.is_file():
         raise SystemExit(f"Pas de chapitre : {y}")
     if a.relire:
-        traduction.relire_traduction(y, a.langue, port=a.port, navigateur=not a.sans_navigateur)
+        traduction.relire_traduction(y, a.langue, port=a.port, navigateur=not a.sans_navigateur, moteur=a.moteur)
     elif a.importer:
         traduction.importer(y, a.langue)
     else:

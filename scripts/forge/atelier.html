@@ -355,9 +355,11 @@ async function detailCapsule(zone, nom) {
     d.erreurs.length || d.avertissements.length ? el("details", { class: "remarques" }, el("summary", {}, `${pl(d.erreurs.length, "erreur")}, ${pl(d.avertissements.length, "point")} à revoir`),
       el("ul", {}, d.erreurs.map(e => el("li", { class: "erreur" }, e)), d.avertissements.map(a => el("li", {}, a)))) : el("span", { class: "pastille p-ok" }, "✓ aucune remarque"));
   /* étapes */
+  const diaposR = el("input", { type: "text", size: "10", placeholder: "toutes", title: "Diapositives à reprendre : 4, 6-12 ou 3,5,9 ; vide : toutes. Le texte relu, les objets ajoutés et les instants réglés sont gardés." });
   const sources = el("div", { class: "carte" }, el("div", { class: "nom" }, "1. Sources"),
     d.diaporamas.length ? d.diaporamas.map(x => el("div", { class: "diaporama" }, el("b", {}, x.fichier), el("span", { class: "sous" }, `${pl(x.sections.length, "section")} : ${x.sections.join(", ")}` + (x.chemin ? "" : " · fichier à retrouver")),
-      el("button", { class: "btn", type: "button", onclick: () => reprendre(nom, x) }, "Reprendre le diaporama"))) : el("p", {}, "Aucun diaporama cité par les sections."),
+      el("button", { class: "btn", type: "button", onclick: () => reprendre(nom, x, diaposR.value) }, "Reprendre le diaporama"))) : el("p", {}, "Aucun diaporama cité par les sections."),
+    el("label", { title: diaposR.title }, "Diapositives ", diaposR),
     caseA("sans_images", "sans images (sans PowerPoint)"),
     el("label", { title: "Taille des vidéos insérées dans les diapositives (retenue pour la capsule)" }, "Vidéos insérées ",
       choix("video_pptx", [["fine", "fines (1,5 × la zone)"], ["standard", "à la taille de la zone"], ["source", "définition de la source"]], d.video_pptx || "fine")),
@@ -523,7 +525,7 @@ async function lancerAvecEcran(action, params) {
   }
   if (w) w.close();
 }
-async function reprendre(nom, x) {
+async function reprendre(nom, x, diapos = "") {
   let chemin = x.chemin;
   if (!chemin) {
     message(`Retrouvez « ${x.fichier} » dans la fenêtre qui s'ouvre (elle peut être derrière le navigateur).`);
@@ -531,7 +533,7 @@ async function reprendre(nom, x) {
     if (!r.ok) return message(r.message || "Dialogue impossible.", true);
     if (!r.chemin) return; chemin = r.chemin;
   }
-  lancerTache("capsule.pptx", { capsule: nom, chemin, fichier: x.fichier, sans_images: opt("sans_images", false), video: opt("video_pptx", "fine") });
+  lancerTache("capsule.pptx", { capsule: nom, chemin, fichier: x.fichier, sans_images: opt("sans_images", false), video: opt("video_pptx", "fine"), diapos: (diapos || "").trim() });
 }
 async function formulaireVideo(nom, d) {
   const dlg = el("dialog", { class: "formulaire" });

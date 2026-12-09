@@ -154,8 +154,11 @@ def _pas_de(cle: str) -> str | None:
 # --------------------------------------------------------------------------- moteurs
 
 def _argos(textes: list[str], src: str, cible: str) -> list[str]:
-    import argostranslate.package
-    import argostranslate.translate
+    try:
+        import argostranslate.package
+        import argostranslate.translate
+    except ImportError:
+        raise SystemExit("Argos Translate n'est pas installé :  uv pip install argostranslate  (le modèle de langue se télécharge ensuite au premier usage)")
     installes = argostranslate.translate.get_installed_languages()
     if not any(l.code == src and any(t.to_lang.code == cible for t in l.translations_from) for l in installes):
         argostranslate.package.update_package_index()
@@ -399,14 +402,16 @@ def _seance_traduction(yaml_chap: Path, langue: str):
     return SeanceTraduction()
 
 
-def relire_traduction(yaml_chap: Path, langue: str, port: int = 8776, navigateur: bool = True):
+def relire_traduction(yaml_chap: Path, langue: str, port: int = 8776, navigateur: bool = True, moteur: str = "aucun"):
     """Prépare (ou met à jour) ``traductions/<langue>.yaml`` puis ouvre l'écran de relecture des traductions.
+
+    ``moteur`` pré-remplit les cibles vides (« argos », « deepl ») ; « aucun » les laisse vides.
 
     Le serveur local tourne jusqu'à la fermeture de la page (ou Ctrl+C).
     """
     import relecture
     import serveur_local
-    preparer(yaml_chap, langue, "aucun")
+    preparer(yaml_chap, langue, moteur)
     srv, adresse = relecture.demarrer(yaml_chap, port, seance=_seance_traduction(yaml_chap, langue))
     print(f"Relecture de la traduction {langue} de « {yaml_chap.parent.name} » : {adresse}")
     print("Laisser cette fenêtre ouverte. Elle se libère quand la page est fermée (ou bouton « Quitter », ou Ctrl+C).")
