@@ -2,7 +2,9 @@
 
 Bibliographie des méthodes : pourquoi les outils font ce qu'ils font. Une page par axe (synthèse, références, fiches de lecture des articles qui justifient un choix dans un outil) et `forge.bib` (DOI inclus). Les PDF ne sont pas suivis (droits) : ils restent dans Zotero ou dans `data/reference/`.
 
-Question de recherche : quelles pratiques de conception d'activités numériques (quiz, exercices guidés, analyse des résultats) ont un effet démontré sur l'apprentissage dans le supérieur scientifique et technique, et comment les appliquer à des exercices de mécanique et de mathématiques (L3 à M2) ?
+Question de recherche : quelles pratiques de conception d'activités numériques (quiz, exercices guidés, analyse des résultats) ont un effet démontré sur l'apprentissage dans le supérieur scientifique et technique, et comment les appliquer à des exercices de mécanique et de mathématiques (L3 à M2) ? Les axes A à I y répondent.
+
+Les axes J à O portent sur la conception d'un cours (étape « Concevoir ») : comment représenter et vérifier un scénario, quels parcours proposer, quelle démarche de conception outiller, comment relier objectifs, activités et évaluations, quelle séquence proposer par défaut, et que confier à un modèle de langage. Ils servent TrameForge, CapsuleForge et le skill de conception ; chaque page indique les références en français.
 
 | Axe | Question pour les outils | Outils | État |
 | --- | --- | --- | --- |
@@ -15,6 +17,12 @@ Question de recherche : quelles pratiques de conception d'activités numériques
 | [G — Restitution aux étudiants](G_restitution/README.md) | partager les résultats de la classe aide-t-il ? | DiagForge | 19 références, 16 fiches (4 de priorité 1, 12 de priorité 2), synthèse du 10/11/2026 |
 | [H — Spécificités STEM](H_specificites_stem/README.md) | paramètres aléatoires, erreurs types en mécanique | QuizForge, ExoForge, DiagForge | 31 références, 29 fiches (14 de priorité 1, 15 de priorité 2), synthèse du 11/11/2026 |
 | [I — Accessibilité](I_accessibilite/README.md) | lisibilité, dyslexie, audio | tous | 23 références, 20 fiches (6 de priorité 1, 14 de priorité 2), synthèse du 10/11/2026 |
+| [J — Représentation, édition et vérification des scénarios](J_scenarios/README.md) | comment représenter, éditer et vérifier un scénario de cours ? | TrameForge, CapsuleForge | 59 références, 20 fiches (8 de priorité 1, 12 de priorité 2), synthèse du 08/12/2026 |
+| [K — Parcours, embranchements et différenciation](K_parcours/README.md) | quelles libertés de parcours donner à l'étudiant ? | CapsuleForge, TrameForge, ExoForge | 38 références, 17 fiches (8 de priorité 1, 9 de priorité 2), synthèse du 08/12/2026 |
+| [L — Démarches de conception](L_demarches/README.md) | quelles étapes de conception outiller ? | skill de conception | 104 références, 12 fiches (toutes de priorité 1), synthèse du 08/12/2026 |
+| [M — Alignement et objectifs](M_alignment/README.md) | comment relier objectifs, activités et évaluations ? | skill de conception, QuizForge, DiagForge | 91 références, 12 fiches (toutes de priorité 1), synthèse du 08/12/2026 |
+| [N — Modèles de stratégie pédagogique](N_strategies/README.md) | quelle séquence proposer par défaut ? | skill de conception, CapsuleForge | 91 références, 16 fiches (toutes de priorité 1), synthèse du 08/12/2026 |
+| [O — IA générative et conception pédagogique](O_ia/README.md) | que confier à un modèle de langage, avec quels garde-fous ? | tous | 77 références, 13 fiches (toutes de priorité 1), synthèse du 08/12/2026 |
 
 Méthode : pour chaque axe, une dizaine de recherches avec [Consensus](https://consensus.app) et son skill de revue de littérature ([skills Consensus](https://docs.consensus.app/core-features/skills)), une sélection d'environ 30 références classées par priorité, métadonnées vérifiées sur Crossref, puis lecture des textes complets. Chaque page d'axe commence par une vue d'ensemble, un historique du domaine et une présentation de chaque sous-axe, pour un lecteur qui découvre le sujet. La synthèse de chaque axe est rédigée à partir des fiches de lecture effectivement écrites : elle ne dit que ce que ces fiches soutiennent. Le plan des fiches, la grille de lecture critique et l'échelle des niveaux de preuve sont décrits dans [fiches_methode.md](fiches_methode.md). Les sigles, noms de méthodes et termes de statistique sont définis dans le [lexique](lexique.md) ; leur première apparition dans chaque page d'axe y renvoie.
 

@@ -57,6 +57,24 @@ parts:
           - file: reference/I_accessibilite/README
             sections:
               - glob: reference/I_accessibilite/[a-z]*
+          - file: reference/J_scenarios/README
+            sections:
+              - glob: reference/J_scenarios/[a-z]*
+          - file: reference/K_parcours/README
+            sections:
+              - glob: reference/K_parcours/[a-z]*
+          - file: reference/L_demarches/README
+            sections:
+              - glob: reference/L_demarches/[a-z]*
+          - file: reference/M_alignment/README
+            sections:
+              - glob: reference/M_alignment/[a-z]*
+          - file: reference/N_strategies/README
+            sections:
+              - glob: reference/N_strategies/[a-z]*
+          - file: reference/O_ia/README
+            sections:
+              - glob: reference/O_ia/[a-z]*
           - file: site/bibliographie_complete
   - caption: Pour aller plus loin
     chapters:
