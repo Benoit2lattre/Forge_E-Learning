@@ -188,12 +188,42 @@ def _deepl(textes: list[str], src: str, cible: str) -> list[str]:
     return res
 
 
+# formules et symboles que les moteurs abîment (soulignés retirés, ⊗ perdus) : remplacés par des jetons, puis remis
+_PROTEGE = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]|\$\$.*?\$\$|\$[^$\n]+\$|[⊗∧∑·ᵢⱼₖₗᵗᵉ₀₁₂₃λθαβγδσΩ]+", re.S)
+
+
+def _masquer(texte: str) -> tuple[str, list[str]]:
+    """Remplace formules et symboles par des jetons « ZQ0Z », « ZQ1Z »… ; renvoie le texte et les morceaux retirés."""
+    morceaux: list[str] = []
+
+    def jeton(m):
+        morceaux.append(m.group(0))
+        return f"ZQ{len(morceaux) - 1}Z"
+    return _PROTEGE.sub(jeton, texte), morceaux
+
+
+def _demasquer(texte: str, morceaux: list[str]) -> str | None:
+    """Remet les morceaux à la place de leurs jetons ; ``None`` si un jeton a été perdu ou abîmé par le moteur."""
+    for i, m in enumerate(morceaux):
+        j = re.search(rf"ZQ\s*{i}\s*Z", texte, re.I)
+        if not j:
+            return None
+        texte = texte[:j.start()] + m + texte[j.end():]
+    return texte
+
+
 def _traduire(textes: list[str], src: str, cible: str, moteur: str) -> list[str]:
-    if moteur == "argos":
-        return _argos(textes, src, cible)
-    if moteur == "deepl":
-        return _deepl(textes, src, cible)
-    return [""] * len(textes)
+    """Traduit par le moteur, formules et symboles protégés. Un texte dont une formule n'a pas survécu reste vide
+    (à traduire à la main)."""
+    if moteur not in ("argos", "deepl"):
+        return [""] * len(textes)
+    masques = [_masquer(t) for t in textes]
+    bruts = (_argos if moteur == "argos" else _deepl)([m[0] for m in masques], src, cible)
+    res = [_demasquer(b, m[1]) for b, m in zip(bruts, masques)]
+    perdus = sum(1 for r in res if r is None)
+    if perdus:
+        print(f"  {perdus} texte(s) laissé(s) vide(s) : une formule ou un symbole n'a pas survécu au moteur")
+    return [r or "" for r in res]
 
 
 # --------------------------------------------------------------------------- les deux temps
@@ -212,6 +242,10 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
     ancien = (yaml.safe_load(fichier.read_text(encoding="utf-8")) or {}) if fichier.is_file() else {}
     par_cle = {e["cle"]: e for e in ancien.get("elements") or []}
     par_texte = {(_pas_de(e["cle"]), e.get("source")): e for e in ancien.get("elements") or [] if e.get("cible")}
+    memoire: dict = {}                                       # même texte ailleurs dans le chapitre : traduction relue d'abord
+    for e in ancien.get("elements") or []:
+        if e.get("cible") and (e.get("source") not in memoire or (e.get("relu") and not memoire[e["source"]].get("relu"))):
+            memoire[e["source"]] = e
     elts = []
     for cle, parent, champ in elements(chap):
         source = " ".join(_source(parent.get(champ), src).split())
@@ -219,8 +253,8 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
             continue
         deja = parent.get(champ).get(langue) if isinstance(parent.get(champ), dict) else None
         e = par_cle.get(cle)
-        if e and e.get("source") != source:                 # phrase corrigée ou découpée : on cherche par le texte
-            e = par_texte.get((_pas_de(cle), source))
+        if not e or e.get("source") != source:             # phrase corrigée, découpée ou déplacée : on cherche par le texte,
+            e = par_texte.get((_pas_de(cle), source)) or memoire.get(source)   # dans le pas, puis dans tout le chapitre
         x = {"cle": cle, "source": source, "cible": (e or {}).get("cible") or deja or "",
              "relu": bool((e or {}).get("relu")) or bool(deja and not e)}
         if e and e.get("moteur"):
