@@ -51,6 +51,28 @@ def _formes(conteneur, tags: tuple) -> list:
     return out
 
 
+_INDICE = dict(zip("0123456789+-=()aehijklmnoprstuvx", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"))
+_EXPOSANT = dict(zip("0123456789+-=()abcdefghijklmnoprstuvwxyzT", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵀ"))
+
+
+def _decale(e) -> int:
+    """Décalage vertical d'un morceau de texte (``a:r``, ``a:fld``) : ``baseline`` en millièmes de %, 0 sans."""
+    r = e.find("{%s}rPr" % NS["a"])
+    try:
+        return int(r.get("baseline", 0)) if r is not None else 0
+    except ValueError:
+        return 0
+
+
+def _indice(t: str, decale: int) -> str:
+    """Texte d'un morceau mis en indice ou en exposant dans PowerPoint, écrit avec les caractères Unicode
+    correspondants quand ils existent tous (a + i en indice → aᵢ) ; sinon le texte tel quel."""
+    table = _INDICE if decale < 0 else _EXPOSANT if decale > 0 else None
+    if not table or not t or any(c not in table for c in t):
+        return t
+    return "".join(table[c] for c in t)
+
+
 def _paragraphe_maths(par) -> list[tuple[str, str]]:
     """Morceaux d'un paragraphe qui contient des équations natives : ``[("t", texte) | ("f", latex)]``."""
     import omml
@@ -62,7 +84,7 @@ def _paragraphe_maths(par) -> list[tuple[str, str]]:
                 if x:
                     out.append(("f", x))
         elif e.tag in ("{%s}r" % NS["a"], "{%s}fld" % NS["a"]):
-            out.append(("t", "".join(t.text or "" for t in e.iter("{%s}t" % NS["a"]))))
+            out.append(("t", _indice("".join(t.text or "" for t in e.iter("{%s}t" % NS["a"])), _decale(e))))
         elif e.tag == "{%s}br" % NS["a"]:
             out.append(("t", " "))
     return out
@@ -87,10 +109,12 @@ def _texte(noeud) -> str:
     """Renvoie le texte d'un nœud, un paragraphe non vide par ligne."""
     lignes = []
     for par in noeud.iter("{%s}p" % NS["a"]):
-        morceaux = []
+        morceaux, decale = [], 0
         for e in par.iter():
-            if e.tag == "{%s}t" % NS["a"]:
-                morceaux.append(e.text or "")
+            if e.tag in ("{%s}r" % NS["a"], "{%s}fld" % NS["a"]):   # indice ou exposant de ce morceau
+                decale = _decale(e)
+            elif e.tag == "{%s}t" % NS["a"]:
+                morceaux.append(_indice(e.text or "", decale))
             elif e.tag == "{%s}br" % NS["a"]:              # retour à la ligne dans un paragraphe (Maj+Entrée)
                 morceaux.append("\n")
         lignes.extend("".join(morceaux).split("\n"))
