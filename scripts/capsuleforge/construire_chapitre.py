@@ -44,7 +44,15 @@ import voix as voix_mod
 
 ICI = Path(__file__).resolve().parent
 DEBIT_MP3 = 64000            # mono : 0,48 Mo par minute
-OBJETS = ("spot", "cadre", "pointeur", "cache")
+OBJETS = ("spot", "cadre", "pointeur", "cache", "image", "bulle")
+
+
+def superpose(o: dict) -> bool:
+    """Objet dessiné par le lecteur sur la diapositive. Une bulle sans instant (ni ``debut_s`` ni ``phrase``) est celle
+    d'un didacticiel : elle n'est pas superposée mais jouée par le didacticiel (``didacticiel``)."""
+    if o.get("type") == "bulle" and o.get("debut_s") is None and o.get("phrase") is None:
+        return False
+    return o.get("type") in OBJETS
 
 
 def _mp3(src: Path, dst: Path, debit: int = DEBIT_MP3) -> None:
@@ -340,6 +348,7 @@ def _medias(parties: list[dict], sortie: Path) -> list[str]:
                 rels += [q.get("fond"), q.get("audio"), (q.get("video") or {}).get("src"), (q.get("camera") or {}).get("src")] + [a[1] for a in q.get("apparitions") or []]
                 rels += [r for v in q.get("incrustes") or [] for r in (v.get("src"), v.get("af"), v.get("fi"))]
                 rels += [v.get("audio") for v in (q.get("voix") or {}).values()]
+                rels += [o.get("src") for o in q.get("objets") or []]   # images superposées (avatars…)
                 rels += [r for m in (q.get("fonds_tr") or {}).values() for r in m.values()]
             if s.get("exercice"):
                 d = sortie / s["exercice"]["base"]
@@ -591,7 +600,7 @@ def didacticiel(q: dict, chap: dict) -> dict | None:
     """
     gestes = q.get("gestes") or []
     objets = q.get("objets") or []
-    bulle = next((o for o in objets if o.get("type") == "bulle"), None)
+    bulle = next((o for o in objets if o.get("type") == "bulle" and not superpose(o)), None)
     montre = next((o for o in objets if o.get("type") == "cadre" and o.get("id") == "cadre"), None)
     if not gestes and not bulle:
         return None
@@ -800,6 +809,21 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
     src = (chap.get("langues") or {}).get("source") or "fr"
     autres = [l for l in (chap.get("langues") or {}).get("autres") or [] if l != src]
 
+    def objet_lecteur(o: dict, **instants) -> dict:
+        """Objet superposé pour le lecteur : place, couleur, instants ; image recopiée telle quelle (transparence
+        gardée) ; texte d'une bulle et ses traductions."""
+        x = {k: o[k] for k in ("type", "forme", "cadre", "position", "trajet", "couleur", "debut_s", "duree_s") if k in o}
+        x.update(instants)
+        if o.get("type") == "image":
+            x["src"] = image_brute(o.get("fichier"))
+        elif o.get("type") == "bulle":
+            v = o.get("texte")
+            x["texte"] = F.texte(v, src) or ""
+            tr = {l: v[l] for l in autres if isinstance(v, dict) and v.get(l)}
+            if tr:
+                x["tr"] = tr
+        return x
+
     # traductions des questions (fichiers traductions/<langue>.yaml, clés « question/… ») : la banque reste en langue source
     trad_ext: dict = {}
     for l in autres:
@@ -856,8 +880,7 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                                  for ph in q.get("phrases") or [] if ph.get("debut_s") is not None],
                      "apparitions": sorted(([o.get("debut_s") or 0, image(o.get("fichier"))] for o in objets
                                             if o.get("type") == "apparition" and o.get("fichier")), key=lambda a: a[0]),
-                     "objets": [{k: o[k] for k in ("type", "forme", "cadre", "position", "trajet", "couleur", "debut_s", "duree_s")
-                                 if k in o} for o in objets if o.get("type") in OBJETS]}
+                     "objets": [objet_lecteur(o) for o in objets if superpose(o)]}
                 inc = incrustes(q, lambda o: float(o.get("debut_s") or 0))
                 if inc:
                     x["incrustes"] = inc
@@ -929,10 +952,8 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                                     "apparitions": sorted(([t_l(o), image(o.get("fichier"))] for o in objets
                                                            if o.get("type") == "apparition" and o.get("fichier")),
                                                           key=lambda a: a[0]),
-                                    "objets": [dict({k: o[k] for k in ("type", "forme", "cadre", "position", "trajet",
-                                                                        "couleur", "debut_s", "duree_s") if k in o},
-                                                    debut_s=t_l(o), duree_s=d_l(o))
-                                               for o in objets if o.get("type") in OBJETS]}
+                                    "objets": [objet_lecteur(o, debut_s=t_l(o), duree_s=d_l(o))
+                                               for o in objets if superpose(o)]}
                     if x.get("incrustes"):
                         x["voix"][l]["incrustes"] = incrustes(q, t_l)
                     x["voix"][l]["audio_s"] = v["duree_s"]

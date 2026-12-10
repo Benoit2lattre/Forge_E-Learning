@@ -107,6 +107,9 @@ header img.logo{height:28px;flex:none;background:#fff;border-radius:4px;padding:
 #calque{position:absolute;inset:0;pointer-events:none}
 #calque svg{position:absolute;inset:0;width:100%;height:100%}
 #calque .o{position:absolute}
+#calque .o.image img{display:block;width:100%;height:100%;object-fit:contain}
+#calque .o.bulle{height:auto!important;background:#fff;color:#1d2433;border:2px solid var(--navy);border-radius:10px;padding:.3em .65em;line-height:1.25;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#calque .o.bulle b{color:var(--navy2)}
 #calque .cadre{border:3px solid #D7263D;border-radius:6px}
 #calque .ellipse{border-radius:50%}
 #calque .pointeur{width:2.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#E0142D;box-shadow:0 0 0 5px rgba(224,20,45,.3),0 0 14px 4px rgba(224,20,45,.6)}
@@ -907,6 +910,8 @@ function dessiner(force) {
     for (const [o, i] of vus) { if (o.type === "spot") continue; const e = document.createElement("div"); e.className = "o " + o.type + (o.forme === "ellipse" ? " ellipse" : ""); e.dataset.i = i;
       if (o.type !== "pointeur") { e.style.left = 100 * o.cadre[0] / L + "%"; e.style.top = 100 * o.cadre[1] / H + "%"; e.style.width = 100 * o.cadre[2] / L + "%"; e.style.height = 100 * o.cadre[3] / H + "%"; }
       if (o.type === "cache") e.style.background = o.couleur || "#fff";
+      if (o.type === "image") { if (!o.src) continue; const im = document.createElement("img"); im.src = o.src; im.alt = ""; e.appendChild(im); }
+      if (o.type === "bulle") { e.innerHTML = md(typo((stL !== LG.source && o.tr && o.tr[stL]) || o.texte || "")); e.style.fontSize = Math.max(11, z.clientWidth * 26 / L) + "px"; }
       z.appendChild(e); }
     [...z.querySelectorAll(".o.cache")].reverse().forEach(c => z.prepend(c)); }   /* un cache fait partie de la diapositive : sous le voile des spots */
   dessinerDidac(q, t);
