@@ -41,8 +41,9 @@ nav button span:last-child{overflow:hidden;text-overflow:ellipsis;display:-webki
 #image{display:block;max-width:100%;max-height:34vh;margin:0 auto 10px;border-radius:6px;box-shadow:0 1px 6px rgba(20,33,61,.15)}
 #image[hidden]{display:none}
 .voisine{color:#9A958A;font-size:14px;margin:4px 0}
-.bloc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}
-@media (max-width:900px){.bloc{grid-template-columns:1fr}nav{width:240px}}
+.bloc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:8px 0}   /* une formule longue ne doit pas écraser la colonne de traduction */
+#source,#cible{overflow-wrap:anywhere}
+@media (max-width:900px){.bloc{grid-template-columns:minmax(0,1fr)}nav{width:240px}}
 .bloc h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--texte2);margin:0 0 4px;display:flex;gap:8px;align-items:center}
 #source{font-size:17px;line-height:1.5;background:var(--fond);border-radius:8px;padding:10px 12px;min-height:84px}
 #cible{width:100%;font-size:17px;line-height:1.5;border:2px solid var(--slate);border-radius:8px;padding:10px 12px;resize:vertical;min-height:84px}
