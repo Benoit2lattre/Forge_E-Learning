@@ -192,6 +192,21 @@ Dossier des médias : `data/exoforge/media/<id>/` s'il existe (enregistrements n
 
 **Sons** (facultatif) : `charte.sons: {juste: …, faux: …}` dans le profil ; `sons: false` dans une fiche pour les couper.
 
+## Traduire un exercice
+
+La traduction d'une fiche vit à côté d'elle : `m01_s04_rotation.en.yaml` pour `m01_s04_rotation.yaml` (un élément par texte affiché : chemin dans la fiche, texte d'origine, traduction, relu ou non). La fiche n'est jamais modifiée.
+
+```
+python scripts/exoforge/traduire.py data/exoforge/mmc/m01_s04_rotation.yaml            # relecteur (anglais par défaut, -l pour une autre langue)
+python scripts/exoforge/build.py data/exoforge/mmc/m01_s04_rotation.yaml --langue en   # version traduite pour Moodle
+```
+
+**Le relecteur** ouvre une page locale, étape par étape : à gauche les textes de l'étape en français et en anglais, à droite l'exercice réel, construit en anglais avec un tirage de valeurs, ouvert sur la même étape et résolu (options et bonne réponse, retours, messages d'erreur avec leur valeur, indice, solution). Les formules et les expressions de tirage `{=…}` sont des étiquettes verrouillées : on ne traduit que le texte autour. Une formule se déplace par couper-coller, se réinsère avec les boutons sous la case, se corrige par un double-clic. Un texte qui n'est qu'une formule ou une expression est recopié tel quel ; une case encore vide montre le français, encadré en pointillés. « Relue » (Ctrl+Entrée) marque l'étape et passe à la suivante ; la page signale une formule qui n'est pas la même qu'en français. L'aperçu est reconstruit à chaque enregistrement ; « français » montre l'original, « autre tirage » d'autres valeurs. `--depuis data/capsuleforge/<capsule>/traductions/en.yaml` reprend, pour les textes non traduits, ceux d'une capsule (à relire).
+
+**La version traduite** (`--langue en`) est écrite dans `dist/exoforge/<id>_en/` et `<id>_en_scorm12.zip` : textes de la fiche et boutons du moteur en anglais, nombres affichés avec un point décimal, sans le commentaire audio (enregistré en français). Un texte modifié dans la fiche depuis sa traduction reste en français, et la construction le signale : relancer le relecteur. Les capsules prennent cette traduction quand elle existe. Limite : les textes calculés par une expression (lignes d'un tableau, par exemple « 0,866 ») restent tels quels.
+
+**Aperçu complet.** `index.html?apercu` montre toutes les étapes d'un coup, résolues, sans répondre : pratique pour relire un exercice, traduit ou non (`&seed=1` fixe le tirage).
+
 ## Exemples ([`exemples/`](https://github.com/Benoit2lattre/Forge_E-Learning/tree/main/outils/exoforge/exemples))
 
 | Fiche | Montre |

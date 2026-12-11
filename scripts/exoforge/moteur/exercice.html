@@ -510,8 +510,8 @@ function carte(etape, plus){
   const tr = slot && transcription(slot); if(tr) c.append(tr);
   if(AUTEUR && slot) c.append(outilReperes(slot, anim.length));
   zone.append(c); maths(c);
-  if(etape.focus_rappel) focus(etape.focus_rappel);
-  setTimeout(()=>c.scrollIntoView({behavior:'smooth', block:'start'}), 60);
+  if(etape.focus_rappel && !APERCU) focus(etape.focus_rappel);
+  if(!APERCU) setTimeout(()=>c.scrollIntoView({behavior:'smooth', block:'start'}), 60);
   return {c, L};
 }
 
@@ -712,6 +712,57 @@ async function derouler(run){
   }
 }
 
+/* ---------- Aperçu complet (?apercu) : toutes les étapes d'un coup, résolues, sans répondre ----------
+   Pour relire un exercice (et sa traduction) : chaque étape montre ses options avec la bonne réponse, ses retours,
+   ses messages d'erreur, son indice et sa solution, avec les valeurs du tirage. Les conditions « si » sont ignorées :
+   toutes les branches s'affichent ; une étape répétée n'est montrée qu'une fois. Rien n'est envoyé à la plateforme. */
+const APERCU = PARAMS.has('apercu');
+function apercuComplet(){
+  const EN = document.documentElement.lang === 'en';
+  const T = EN ? {rep:'Expected answer', err:'Wrong answer', ind:'Hint', sol:'Solution', exp:'Explanation', juste:'If correct',
+                  faux:'If wrong', aide:'Method reminder', rep_n:n => `Repeated step (${n} times): first time shown.`, cond:'Shown only on some paths.'}
+               : {rep:'Réponse attendue', err:'Réponse fausse', ind:'Indice', sol:'Solution', exp:'Explication', juste:'Si juste',
+                  faux:'Si faux', aide:'Rappel de méthode', rep_n:n => `Étape répétée (${n} fois) : la première est montrée.`, cond:'Affichée sur certains parcours seulement.'};
+  const bloc_ = (cl, titre, texte) => html('div',{class:'retour '+cl}, (titre ? '<b>'+titre+'</b>' + (EN ? ': ' : '\u00a0: ') : '') + riche(texte));
+  for(const e0 of CFG.etapes || []){
+    const n = e0.repeter ? Number(evaluer(e0.repeter)) || 0 : 0;
+    const loc = e0.repeter ? {k:0, i:1} : {};
+    const e = tplObj(e0, loc); e.id = e0.id; delete e.audio; delete e.surFin;
+    const {c} = carte(e);
+    c.classList.remove('active');
+    if(e0.repeter) c.append(el('p',{class:'tentatives'}, T.rep_n(n)));
+    if(e0.si) c.append(el('p',{class:'tentatives'}, T.cond));
+    if(e.type === 'choix'){
+      const opts = (e.options||[]).map(o => typeof o === 'string' ? {texte:o} : o);
+      const justes = e0.correct !== undefined ? [].concat(evaluer(e0.correct, loc)) : opts.map((o,k)=>o.correct?k:-1).filter(k=>k>=0);
+      const box = el('div',{class:'choix'});
+      opts.forEach((o,k) => {
+        const contenu = el('div',{class:'opt-texte'});
+        if(o.texte) contenu.append(html('p',{}, (justes.includes(k) ? '✓ ' : '✗ ') + riche(o.texte)));
+        if(o.tex) contenu.append(html('div',{}, formule(o.tex, !!o.texte)));
+        if(o.retour) contenu.append(bloc_('faux', '', o.retour));
+        box.append(el('label',{class:'bloque '+(justes.includes(k)?'juste':'faux')}, contenu));
+      });
+      c.append(box);
+      if(e.retour_juste) c.append(bloc_('juste', T.juste, e.retour_juste));
+      if(e.retour_faux) c.append(bloc_('faux', T.faux, e.retour_faux));
+      if(e.explication) c.append(bloc_('info', T.exp, e.explication));
+    } else if(e.type === 'numerique'){
+      const att = evaluer(e0.attendu, loc);
+      c.append(bloc_('juste', T.rep, att === undefined ? String(e0.attendu) : fmt(att)));
+      if(e.aide && e.aide.texte) c.append(bloc_('info', (e.aide.bouton || T.aide), e.aide.texte));
+      (e.erreurs||[]).forEach((x,k) => { const v = [].concat(evaluer((e0.erreurs||[])[k].si, loc)).filter(y => typeof y === 'number' && isFinite(y));
+        c.append(bloc_('faux', T.err + (v.length ? ' ' + v.map(fmt).join(' ; ') : ''), x.message || '')); });
+      if(e.indice) c.append(bloc_('info', T.ind, e.indice));
+      if(e.solution) c.append(bloc_('info', T.sol, e.solution));
+    }
+    maths(c);
+  }
+  const conc = tplObj(CFG.conclusion || {}, {});
+  const {c} = carte(Object.assign({id:'conclusion', titre: conc.titre || 'Conclusion'}, conc)); c.classList.remove('active');
+  maths(c);
+}
+
 function demarrer(graine){
   ESSAI++;
   const T = CFG.donnees || {};
@@ -727,7 +778,7 @@ function demarrer(graine){
   if(AUTEUR && CFG.donnees) zone.append(html('div',{class:'avert'}, '<strong>Mode auteur — données ('+MODE+')</strong> : '
      + Object.entries(VARS).map(([k,v]) => k+' = '+fmt(v)).join(' ; ')));
   construireRappel(); maths(document.getElementById('rappel') || document.body);
-  derouler(ESSAI);
+  if(APERCU) apercuComplet(); else derouler(ESSAI);
 }
 
 /* ---------- Démarrage ---------- */

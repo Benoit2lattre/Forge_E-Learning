@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ExoForge — traduction</title>
+<style>
+:root{--fond:#f4f1ea;--carte:#fff;--texte:#1f2d2b;--texte2:#5b6664;--trait:#cfc8b8;--accent:#2b4f4a;--accent2:#a8c4d6;
+  --puce:#ede4cc;--puce2:#6b5418;--code:#e4edf2;--code2:#24506b;--alerte:#b5482a;--saisie:#fffdf7;--fr:#f7f5ef}
+:root.nuit{--fond:#161b1f;--carte:#1f262b;--texte:#e6e2d8;--texte2:#9aa6a4;--trait:#36414a;--accent:#7fb3a8;--accent2:#4d6f86;
+  --puce:#3a3424;--puce2:#e2c98a;--code:#22323d;--code2:#9fc8e2;--alerte:#ff9b7a;--saisie:#232c32;--fr:#1b2125}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texte);background:var(--fond);display:flex;flex-direction:column;height:100vh}
+button{font:inherit;cursor:pointer}
+header{background:var(--accent);color:#fff;padding:8px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;flex:none}
+:root.nuit header{color:#111}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .esp{flex:1}
+header label{font-size:13px;display:flex;gap:6px;align-items:center}
+header button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:6px;padding:2px 10px;font-size:13px}
+#progres{font-size:13px}
+main{flex:1;display:flex;min-height:0}
+nav{width:250px;flex:none;overflow:auto;border-right:1px solid var(--trait);padding:8px}
+nav button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:4px 8px;color:inherit;font-size:13px;align-items:center}
+nav button.ici{background:var(--accent2);color:#000}
+.pt{width:10px;height:10px;border-radius:50%;flex:none;border:2px solid var(--texte2)}
+.pt.relu{background:var(--accent);border-color:var(--accent)} .pt.tr{background:var(--accent2);border-color:var(--accent2)}
+#zone{flex:1;min-width:0;overflow:auto;padding:14px 18px 40px}
+#droite{width:44%;flex:none;display:flex;flex-direction:column;border-left:1px solid var(--trait);min-width:360px}
+#droite .barre{display:flex;gap:8px;align-items:center;padding:6px 10px;font-size:13px;color:var(--texte2);flex-wrap:wrap}
+#droite .barre button{background:var(--carte);color:var(--texte);border:1px solid var(--trait);border-radius:6px;padding:1px 8px;font-size:12px}
+#droite .barre button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+#apercu{flex:1;border:0;background:#fff;width:100%}
+.carte{background:var(--carte);border:1px solid var(--trait);border-left:6px solid var(--accent2);border-radius:8px;padding:12px 14px}
+.carte.relu{border-left-color:var(--accent)}
+.tete{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--texte2);margin-bottom:6px;align-items:baseline}
+.tete b{color:var(--texte);font-size:15px}
+.champ{border-top:1px solid var(--trait);padding:8px 0}
+.champ .nom{font-size:12px;color:var(--texte2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.fr{background:var(--fr);border-radius:6px;padding:4px 8px;margin-bottom:4px;overflow-wrap:anywhere}
+.ed{min-height:2.2em;background:var(--saisie);border:1px solid var(--trait);border-radius:6px;padding:4px 8px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.ed:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.ed.afaire{border-color:var(--alerte);border-style:dashed}
+.chip{display:inline-block;background:var(--puce);color:var(--puce2);border-radius:5px;padding:0 3px;margin:0 1px;user-select:all;cursor:default;vertical-align:middle}
+.chip.html{font:12px monospace;padding:0 4px}
+.chip.expr{background:var(--code);color:var(--code2);font:12px monospace;padding:0 4px}
+.chip mjx-container{margin:0!important}
+.seule{font-size:12px;color:var(--texte2);margin-top:2px}
+.outils{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--texte2);align-items:center}
+.outils button{background:var(--puce);color:var(--puce2);border:0;border-radius:5px;padding:1px 6px;font-size:12px}
+.msg{font-size:12px;color:var(--alerte);margin-top:3px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.actions button{border:1px solid var(--accent);background:var(--carte);color:var(--texte);border-radius:7px;padding:6px 14px}
+.actions .fait{background:var(--accent);color:#fff;border-color:var(--accent)} :root.nuit .actions .fait{color:#111}
+.actions .esp{flex:1}
+#etat{font-size:13px;color:var(--texte2)} #etat.err{color:var(--alerte)}
+.aide{font-size:12px;color:var(--texte2);margin-top:10px}
+kbd{border:1px solid var(--trait);border-radius:3px;padding:0 4px;font-size:11px}
+</style>
+<script>
+window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\)"], ["$", "$"]], displayMath: [["\\[", "\\]"], ["$$", "$$"]] },
+  svg: { fontCache: "local" }, options: { enableMenu: false }, startup: { typeset: false } };
+</script>
+<script src="/mathjax.js" async></script>
+</head>
+<body>
+<header>
+  <h1 id="titre">ExoForge — traduction</h1>
+  <span id="progres"></span>
+  <span class="esp"></span>
+  <label><input type="checkbox" id="filtre"> à relire seulement</label>
+  <button id="b-theme" title="Clair ou sombre">◐</button>
+  <button id="b-quitter" title="Fermer la relecture (tout est déjà enregistré)">Quitter</button>
+</header>
+<main>
+  <nav id="nav" aria-label="Étapes"></nav>
+  <div id="zone">
+    <section id="carte" class="carte"></section>
+    <div class="actions">
+      <button id="b-prec">← Précédente</button>
+      <span id="etat" role="status"></span>
+      <span class="esp"></span>
+      <button id="b-arelire" title="Enregistrer sans marquer relue">↺ À relire</button>
+      <button id="b-fait" class="fait" title="Marquer l'étape relue et passer à la suivante (Ctrl+Entrée)">✓ Relue</button>
+      <button id="b-suiv">Suivante →</button>
+    </div>
+    <p class="aide">Les formules (fond beige) et les expressions de tirage (fond bleu, <code>{=…}</code>) sont verrouillées : traduisez le texte autour.
+      Pour déplacer une formule, coupez-la (<kbd>Ctrl</kbd>+<kbd>X</kbd>) et collez-la (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ou réinsérez-la avec les boutons sous la case ; double-clic sur une formule pour corriger son LaTeX.
+      <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. Chaque modification est enregistrée dans le fichier de traduction de la fiche ; à droite, l'exercice réel est reconstruit à chaque enregistrement.</p>
+  </div>
+  <div id="droite">
+    <div class="barre"><span>Exercice, résolu, valeurs tirées :</span>
+      <button id="l-tr" aria-pressed="true">traduit</button><button id="l-fr" aria-pressed="false">français</button>
+      <button id="b-tirage" title="Autres valeurs tirées">autre tirage</button></div>
+    <iframe id="apercu" title="Aperçu de l'exercice"></iframe>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const MOTIF = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\{=[^{}]*\}|<[^>]+>/g;
+let D = null, G = [], i = 0, minuteur = null, graine = 1, langueApercu = "tr";
+
+/* ---------- thème ---------- */
+const nuit = () => { let v = null; try { v = localStorage.getItem("ef-theme"); } catch (e) {}
+  return v ? v === "nuit" : matchMedia("(prefers-color-scheme: dark)").matches; };
+document.documentElement.classList.toggle("nuit", nuit());
+$("b-theme").onclick = () => { const n = !document.documentElement.classList.contains("nuit"); document.documentElement.classList.toggle("nuit", n);
+  try { localStorage.setItem("ef-theme", n ? "nuit" : "jour"); } catch (e) {} };
+
+/* ---------- formules et expressions ---------- */
+const morceaux = s => { const out = []; let k = 0; for (const m of s.matchAll(MOTIF)) { if (m.index > k) out.push({ t: s.slice(k, m.index) }); out.push({ f: m[0] }); k = m.index + m[0].length; }
+  if (k < s.length) out.push({ t: s.slice(k) }); return out; };
+const formules = s => (s.match(MOTIF) || []).map(f => f.replace(/\s+/g, " ").replace(/\{,\}/g, "."));
+const formuleSeule = s => !/\p{L}/u.test(s.replace(MOTIF, ""));
+const texExpr = t => t.replace(/\{=([^{}]*)\}/g, (m, e) => "\\boxed{\\text{" + e.replace(/[\\{}$_^%&#]/g, c => c === "\\" ? "\\textbackslash " : "\\" + c) + "}}");
+function rendre(src) {
+  const c = document.createElement("span"); c.className = "chip"; c.contentEditable = "false"; c.dataset.src = src; c.title = src;
+  if (src.startsWith("{=")) { c.classList.add("expr"); c.textContent = src; return c; }
+  if (src.startsWith("<")) { c.classList.add("html"); c.textContent = /^<br\s*\/?>$/i.test(src) ? "↵" : src; return c; }
+  const tex = src.replace(/^\\\(|\\\)$|^\\\[|\\\]$|^\$\$|\$\$$|^\$|\$$/g, ""), bloc = src.startsWith("\\[") || src.startsWith("$$");
+  try { if (window.MathJax && MathJax.tex2svg) { c.appendChild(MathJax.tex2svg(texExpr(tex), { display: bloc })); return c; } } catch (e) {}
+  c.textContent = src; return c;
+}
+function remplir(ed, s) { ed.textContent = ""; for (const m of morceaux(s || "")) ed.appendChild(m.f ? rendre(m.f) : document.createTextNode(m.t)); }
+function lire(ed) { let s = ""; const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) s += x.nodeValue; else if (x.classList && x.classList.contains("chip")) s += x.dataset.src;
+    else if (x.nodeName === "BR") s += " "; else tour(x); } }; tour(ed); return s.replace(/ /g, " ").replace(/\s+/g, " ").trim(); }
+const affiche = remplir;
+function caret(n) { const sel = getSelection(); if (!sel.rangeCount) return; const r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(n);
+  r.setStartAfter(n); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
+
+/* ---------- navigation ---------- */
+const relu = g => g.champs.every(c => c.relu);
+const etatG = g => relu(g) ? "relu" : g.champs.some(c => c.tr) ? "tr" : "";
+function nav() {
+  const z = $("nav"); z.textContent = "";
+  G.forEach((g, k) => { if ($("filtre").checked && relu(g) && k !== i) return;
+    const b = document.createElement("button"); b.className = k === i ? "ici" : ""; b.innerHTML = `<span class="pt ${etatG(g)}"></span><span></span>`;
+    b.children[1].textContent = g.nom; b.onclick = () => aller(k); z.appendChild(b); });
+  const n = G.filter(relu).length; $("progres").textContent = `${n} / ${G.length} étapes relues`;
+}
+async function aller(k) { if (k < 0 || k >= G.length) return; await enregistrer(); i = k; carte(); nav(); $("zone").scrollTop = 0; viser(); }
+function suivante(sens = 1) { let k = i + sens; if ($("filtre").checked) while (k >= 0 && k < G.length && relu(G[k])) k += sens; aller(k); }
+
+/* ---------- les textes d'une étape ---------- */
+function carte() {
+  const g = G[i], c = $("carte"); c.className = "carte" + (relu(g) ? " relu" : "");
+  c.innerHTML = `<div class="tete"><b></b><span></span><span></span></div>`;
+  const t = c.querySelector(".tete").children; t[0].textContent = g.nom; t[1].textContent = g.type ? `étape ${g.type}` : ""; t[2].textContent = relu(g) ? "relue" : "à relire";
+  for (const ch of g.champs) {
+    const d = document.createElement("div"); d.className = "champ";
+    const n = document.createElement("div"); n.className = "nom"; n.textContent = ch.nom; d.appendChild(n);
+    const fr = document.createElement("div"); fr.className = "fr"; fr.lang = "fr"; affiche(fr, ch.fr); d.appendChild(fr);
+    if (formuleSeule(ch.fr)) {
+      if (ch.tr !== ch.fr) { ch.tr = ch.fr; ch.modifie = true; }
+      const s = document.createElement("div"); s.className = "seule"; s.textContent = "formule ou expression seule : recopiée telle quelle"; d.appendChild(s);
+    } else {
+      const ed = document.createElement("div"); ed.className = "ed"; ed.contentEditable = "true"; ed.spellcheck = true; ed.lang = D.langue;
+      const vide = !ch.tr; remplir(ed, ch.tr || ch.fr); if (vide) { ed.classList.add("afaire"); ed.title = "Texte français à remplacer par la traduction"; ch.brouillon = true; }
+      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, d); planifier(); };
+      ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
+        if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
+          const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) f.appendChild(document.createTextNode(x.nodeValue));
+            else if (x.dataset && x.dataset.src) f.appendChild(rendre(x.dataset.src)); else tour(x); } }; tour(tmp); caret(f); }
+        else caret(document.createTextNode(p.replace(/\s+/g, " "))); ed.oninput(); };
+      ed.onkeydown = ev => { if (ev.key === "Enter" && !ev.ctrlKey) ev.preventDefault(); };
+      ed.ondblclick = ev => { const x = ev.target.closest(".chip"); if (!x || x.classList.contains("html")) return;
+        const v = prompt("Code de la formule ou de l'expression :", x.dataset.src); if (v && v !== x.dataset.src) { x.replaceWith(rendre(v)); ed.oninput(); } };
+      d.appendChild(ed);
+      const fs = [...new Set((ch.fr.match(MOTIF) || []))].filter(f => !f.startsWith("<"));
+      if (fs.length) { const o = document.createElement("div"); o.className = "outils"; o.append("Réinsérer : ");
+        for (const f of fs) { const b = document.createElement("button"); b.type = "button"; b.title = "Insérer au curseur"; b.appendChild(rendre(f));
+          b.onmousedown = ev => ev.preventDefault(); b.onclick = () => { ed.focus(); caret(rendre(f)); ed.oninput(); }; o.appendChild(b); }
+        d.appendChild(o); }
+      const m = document.createElement("div"); m.className = "msg"; d.appendChild(m); verifier(ch, d);
+    }
+    c.appendChild(d);
+  }
+  message("");
+  const premier = c.querySelector(".ed"); if (premier) premier.focus({ preventScroll: true });
+}
+function verifier(ch, d) {
+  const m = d.querySelector(".msg"); if (!m) return;
+  const a = formules(ch.fr).sort().join("\n"), b = formules(ch.tr || "").sort().join("\n");
+  m.textContent = ch.brouillon || a === b ? "" : "Les formules ou expressions ne sont pas les mêmes qu'en français (une en moins, en plus, ou modifiée).";
+}
+
+/* ---------- aperçu : l'exercice réel, résolu, ouvert sur l'étape ---------- */
+function charger() { const lg = langueApercu === "tr" ? D.langue : "fr"; $("apercu").src = `/apercu/${lg}/index.html?apercu&seed=${graine}`; }
+function viser() {
+  const f = $("apercu"), g = G[i]; if (!g) return;
+  const aller_ = () => { try { const w = f.contentWindow, e = g.ancre ? w.document.getElementById(g.ancre) : null;
+    if (e) e.scrollIntoView({ block: "start" }); else w.scrollTo(0, 0); } catch (e) {} };
+  aller_(); setTimeout(aller_, 700); setTimeout(aller_, 1800);    /* MathJax décale la page en se chargeant */
+}
+$("apercu").onload = viser;
+$("l-tr").onclick = () => { langueApercu = "tr"; $("l-tr").setAttribute("aria-pressed", "true"); $("l-fr").setAttribute("aria-pressed", "false"); charger(); };
+$("l-fr").onclick = () => { langueApercu = "fr"; $("l-fr").setAttribute("aria-pressed", "true"); $("l-tr").setAttribute("aria-pressed", "false"); charger(); };
+$("b-tirage").onclick = () => { graine = 1 + Math.floor(Math.random() * 1e6); charger(); };
+
+/* ---------- enregistrement ---------- */
+function message(s, err) { $("etat").textContent = s; $("etat").className = err ? "err" : ""; }
+function planifier() { clearTimeout(minuteur); minuteur = setTimeout(() => enregistrer().then(ok => { if (ok) charger(); }), 1200); }
+async function enregistrer(relu_) {
+  clearTimeout(minuteur); const g = G[i]; if (!g) return true;
+  const champs = {}; for (const c of g.champs) if (c.modifie && !c.brouillon) champs[c.chemin] = c.tr;
+  if (!Object.keys(champs).length && relu_ === undefined) return true;
+  const corps = { champs }; if (relu_ !== undefined) { corps.relu = relu_; corps.groupe = g.champs.map(c => c.chemin); }
+  try { const r = await (await fetch("/api/enregistrer", { method: "POST", body: JSON.stringify(corps) })).json();
+    if (!r.ok) { message(r.message, true); return false; }
+    for (const c of g.champs) { c.modifie = false; if (relu_ !== undefined) c.relu = relu_; } message("Enregistré."); nav(); return true;
+  } catch (e) { message("Le serveur ne répond plus : relancez traduire.py.", true); return false; }
+}
+async function marquer(r) {
+  const g = G[i];
+  if (r) { const reste = g.champs.filter(c => c.brouillon && !formuleSeule(c.fr));
+    if (reste.length) { message(`Encore en français : ${reste.map(c => c.nom).join(", ")}.`, true); return; }
+    const diff = g.champs.filter(c => formules(c.fr).sort().join("\n") !== formules(c.tr || "").sort().join("\n"));
+    if (diff.length && !confirm(`Formules ou expressions différentes du français dans : ${diff.map(c => c.nom).join(", ")}. Marquer quand même relue ?`)) return; }
+  if (await enregistrer(r)) { charger(); carte(); suivante(1); }
+}
+$("b-fait").onclick = () => marquer(true);
+$("b-arelire").onclick = () => marquer(false);
+$("b-prec").onclick = () => suivante(-1);
+$("b-suiv").onclick = () => suivante(1);
+$("filtre").onchange = nav;
+$("b-quitter").onclick = async () => { await enregistrer(); try { await fetch("/api/quitter", { method: "POST", body: "{}" }); } catch (e) {}
+  document.body.innerHTML = "<p style='padding:30px'>Traduction enregistrée. Vous pouvez fermer cet onglet.</p>"; };
+addEventListener("keydown", ev => { if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); marquer(true); }
+  else if (ev.altKey && ev.key === "ArrowRight") { ev.preventDefault(); suivante(1); } else if (ev.altKey && ev.key === "ArrowLeft") { ev.preventDefault(); suivante(-1); } });
+addEventListener("beforeunload", () => { const g = G[i]; if (!g) return; const champs = {}; for (const c of g.champs) if (c.modifie && !c.brouillon) champs[c.chemin] = c.tr;
+  if (Object.keys(champs).length) navigator.sendBeacon("/api/enregistrer", JSON.stringify({ champs })); });
+
+/* ---------- démarrage ---------- */
+(async () => {
+  D = await (await fetch("/api/donnees")).json();
+  if (!D.ok) { document.body.textContent = D.message; return; }
+  G = D.groupes; $("l-tr").textContent = "traduit (" + D.langue.toUpperCase() + ")";
+  $("titre").textContent = `ExoForge — traduction ${D.langue.toUpperCase()} de ${D.fiche}`; document.title = $("titre").textContent;
+  const go = () => { try { document.head.appendChild(MathJax.svgStylesheet()); } catch (e) {}
+    i = Math.max(0, G.findIndex(g => !relu(g))); carte(); nav(); charger(); };
+  if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(go); else addEventListener("load", () => (window.MathJax && MathJax.startup ? MathJax.startup.promise : Promise.resolve()).then(go));
+})();
+</script>
+</body>
+</html>

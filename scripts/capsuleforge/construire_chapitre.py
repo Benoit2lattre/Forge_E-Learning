@@ -183,6 +183,16 @@ def page_traduite(code: str, ident: str, langue: str, d: dict, perimees: list) -
     return page
 
 
+def _traduction_fiche():
+    """Module ExoForge des traductions de fiches (``scripts/exoforge/traduction_fiche.py``)."""
+    import sys
+    d = str(ICI.parent / "exoforge")
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    import traduction_fiche
+    return traduction_fiche
+
+
 def fiche_exoforge(nom: str, dossier: Path) -> Path | None:
     """Renvoie le chemin d'une fiche ExoForge, cherchée à côté du chapitre puis dans ``data/exoforge`` (``None`` si absente)."""
     f = dossier / nom
@@ -254,11 +264,20 @@ def exercices_partie(p: dict, dossier: Path, sortie: Path, journal=print, trad_e
         etapes = len(cfg.get("etapes") or [])
         duree = ref.get("duree_min") or max(3, round(etapes * MINUTES_PAR_ETAPE))
         html_tr, tr_titre = {}, {}
+        TF = _traduction_fiche()
         for l, d in (trad_ext or {}).items():
-            t = page_traduite(code, ident, l, d, perimees if perimees is not None else [])
+            df = TF.traductions(fiche, l)                # traduction de la fiche (relue avec ExoForge) : elle fait foi
+            if df:
+                pf: list = []
+                t = TF.page_traduite(code, df, l, pf)
+                if perimees is not None:
+                    perimees.extend(f"{fiche.name} › {c}" for c in pf)
+                e = df.get("titre")
+            else:
+                t = page_traduite(code, ident, l, d, perimees if perimees is not None else [])
+                e = d.get(f"exercice/{ident}/titre")
             if t:
                 html_tr[l] = t
-            e = d.get(f"exercice/{ident}/titre")
             if e and not ref.get("titre"):
                 tr_titre[l] = {"titre": sans_prefixe_exercice(e["cible"])}
         titre = ref.get("titre") or sans_prefixe_exercice(F.texte(cfg.get("titre") or "")) or ident

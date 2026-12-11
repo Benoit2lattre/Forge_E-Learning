@@ -10,6 +10,9 @@ Usage :
 --profil (-p) : applique la charte (couleurs, police, jeu de couleurs LaTeX) de profils/<nom>/profil.yaml
                 (nom, alias ou première lettre) ; sinon le profil de la fiche, ou le profil par défaut.
 
+--langue en (-l) : construit aussi la version traduite (fiche.en.yaml, relue avec traduire.py) :
+                dist/exoforge/<id>_en/ et <id>_en_scorm12.zip.
+
 --auteur (-a) : affiche les outils auteur (emplacements audio, relevé des temps d'apparition, données tirées).
 
 La fiche décrit des étapes (info, choix, numerique), l'encadré permanent (rappel), les données
@@ -127,6 +130,12 @@ if __name__ == "__main__":
             profil = profil or cours["profil"]
         except Exception as e:
             print(f"Cours « {spec} » non appliqué : {e}")
+    langue = None
+    opt = next((o for o in ("--langue", "-l") if o in args), None)
+    if opt:
+        i = args.index(opt)
+        langue = args[i + 1].lower() if i + 1 < len(args) else sys.exit(__doc__)
+        del args[i:i + 2]
     auteur = False
     for o in ("--auteur", "-a"):
         if o in args:
@@ -138,5 +147,9 @@ if __name__ == "__main__":
     if not fiche.exists() and fiche.with_name(fiche.name + ".yaml").exists():     # nom donné sans extension
         fiche = fiche.with_name(fiche.name + ".yaml")
     paquet = construire(fiche, profil, auteur)
+    if langue and paquet and Path(paquet).is_file():
+        import traduction_fiche
+        ident = str((yaml.safe_load(fiche.read_text(encoding="utf-8")) or {}).get("id") or fiche.stem)
+        traduction_fiche.construire_traduction(fiche, langue, chemins.SORTIES / "exoforge" / ident)
     if cours and paquet and Path(paquet).is_file():
         ranger_version(fiche, Path(paquet), profil, cours)

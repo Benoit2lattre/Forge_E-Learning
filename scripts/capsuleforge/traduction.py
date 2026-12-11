@@ -123,7 +123,7 @@ def elements_questions(chap: dict, dossier: Path, langue: str | None = None):
                         yield cle, texte, {"groupe": gs, "quoi": f"question « {x.get('titre')} » : {quoi}"}
 
 
-def elements_exercices(chap: dict, dossier: Path):
+def elements_exercices(chap: dict, dossier: Path, langue: str | None = None):
     """Produit ``(clé, texte, contexte)`` pour chaque texte affiché des fiches ExoForge appelées par le chapitre.
 
     Clés ``exercice/<id>/<chemin>`` (chemins de :func:`construire_chapitre.textes_fiche`). La fiche n'est pas modifiée :
@@ -139,6 +139,8 @@ def elements_exercices(chap: dict, dossier: Path):
             fiche = CH.fiche_exoforge(ref["fiche"], dossier)
             if not fiche:
                 continue
+            if langue and CH._traduction_fiche().fichier_traduction(fiche, langue).is_file():
+                continue                                  # traduite avec ExoForge, à côté de la fiche : elle fait foi
             cfg = yaml.safe_load(fiche.read_text(encoding="utf-8")) or {}
             ident = cfg.get("id") or fiche.stem
             if ident in vus:
@@ -264,7 +266,7 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
         if e and e.get("moteur"):
             x["moteur"] = e["moteur"]
         elts.append(x)
-    for cle, texte, _ in list(elements_questions(chap, yaml_chap.parent, langue)) + list(elements_exercices(chap, yaml_chap.parent)):
+    for cle, texte, _ in list(elements_questions(chap, yaml_chap.parent, langue)) + list(elements_exercices(chap, yaml_chap.parent, langue)):
         source = " ".join(texte.split())
         e = par_cle.get(cle)
         x = {"cle": cle, "source": source, "cible": (e or {}).get("cible") or "", "relu": bool((e or {}).get("relu"))}
