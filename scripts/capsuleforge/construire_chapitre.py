@@ -489,14 +489,37 @@ def _banque(nom: str, dossier: Path, cache: dict) -> list | None:
         return cache[nom]
     import yaml
     f = dossier / nom
+    racine = dossier.parent.parent / "quizforge"
     if not f.is_file():
-        racine = dossier.parent.parent / "quizforge"
         trouves = sorted(racine.rglob(Path(nom).name)) if racine.is_dir() else []
         f = trouves[0] if trouves else None
+    # le classeur d'origine (m01_tenseurs.xlsx pour m01_tenseurs_banque.yaml), s'il est plus récent que la banque :
+    # c'est lui qui fait foi (questions corrigées, traductions « … EN » relues avec « quizforge traduire »)
+    stem = Path(nom).name.removesuffix(".yaml").removesuffix("_banque") + ".xlsx"
+    classeurs = ([dossier / stem] if (dossier / stem).is_file() else []) + (sorted(racine.rglob(stem)) if racine.is_dir() else [])
+    xl = classeurs[0] if classeurs else None
+    if xl and (not f or xl.stat().st_mtime > f.stat().st_mtime):
+        cache[nom] = _lire_classeur(xl)
+        cache[("dossier", nom)] = xl.parent           # les images sont rangées à côté du classeur
+        return cache[nom]
     cache[nom] = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("questions") or [] if f else None
     if f:
         cache[("dossier", nom)] = f.parent           # les images des questions sont rangées à côté de la banque
     return cache[nom]
+
+
+def _lire_classeur(xl: Path) -> list:
+    """Questions d'un classeur QuizForge lues directement (comme la banque YAML qu'en tire « convertir »)."""
+    import sys
+    sys.path.insert(0, str(ICI.parent / "quizforge"))
+    import quizforge as Q
+    try:
+        Q.charger_profil(Q.profil_par_defaut())
+    except Exception:
+        pass
+    rapport: list = []
+    qs = Q.filtrer_types(Q.lire_excel(xl, rapport=rapport), rapport)
+    return [{k: v for k, v in q.items() if not k.startswith("_")} for q in qs]
 
 
 def _image_question(q: dict, dossier: Path | None) -> str:
