@@ -174,6 +174,7 @@ nav .duree .q{color:var(--navy2);white-space:nowrap}
 #texte .diapo .dt{font-weight:700;margin:2px 0}
 #texte .diapo .dp{margin:2px 0}
 #texte .diapo a{color:inherit;text-decoration:underline}
+#texte .diapo .ds-g{font-weight:700}#texte .diapo .ds-i{font-style:italic}#texte .diapo .ds-s{text-decoration:underline}#texte .diapo .ds-c{color:#9A5A1E}
 #texte .diapo .df{margin:4px 0;overflow-x:auto}
 #texte .diapo table{border-collapse:collapse;margin:4px 0}
 #texte .diapo td{border:1px solid var(--bord);padding:2px 8px}
@@ -1080,10 +1081,22 @@ function blocsDiapo(q, i) {
   for (const b of q.diapo) { const x = (stL !== LG.source && b.tr && b.tr[stL]) || b.x; let e;
     if (b.k === "f") { e = document.createElement("div"); e.className = "df"; e.textContent = "\\[" + b.x + "\\]"; }
     else if (b.k === "c") { e = document.createElement("table"); for (const l of x) { const tr = e.insertRow(); for (const c of l) tr.insertCell().textContent = typo(c); } }
-    else { e = document.createElement("div"); e.className = b.k === "t" ? "dt" : "dp"; avecLiens(e, typo(x), b.l);
+    else { e = document.createElement("div"); e.className = b.k === "t" ? "dt" : "dp"; avecBalises(e, typo(x), b.s, b.u, b.l);
       if (b.n) e.style.marginLeft = (1.2 * b.n) + "em"; }
     e.dataset.e = b.e || 0; d.appendChild(e); }
   return d;
+}
+/* balises de style « <1>…</1> » (mise en forme de la diapositive, dans toutes les langues) : gras, italique,
+   souligné, couleur ; un passage balisé et lié devient un lien. Le reste passe par avecLiens. */
+function avecBalises(e, t, styles, urls, liens) {
+  if (!/<\d+>/.test(t)) { avecLiens(e, t.replace(/<\/?\d+>/g, ""), liens); return; }
+  let pos = 0; const RX = /<(\d+)>([\s\S]*?)<\/\1>/g, morceau = (txt, n) => {
+    if (!txt) return; const fl = n ? (styles || {})[n] || "" : "", url = n && urls && urls[n];
+    const s = document.createElement(url ? "a" : "span"); if (url) { s.href = url; s.target = "_blank"; s.rel = "noopener"; }
+    s.className = [...fl].filter(c => "gisc".includes(c)).map(c => "ds-" + c).join(" ");
+    if (url) s.textContent = txt.replace(/<\/?\d+>/g, ""); else avecLiens(s, txt.replace(/<\/?\d+>/g, ""), liens); e.appendChild(s); };
+  for (const m of t.matchAll(RX)) { morceau(t.slice(pos, m.index)); morceau(m[2], m[1]); pos = m.index + m[0].length; }
+  morceau(t.slice(pos));
 }
 /* liens du texte (ceux de la diapositive) : chaque texte lié retrouvé dans le paragraphe, source ou traduction */
 function avecLiens(e, t, liens) {

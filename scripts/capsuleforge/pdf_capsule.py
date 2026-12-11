@@ -96,6 +96,27 @@ def _liens(t: str, liens, langue: str) -> str:
     return "".join(morceaux)
 
 
+def _balises(t: str, b: dict, langue: str) -> str:
+    """Texte d'un paragraphe de diapositive avec ses balises de style (``<1>…</1>``) rendues : gras, italique,
+    souligné, couleur, et lien pour un passage balisé et lié ; sans balise : les liens retrouvés dans le texte."""
+    styles, urls = b.get("s") or {}, b.get("u") or {}
+    if not re.search(r"<\d+>", t):
+        return _liens(re.sub(r"</?\d+>", "", t), b.get("l"), langue)
+    out, pos = [], 0
+    css = {"g": "font-weight:700", "i": "font-style:italic", "s": "text-decoration:underline", "c": "color:#9A5A1E"}
+    for m in re.finditer(r"<(\d+)>(.*?)</\1>", t, re.S):
+        out.append(_liens(re.sub(r"</?\d+>", "", t[pos:m.start()]), b.get("l"), langue))
+        st = ";".join(css[c] for c in styles.get(m.group(1), "") if c in css)
+        corps = re.sub(r"</?\d+>", "", m.group(2))
+        if urls.get(m.group(1)):
+            out.append(f'<a href="{html.escape(urls[m.group(1)])}" style="{st}">{_e(corps, langue)}</a>')
+        else:
+            out.append(f'<span style="{st}">{_liens(corps, b.get("l"), langue)}</span>')
+        pos = m.end()
+    out.append(_liens(re.sub(r"</?\d+>", "", t[pos:]), b.get("l"), langue))
+    return "".join(out)
+
+
 def _diapo(q: dict, langue: str, src: str) -> str:
     out = []
     for b in q.get("diapo") or []:
@@ -107,7 +128,7 @@ def _diapo(q: dict, langue: str, src: str) -> str:
             out.append(f"<table>{lignes}</table>")
         else:
             style = f' style="margin-left:{1.2 * b["n"]}em"' if b.get("n") else ""
-            out.append(f'<div class="{"dt" if b["k"] == "t" else "dp"}"{style}>{_liens(x, b.get("l"), langue)}</div>')
+            out.append(f'<div class="{"dt" if b["k"] == "t" else "dp"}"{style}>{_balises(x, b, langue)}</div>')
     return "".join(out)
 
 

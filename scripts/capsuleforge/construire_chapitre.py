@@ -437,11 +437,11 @@ def texte_diapo(q: dict, src: str, autres: list[str], publics, champs: dict) -> 
         if b.get("formule"):
             x.update(k="f", x=b["formule"])
         elif b.get("cellules"):
-            lignes = [[texte(c.get("texte"), src) or "" for c in l] for l in b["cellules"]]
+            lignes = [[PL.sans_balises(texte(c.get("texte"), src) or "") for c in l] for l in b["cellules"]]
             if all(PL.vide(c) for l in lignes for c in l):
                 continue
             x.update(k="c", x=lignes)
-            tr = {l: [[texte(c.get("texte"), l) or lignes[i][j] for j, c in enumerate(li)] for i, li in enumerate(b["cellules"])]
+            tr = {l: [[PL.sans_balises(texte(c.get("texte"), l) or "") or lignes[i][j] for j, c in enumerate(li)] for i, li in enumerate(b["cellules"])]
                   for l in autres if any(isinstance(c.get("texte"), dict) and c["texte"].get(l) for li in b["cellules"] for c in li)}
             if tr:
                 x["tr"] = tr
@@ -456,6 +456,17 @@ def texte_diapo(q: dict, src: str, autres: list[str], publics, champs: dict) -> 
                 x["m"] = 1
             if b.get("liens"):                                # liens de la diapositive, cliquables dans le volet Texte
                 x["l"] = [[li["texte"], li["url"]] for li in b["liens"] if li.get("texte") and li.get("url")]
+            if b.get("styles"):                               # balises de style : gras, italique… dans toutes les langues
+                x["s"] = b["styles"]
+                srct = texte(b.get("texte"), src) or ""
+                u = {}
+                for n, fl in b["styles"].items():             # un passage balisé et lié garde son lien une fois traduit
+                    m = re.search(rf"<{n}>(.*?)</{n}>", srct)
+                    li = m and next((li for li in b.get("liens") or [] if li.get("texte") and li["texte"] in m.group(1)), None)
+                    if "l" in fl and li and li.get("url"):
+                        u[n] = li["url"]
+                if u:
+                    x["u"] = u
             tr = {l: v for l in autres for v in [texte(b.get("texte"), l)] if v}
             if tr:
                 x["tr"] = tr

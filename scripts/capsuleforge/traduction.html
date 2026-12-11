@@ -46,7 +46,16 @@ nav button span:last-child{overflow:hidden;text-overflow:ellipsis;display:-webki
 @media (max-width:900px){.bloc{grid-template-columns:minmax(0,1fr)}nav{width:240px}}
 .bloc h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--texte2);margin:0 0 4px;display:flex;gap:8px;align-items:center}
 #source{font-size:17px;line-height:1.5;background:var(--fond);border-radius:8px;padding:10px 12px;min-height:84px}
-#cible{width:100%;font-size:17px;line-height:1.5;border:2px solid var(--slate);border-radius:8px;padding:10px 12px;resize:vertical;min-height:84px}
+#cible{width:100%;font-size:17px;line-height:1.5;border:2px solid var(--slate);border-radius:8px;padding:10px 12px;min-height:84px;white-space:pre-wrap;background:#fff}
+/* balises de style (mise en forme du diaporama) : boutons verrouillés, posés par sélection */
+.bal{display:inline-block;font:600 11px/1.5 system-ui,sans-serif;background:var(--navy2);color:#fff;border-radius:4px;padding:0 4px;margin:0 1px;vertical-align:2px;user-select:none;cursor:default}
+.bal.o::before{content:"‹"}.bal.f::after{content:"›"}
+.s-g{font-weight:700}.s-i{font-style:italic}.s-s{text-decoration:underline}.s-c{color:#B3611C}.s-t{font-size:1.08em}.s-l{color:#1D5FBF;text-decoration:underline}
+#balises{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--texte2);margin:0 0 6px}
+#balises[hidden]{display:none}
+#balises button{border:1px solid var(--navy2);background:#fff;color:var(--navy);border-radius:5px;padding:1px 8px;font-size:13px}
+#balises button.manque{border-color:#B3611C;background:#FBF0E6}
+#balises button.ok::after{content:" ✓";color:var(--ok)}
 #cible:focus{border-color:var(--navy2);outline:none;box-shadow:0 0 0 3px rgba(40,64,107,.2)}
 h3 button{font-size:12px;text-transform:none;letter-spacing:0;border:1px solid var(--navy2);background:#fff;color:var(--navy);border-radius:5px;padding:1px 8px}
 h3 button[hidden]{display:none}
@@ -81,7 +90,8 @@ kbd{border:1px solid var(--bord);border-bottom-width:2px;border-radius:4px;paddi
       <div class="bloc">
         <div><h3>Original <button id="b-orig" hidden title="Écouter la phrase d'origine (Échap)">▶ Écouter</button></h3><div id="source" lang="fr"></div></div>
         <div><h3><span id="l-cible">Traduction</span> <button id="b-voix" hidden title="Écouter la voix de synthèse de cette phrase">▶ Voix</button></h3>
-          <textarea id="cible" rows="3" spellcheck="true" aria-labelledby="l-cible"></textarea></div>
+          <div id="balises" hidden></div>
+          <div id="cible" contenteditable="true" spellcheck="true" role="textbox" aria-labelledby="l-cible"></div></div>
       </div>
       <div class="voisine" id="apres"></div>
       <div class="actions">
@@ -115,6 +125,50 @@ async function envoyer() {
   try { const r = await poster("/api/enregistrer", { elements: lot }); if (!r.ok) { message("Erreur\u00a0: " + r.message); lot.forEach(x => aEnvoyer[x.cle] = x); } }
   catch (e) { message("Serveur injoignable\u00a0: la fenêtre de commande est-elle encore ouverte\u202f?"); lot.forEach(x => aEnvoyer[x.cle] = x); }
 }
+/* balises de style « <1>…</1> » : la mise en forme du diaporama suit la traduction ; celui qui traduit les place */
+const RX = /<(\/?)(\d+)>/g, sansB = t => String(t || "").replace(RX, "");
+const nums = t => [...String(t || "").matchAll(/<(\d+)>/g)].map(m => m[1]);
+function balisesOk(src, c) { const s = nums(src).sort().join(","), t = nums(c).sort().join(",");
+  return s === t && nums(src).every(n => c.split("</" + n + ">").length === 2 && c.indexOf("<" + n + ">") < c.indexOf("</" + n + ">")); }
+function puce(n, ferme) { const b = document.createElement("span"); b.className = "bal " + (ferme ? "f" : "o"); b.contentEditable = "false";
+  b.dataset.b = (ferme ? "</" : "<") + n + ">"; b.textContent = n; b.title = "Balise de style " + n + (ferme ? " (fin)" : " (début)"); return b; }
+const classes = st => [...(st || "")].map(x => "s-" + x).join(" ");
+function rendreSource(e) {                 // original : chaque passage balisé dans son style, entre ses boutons
+  const z = $("source"), st = (e.contexte && e.contexte.styles) || {}; z.textContent = ""; let pos = 0, span = null;
+  for (const m of e.source.matchAll(RX)) {
+    (span || z).append(e.source.slice(pos, m.index)); pos = m.index + m[0].length;
+    if (!m[1]) { z.append(puce(m[2], false)); span = document.createElement("span"); span.className = classes(st[m[2]]); z.append(span); }
+    else { span = null; z.append(puce(m[2], true)); } }
+  (span || z).append(e.source.slice(pos));
+}
+function rendreCible(t) { const z = $("cible"); z.textContent = ""; let pos = 0;
+  for (const m of String(t || "").matchAll(RX)) { z.append(t.slice(pos, m.index), puce(m[2], !!m[1])); pos = m.index + m[0].length; }
+  z.append(String(t || "").slice(pos)); }
+function lireCible() { let t = "";
+  const visiter = n => { for (const x of n.childNodes) { if (x.nodeType === 3) t += x.nodeValue.replace(RX, "");
+    else if (x.dataset && x.dataset.b) t += x.dataset.b; else if (x.nodeName === "BR") t += " "; else visiter(x); } };
+  visiter($("cible")); return t.replace(/\u200b/g, ""); }
+function majBalises() {                    // barre des balises : sélectionner les mots, puis cliquer sur le numéro
+  const e = E[i], z = $("balises"), ns = nums(e.source); z.hidden = !ns.length; z.textContent = ""; if (!ns.length) return;
+  z.append("Balises : sélectionnez les mots, puis cliquez");
+  const st = (e.contexte && e.contexte.styles) || {}, c = e.cible || "";
+  for (const n of ns) { const b = document.createElement("button"); b.type = "button";
+    const ok = c.includes("<" + n + ">") && c.includes("</" + n + ">"); b.className = ok ? "ok" : "manque";
+    const s = document.createElement("span"); s.className = classes(st[n]); s.textContent = n; b.append(s);
+    b.title = "Entourer la sélection par la balise " + n + (ok ? " (la déplace)" : "");
+    b.onmousedown = ev => ev.preventDefault(); b.onclick = () => envelopper(n); z.append(b); }
+}
+function envelopper(n) {
+  const sel = getSelection(), z = $("cible");
+  if (!sel.rangeCount || sel.isCollapsed || !z.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+    message("Sélectionnez d'abord, dans la traduction, les mots à mettre dans le style " + n + "."); return; }
+  const r = sel.getRangeAt(0);
+  z.querySelectorAll(".bal").forEach(b => { if (b.dataset.b === "<" + n + ">" || b.dataset.b === "</" + n + ">") b.remove(); });
+  const fin = r.cloneRange(); fin.collapse(false); fin.insertNode(puce(n, true));
+  const debut = r.cloneRange(); debut.collapse(true); debut.insertNode(puce(n, false));
+  sel.removeAllRanges(); z.normalize(); changer(); message("");
+}
+function changer() { const e = E[i]; e.cible = lireCible(); e.modifie = true; noter(e); liste(); majBalises(); }
 const visible = e => !$("filtre").checked || !e.relu;
 function progres() {
   const n = E.filter(e => e.relu).length; $("compte").textContent = n + " / " + E.length + " relus"; $("barre").style.width = (E.length ? 100 * n / E.length : 0) + "%";
@@ -125,13 +179,13 @@ function liste() {
     if (!visible(e) && k !== i) return;
     if (e.contexte.groupe !== g) { g = e.contexte.groupe; const h = document.createElement("h2"); h.textContent = g || "—"; z.appendChild(h); }
     const b = document.createElement("button"); b.className = (e.relu ? "relu" : "") + (k === i ? " ici" : "");
-    b.innerHTML = "<span class='etat'></span><span></span>"; b.children[1].textContent = e.cible || e.source;
-    b.title = e.source; b.onclick = () => aller(k); z.appendChild(b);
+    b.innerHTML = "<span class='etat'></span><span></span>"; b.children[1].textContent = sansB(e.cible || e.source);
+    b.title = sansB(e.source); b.onclick = () => aller(k); z.appendChild(b);
     if (k === i) setTimeout(() => b.scrollIntoView({ block: "nearest" }), 0);
   });
   progres();
 }
-function voisine(k) { const e = E[k]; return e && E[i] && e.contexte.groupe === E[i].contexte.groupe && e.cle.startsWith("pas/") ? e.source : ""; }
+function voisine(k) { const e = E[k]; return e && E[i] && e.contexte.groupe === E[i].contexte.groupe && e.cle.startsWith("pas/") ? sansB(e.source) : ""; }
 function afficher() {
   const e = E[i]; if (!e) return;
   $("carte").hidden = false; $("fin").hidden = true;
@@ -140,14 +194,14 @@ function afficher() {
   const st = document.createElement("span"); st.className = "statut" + (e.relu ? " relu" : ""); st.textContent = (e.relu ? "✓ relu" : "à relire") + (e.moteur ? " · " + e.moteur : ""); ctx.appendChild(st);
   const im = $("image"); if (c.image) { im.hidden = false; if (im.dataset.f !== c.image) { im.dataset.f = c.image; im.src = media(c.image); } } else im.hidden = true;
   $("avant").textContent = voisine(i - 1) ? "… " + voisine(i - 1) : ""; $("apres").textContent = voisine(i + 1) ? voisine(i + 1) + " …" : "";
-  $("source").textContent = e.source;
-  $("cible").value = e.cible || ""; $("cible").lang = D.langue; hauteur();
+  rendreSource(e);
+  rendreCible(e.cible || ""); $("cible").lang = D.langue; majBalises();
   $("b-orig").hidden = !(c.audio && c.debut_s != null); $("b-voix").hidden = !c.voix;
   $("b-voix").textContent = e.modifie ? "▶ Voix (avant correction)" : "▶ Voix";
   $("b-arelire").disabled = !e.relu;
-  stop(); liste(); $("cible").focus(); const t = $("cible"); t.setSelectionRange(t.value.length, t.value.length);
+  stop(); liste(); const t = $("cible"); t.focus(); const r = document.createRange(); r.selectNodeContents(t); r.collapse(false);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
 }
-function hauteur() { const t = $("cible"); t.style.height = "auto"; t.style.height = Math.max(84, t.scrollHeight + 4) + "px"; }
 function aller(k) { if (k < 0 || k >= E.length) return; i = k; afficher(); }
 function suivant() {
   for (let k = i + 1; k < E.length; k++) if (visible(E[k])) return aller(k);
@@ -156,7 +210,9 @@ function suivant() {
   const n = E.filter(e => !e.relu).length;
   $("fin-texte").textContent = n ? n + " texte(s) restent à relire (décochez «\u00a0Non relus seulement\u00a0» pour tout revoir)." : "Tout est relu. Il reste à importer la traduction dans le chapitre.";
 }
-function fait() { const e = E[i]; if (!e) return; if (!e.cible.trim()) { message("Traduction vide\u00a0: écrivez-la, ou «\u00a0Zap\u00a0» pour la laisser."); return; } e.relu = true; noter(e); suivant(); }
+function fait() { const e = E[i]; if (!e) return; if (!sansB(e.cible).trim()) { message("Traduction vide\u00a0: écrivez-la, ou «\u00a0Zap\u00a0» pour la laisser."); return; }
+  if (!balisesOk(e.source, e.cible)) { message("Placez chaque balise de style\u00a0: sélectionnez les mots de la traduction, puis cliquez sur son numéro."); return; }
+  e.relu = true; noter(e); suivant(); }
 function zap() { suivant(); }
 function stop() { son.pause(); finSon = null; $("b-orig").textContent = "▶ Écouter"; }
 function jouer(audio, d, f, bouton) {
@@ -168,7 +224,10 @@ function jouer(audio, d, f, bouton) {
 son.ontimeupdate = () => { if (finSon && son.currentTime >= finSon) stop(); };
 $("b-orig").onclick = () => { const c = E[i].contexte; jouer(c.audio, c.debut_s, c.fin_s, $("b-orig")); };
 $("b-voix").onclick = () => { const v = E[i].contexte.voix; jouer(v.audio, v.debut_s, v.fin_s, null); };
-$("cible").oninput = () => { const e = E[i]; e.cible = $("cible").value; e.modifie = true; noter(e); hauteur(); liste(); };
+$("cible").oninput = changer;
+$("cible").addEventListener("paste", ev => { ev.preventDefault();   // texte collé : sans mise en forme ni balise
+  document.execCommand("insertText", false, sansB((ev.clipboardData || window.clipboardData).getData("text")).replace(/\s*\n\s*/g, " ")); });
+$("cible").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.ctrlKey) ev.preventDefault(); });   // un texte = un paragraphe
 $("b-fait").onclick = fait; $("b-zap").onclick = zap; $("b-prec").onclick = () => { for (let k = i - 1; k >= 0; k--) if (visible(E[k])) return aller(k); };
 $("b-arelire").onclick = () => { const e = E[i]; e.relu = false; noter(e); afficher(); };
 $("filtre").onchange = () => liste();

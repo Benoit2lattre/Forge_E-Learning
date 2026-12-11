@@ -16,6 +16,7 @@ Licence : GPL v3.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -327,14 +328,205 @@ def _norme(t) -> str:
     return " ".join(str(t or "").replace("\x0b", " ").replace("\v", " ").split())
 
 
+def _tables_decales():
+    """``({car. Unicode: (car. simple, -1|+1)})`` : indices et exposants écrits en Unicode (ceux de ``pptx_lire``)."""
+    import pptx_lire as PL
+    d = {u: (c, -1) for c, u in PL._INDICE.items()}
+    d.update({u: (c, 1) for c, u in PL._EXPOSANT.items()})
+    return d
+
+
+def _texte_unicode(plage, t: str) -> tuple[str, float, float]:
+    """Texte de la plage où les morceaux en indice ou en exposant (décalage vertical de PowerPoint) sont écrits
+    en Unicode, comme ``pptx_lire`` les lit (δ + ii en indice → δᵢᵢ) : même longueur que ``t``, donc mêmes positions.
+    Renvoie aussi les décalages trouvés (indice, exposant), pour les remettre après la traduction."""
+    import pptx_lire as PL
+    u, bas, haut = list(t), -0.25, 0.3
+    try:
+        runs = plage.Runs()
+        for k in range(1, int(runs.Count) + 1):
+            r = plage.Runs(k, 1)
+            dec = float(r.Font.BaselineOffset or 0)
+            if not dec:
+                continue
+            if dec < 0:
+                bas = dec
+            else:
+                haut = dec
+            i0, txt = int(r.Start) - int(plage.Start), str(r.Text)
+            pos = 0
+            for morceau in txt.split("\r"):
+                v = PL._indice(morceau, -1 if dec < 0 else 1)
+                if v != morceau and len(v) == len(morceau):
+                    u[i0 + pos:i0 + pos + len(v)] = list(v)
+                pos += len(morceau) + 1
+    except Exception:
+        return t, bas, haut
+    return "".join(u) if len(u) == len(t) else t, bas, haut
+
+
+def _remettre_decales(plage, debut: int, texte: str, bas: float, haut: float, sauf: tuple[int, int] | None = None):
+    """Récrit en caractères simples décalés (indice, exposant de PowerPoint) les indices et exposants Unicode de
+    ``texte``, posé à la position ``debut`` (base 0) de la plage : les polices du diaporama n'ont pas ces glyphes.
+    ``sauf`` : ``(position, longueur)`` dans ``texte`` à laisser (texte lié)."""
+    rev = _tables_decales()
+    i = 0
+    while i < len(texte):
+        if texte[i] not in rev or (sauf and sauf[0] <= i < sauf[0] + sauf[1]):
+            i += 1
+            continue
+        sens = rev[texte[i]][1]
+        j = i
+        while j < len(texte) and texte[j] in rev and rev[texte[j]][1] == sens and not (sauf and sauf[0] <= j < sauf[0] + sauf[1]):
+            j += 1
+        simple = "".join(rev[c][0] for c in texte[i:j])
+        r = plage.Characters(debut + 1 + i, j - i)
+        r.Text = simple
+        plage.Characters(debut + 1 + i, j - i).Font.BaselineOffset = bas if sens < 0 else haut
+        i = j
+
+
+def _positions(brut: str, balise: str) -> tuple[dict, list[int]] | None:
+    """Place sur le texte du paragraphe dans PowerPoint (``brut`` : espaces, retours, indices en Unicode) les balises
+    de sa version lue (``balise`` : espaces réduites, ``<1>…</1>``) : ``{n: (début, fin)}`` en positions de ``brut``,
+    ou ``None`` si les deux textes ne se correspondent pas."""
+    pos: dict = {}
+    j, k = 0, 0
+    sp = lambda c: c.isspace() or c in "\x0b\r"
+    while j < len(brut) and sp(brut[j]):
+        j += 1
+    while k < len(balise):
+        m = re.match(r"<(/?)(\d+)>", balise[k:])
+        if m:
+            if m.group(1):
+                pos[m.group(2)] = (pos[m.group(2)][0], j)
+            else:
+                pos[m.group(2)] = (j, j)
+            k += m.end()
+            continue
+        c = balise[k]
+        if sp(c):
+            while k < len(balise) and sp(balise[k]):
+                k += 1
+            if j < len(brut) and not sp(brut[j]):
+                return None
+            while j < len(brut) and sp(brut[j]):
+                j += 1
+            continue
+        if j >= len(brut) or brut[j] != c:
+            return None
+        j += 1
+        k += 1
+    return pos
+
+
+def _style(plage, i: int) -> dict:
+    """Style visible du caractère ``i`` (base 0) de la plage : gras, italique, souligné, taille, police, couleur, lien."""
+    r = plage.Characters(i + 1, 1)
+    f = r.Font
+    st = {"Bold": int(f.Bold), "Italic": int(f.Italic), "Underline": int(f.Underline), "Size": float(f.Size), "Name": str(f.Name)}
+    try:
+        c = f.Color
+        st["couleur"] = ("theme", int(c.ObjectThemeColor)) if int(c.Type) == 2 else ("rgb", int(c.RGB))
+    except Exception:
+        pass
+    try:
+        st["lien"] = str(r.ActionSettings(1).Hyperlink.Address or "") or None
+    except Exception:
+        st["lien"] = None
+    return st
+
+
+def _poser_style(r, st: dict, actuel: dict | None = None):
+    """Applique un style (``_style``) à une plage de caractères ; seul ce qui diffère de ``actuel`` est touché."""
+    actuel = actuel or {}
+    f = r.Font
+    for k in ("Bold", "Italic", "Underline", "Size", "Name"):
+        if k in st and st[k] != actuel.get(k):
+            try:
+                setattr(f, k, st[k])
+            except Exception:
+                pass
+    if st.get("couleur") and st["couleur"] != actuel.get("couleur"):
+        try:
+            if st["couleur"][0] == "theme":
+                f.Color.ObjectThemeColor = st["couleur"][1]
+            else:
+                f.Color.RGB = st["couleur"][1]
+        except Exception:
+            pass
+    if st.get("lien") != actuel.get("lien", st.get("lien")):
+        try:
+            if st.get("lien"):
+                r.ActionSettings(1).Hyperlink.Address = st["lien"]
+            else:
+                r.ActionSettings(1).Hyperlink.Delete()
+        except Exception:
+            pass
+
+
+def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str, bas: float, haut: float) -> bool:
+    """Remplace ``long`` caractères de la plage (à partir de ``debut``, base 0 ; texte ``brut``) par la traduction.
+
+    La mise en forme suit les balises : tout le texte reçoit le style dominant de l'original (pris hors des
+    balises), chaque passage balisé de la traduction le style de son passage dans l'original (gras, italique,
+    souligné, taille, police, couleur, lien) ; puis ce qui se déduit du caractère : indices et exposants Unicode
+    remis en caractères décalés, et symboles remis dans la police qu'ils avaient (⊗ en Cambria Math…). Une
+    traduction sans ses balises reçoit le style dominant.
+    """
+    import pptx_lire as PL
+    pos = _positions(brut, source) or {}
+    dans = lambda i: any(a <= i < b for a, b in pos.values())
+    i_dom = next((i for i, c in enumerate(brut) if c.isalnum() and not dans(i)),
+                 next((i for i, c in enumerate(brut) if c.isalnum()), 0))
+    dominant = _style(plage, debut + i_dom) if brut else {}
+    styles = {}
+    for n, (a, b) in pos.items():
+        i = next((x for x in range(a, b) if brut[x].isalnum()), a)
+        if a < b:
+            styles[n] = _style(plage, debut + i)
+    polices = {}                    # symboles (hors ASCII : ⊗, ∧, ●…) dans une autre police que le texte, souvent
+    for i, c in enumerate(brut):    # faute du glyphe ; la ponctuation ordinaire ne compte pas (accident de saisie)
+        if ord(c) > 127 and not c.isalnum() and not c.isspace() and c not in polices:
+            try:
+                nom = str(plage.Characters(debut + i + 1, 1).Font.Name)
+            except Exception:
+                continue
+            if nom and nom != dominant.get("Name"):
+                polices[c] = nom
+    texte = PL.sans_balises(cible)
+    plage.Characters(debut + 1, long).Text = texte
+    if texte:
+        tout = plage.Characters(debut + 1, len(texte))
+        _poser_style(tout, dominant, _style(plage, debut))
+        nums = re.findall(r"<(\d+)>", source)
+        ok = sorted(re.findall(r"<(\d+)>", cible)) == sorted(nums) and all(cible.count(f"</{x}>") == 1 for x in nums)
+        if ok:                                                    # traduction sans ses balises : style dominant seul
+            for m in re.finditer(r"<(\d+)>(.*?)</\1>", cible):
+                plat_avant = len(PL.sans_balises(cible[:m.start()]))
+                lg = len(PL.sans_balises(m.group(2)))
+                if lg and m.group(1) in styles:
+                    _poser_style(plage.Characters(debut + 1 + plat_avant, lg), styles[m.group(1)], dominant)
+        _remettre_decales(plage, debut, texte, bas, haut)
+        for i, c in enumerate(texte):
+            if c in polices:
+                try:
+                    plage.Characters(debut + i + 1, 1).Font.Name = polices[c]
+                except Exception:
+                    pass
+    return bool(pos) == bool(PL.BALISE.search(source))
+
+
 def traduire(forme, table: dict) -> int:
     """Remplace dans une forme chaque paragraphe (ou cellule de tableau) dont le texte est dans ``table``
-    (``{texte source: traduction}``, textes réduits à des espaces simples) ; renvoie le nombre de remplacements.
-
-    Le remplacement garde la mise en forme du début du paragraphe ; un texte lié (valeur ``[traduction, [textes
-    liés]]``) que l'on retrouve dans la traduction reste en place, avec son lien et son style, et seul ce qui
-    l'entoure est remplacé. Les paragraphes sont parcourus du dernier au premier, pour que les positions restent justes.
+    (``{texte source: traduction}``, textes réduits à des espaces simples, balises de style ``<1>…</1>`` comprises) ;
+    renvoie le nombre de remplacements. La mise en forme suit les balises (``_remplacer``). Les paragraphes sont
+    parcourus du dernier au premier, pour que les positions restent justes.
     """
+    import pptx_lire as PL
+    plats = {}
+    for k, v in table.items():
+        plats[_norme(PL.sans_balises(k))] = (k, v[0] if isinstance(v, list) else v)
     n = 0
     cellules = False
     try:
@@ -343,33 +535,22 @@ def traduire(forme, table: dict) -> int:
         pass
     for plage in _plages(forme):
         t = str(plage.Text)
+        u, bas, haut = _texte_unicode(plage, t)                # indices et exposants décalés écrits en Unicode
         if cellules:                                            # une cellule : tout son texte
-            cible = table.get(_norme(t.replace("\r", " ")))
-            if cible is not None and t:
-                plage.Characters(1, len(t)).Text = cible
+            x = plats.get(_norme(u.replace("\r", " ")))
+            if x is not None and t:
+                _remplacer(plage, 0, len(t), u, x[0], x[1], bas, haut)
                 n += 1
             continue
         morceaux, pos = [], 0
-        for par in t.split("\r"):
+        for par in u.split("\r"):
             morceaux.append((pos, par))
             pos += len(par) + 1
         for debut, par in reversed(morceaux):
-            cible = table.get(_norme(par))
-            if cible is None or not par:
+            x = plats.get(_norme(par))
+            if x is None or not par:
                 continue
-            garder = []
-            if isinstance(cible, list):                         # paragraphe avec liens : [traduction, [textes liés]]
-                cible, garder = cible[0], cible[1]
-            g = next((x for x in garder if x in par and x in cible), None)
-            if g:                                               # le texte lié reste en place, avec son lien et son style
-                i, j = par.index(g), cible.index(g)
-                avant, apres = cible[:j], cible[j + len(g):]
-                if par[i + len(g):] != apres:
-                    plage.Characters(debut + 1 + i + len(g), len(par) - i - len(g)).Text = apres
-                if par[:i] != avant:
-                    plage.Characters(debut + 1, i).Text = avant
-            else:
-                plage.Characters(debut + 1, len(par)).Text = cible
+            _remplacer(plage, debut, len(par), par, x[0], x[1], bas, haut)
             n += 1
     return n
 

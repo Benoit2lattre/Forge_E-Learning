@@ -51,6 +51,68 @@ def _brut(valeur) -> str:
     return str(next(iter(valeur.values()), "") if isinstance(valeur, dict) else valeur or "")
 
 
+BALISE = re.compile(r"</?(\d+)>")
+_SEP = re.compile(r"[:·]")
+
+
+def sans_balises(texte) -> str:
+    """Texte sans ses balises de style (``<1>…</1>``, posées à la lecture du diaporama)."""
+    return BALISE.sub("", str(texte or ""))
+
+
+def balises(texte) -> list[str]:
+    """Numéros des balises ouvrantes d'un texte, dans l'ordre."""
+    return re.findall(r"<(\d+)>", str(texte or ""))
+
+
+def balises_ok(source, cible) -> bool:
+    """Vrai si la traduction porte chaque balise de la source une fois, ouverte puis fermée (ordre libre)."""
+    s, c = sorted(balises(source)), str(cible or "")
+    return sorted(balises(c)) == s and all(c.count(f"</{n}>") == 1 and c.index(f"<{n}>") < c.index(f"</{n}>") for n in s)
+
+
+def placer_balises(source: str, cible: str) -> str | None:
+    """Pose dans ``cible`` les balises de style de ``source`` quand leur place est sûre ; ``None`` sinon.
+
+    Une balise est sûre si son texte se retrouve une seule fois dans la traduction (prénom, symbole, titre non
+    traduit), ou si c'est une étiquette en tête de paragraphe (« <1>Question éclair :</1> … », « <1>Mathis</1> · … ») ou
+    le reste après une étiquette (« … : <1>la suite</1> ») : elle se coupe au même séparateur (« : » ou « · »). Les
+    anciennes balises de la traduction sont d'abord retirées. Sans balise dans la source : la traduction sans balise.
+    """
+    out = sans_balises(cible)
+    nums = balises(source)
+    if not nums:
+        return out
+    plat = sans_balises(source)
+    for n in nums:
+        m = re.search(rf"<{n}>(.*?)</{n}>", source)
+        if not m:
+            return None
+        contenu = sans_balises(m.group(1)).strip()
+        avant = sans_balises(source[:m.start()]).strip()
+        apres = sans_balises(source[m.end():]).strip()
+        libre = sans_balises(out)
+        if contenu and libre.count(contenu) == 1 and out.count(contenu) == 1:          # même texte dans les deux langues
+            i = out.index(contenu)
+            out = out[:i] + f"<{n}>{contenu}</{n}>" + out[i + len(contenu):]
+            continue
+        if not avant and (_SEP.search(contenu[-1:]) or _SEP.match(apres[:1] or "x")) and _SEP.search(out) \
+                and not out.lstrip().startswith("<"):                          # étiquette en tête
+            j = _SEP.search(out).start()
+            fin = j + 1 if _SEP.search(contenu[-1:]) else len(out[:j].rstrip())
+            debut = len(out) - len(out.lstrip())
+            out = out[:debut] + f"<{n}>" + out[debut:fin] + f"</{n}>" + out[fin:]
+            continue
+        if not apres and _SEP.search(avant[-1:] or "x") and _SEP.search(out):      # la suite après l'étiquette
+            j = _SEP.search(out).end()
+            k = j + len(out[j:]) - len(out[j:].lstrip())
+            if "<" not in out[k:]:
+                out = out[:k] + f"<{n}>" + out[k:].rstrip() + f"</{n}>"
+                continue
+        return None
+    return out if balises_ok(source, out) else None
+
+
 def elements(chap: dict):
     """Produit le triplet ``(clé, objet parent, champ)`` de chaque texte traduisible du chapitre, dans l'ordre du fichier."""
     yield "chapitre/titre", chap, "titre"
@@ -195,7 +257,7 @@ def _deepl(textes: list[str], src: str, cible: str) -> list[str]:
 
 
 # formules et symboles que les moteurs abîment (soulignés retirés, ⊗ perdus) : remplacés par des jetons, puis remis
-_PROTEGE = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]|\$\$.*?\$\$|\$[^$\n]+\$|[⊗∧∑·ᵢⱼₖₗᵗᵉ₀₁₂₃λθαβγδσΩ]+", re.S)
+_PROTEGE = re.compile(r"</?\d+>|\\\(.*?\\\)|\\\[.*?\\\]|\$\$.*?\$\$|\$[^$\n]+\$|[⊗∧∑·ᵢⱼₖₗᵗᵉ₀₁₂₃λθαβγδσΩ]+", re.S)
 
 
 def _masquer(texte: str) -> tuple[str, list[str]]:
@@ -248,11 +310,13 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
     ancien = (yaml.safe_load(fichier.read_text(encoding="utf-8")) or {}) if fichier.is_file() else {}
     par_cle = {e["cle"]: e for e in ancien.get("elements") or []}
     par_texte = {(_pas_de(e["cle"]), e.get("source")): e for e in ancien.get("elements") or [] if e.get("cible")}
+    par_brut = {(_pas_de(e["cle"]), sans_balises(e.get("source"))): e for e in ancien.get("elements") or [] if e.get("cible")}
     memoire: dict = {}                                       # même texte ailleurs dans le chapitre : traduction relue d'abord
     for e in ancien.get("elements") or []:
         if e.get("cible") and (e.get("source") not in memoire or (e.get("relu") and not memoire[e["source"]].get("relu"))):
             memoire[e["source"]] = e
     elts = []
+    balises_revues = [0, 0]                                # balises posées sûrement / traductions remises à relire
     for cle, parent, champ in elements(chap):
         source = " ".join(_source(parent.get(champ), src).split())
         if not source:
@@ -261,8 +325,16 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
         e = par_cle.get(cle)
         if not e or e.get("source") != source:             # phrase corrigée, découpée ou déplacée : on cherche par le texte,
             e = par_texte.get((_pas_de(cle), source)) or memoire.get(source)   # dans le pas, puis dans tout le chapitre
+        if not e and BALISE.search(source):                # seules les balises de style ont changé : traduction gardée
+            e = par_brut.get((_pas_de(cle), sans_balises(source)))
+            if e:
+                pose = placer_balises(source, e.get("cible") or "")
+                e = dict(e, cible=pose or sans_balises(e.get("cible")), relu=bool(e.get("relu")) and pose is not None)
+                balises_revues[0 if pose is not None else 1] += 1
         x = {"cle": cle, "source": source, "cible": (e or {}).get("cible") or deja or "",
              "relu": bool((e or {}).get("relu")) or bool(deja and not e)}
+        if x["cible"] and BALISE.search(source) and not balises_ok(source, x["cible"]):
+            x["relu"] = False                              # balises à placer par celui qui traduit
         if e and e.get("moteur"):
             x["moteur"] = e["moteur"]
         elts.append(x)
@@ -290,6 +362,9 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
     fichier.write_text(tete + yaml.dump(corps, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
     n = sum(1 for x in elts if x["cible"])
     journal(f"  {fichier} : {len(elts)} texte(s), {n} traduit(s), {sum(1 for x in elts if x['relu'])} relu(s)")
+    if any(balises_revues):
+        journal(f"  balises de style : posées dans {balises_revues[0]} traduction(s) relue(s) ; "
+                f"{balises_revues[1]} traduction(s) remise(s) à relire pour les placer")
     return fichier
 
 
@@ -335,6 +410,10 @@ def importer(yaml_chap: Path, langue: str, journal=print) -> int:
         F.ecrire(chap, yaml_chap)
     nonrelus = sum(1 for e in par_cle.values() if not e.get("relu"))
     journal(f"  {n} texte(s) {langue} posé(s) dans {yaml_chap.name}" + (f" ({nonrelus} non relu(s))" if nonrelus else ""))
+    sans = [e["cle"] for e in par_cle.values() if BALISE.search(e.get("source") or "") and not balises_ok(e["source"], e["cible"])]
+    if sans:
+        journal(f"  {len(sans)} traduction(s) sans leurs balises de style (le style dominant sera appliqué) : "
+                + ", ".join(sans[:8]) + (" …" if len(sans) > 8 else ""))
     return n
 
 
@@ -377,9 +456,13 @@ def _contextes(chap: dict, langue: str, dossier: Path | None = None) -> dict:
                 for k, b in enumerate(q.get("texte_diapo") or []):
                     quoi = f"{nom_q} · {'titre' if b.get('titre') else 'texte'} de la diapositive"
                     ctx[f"diapo/{q.get('id')}/{k}"] = {"groupe": gs, "quoi": quoi, "image": q.get("fond")}
+                    if b.get("styles"):                        # style de chaque balise (relecteur : rendu côté original)
+                        ctx[f"diapo/{q.get('id')}/{k}"]["styles"] = b["styles"]
                     for i, l in enumerate(b.get("cellules") or []):
-                        for j, _ in enumerate(l):
+                        for j, c in enumerate(l):
                             ctx[f"diapo/{q.get('id')}/{k}/{i}/{j}"] = {"groupe": gs, "quoi": f"{nom_q} · tableau de la diapositive, ligne {i + 1}", "image": q.get("fond")}
+                            if c.get("styles"):
+                                ctx[f"diapo/{q.get('id')}/{k}/{i}/{j}"]["styles"] = c["styles"]
     if dossier is not None:
         for cle, _, c in list(elements_questions(chap, dossier)) + list(elements_exercices(chap, dossier)):
             ctx[cle] = c

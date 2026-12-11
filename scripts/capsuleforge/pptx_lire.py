@@ -121,6 +121,107 @@ def _texte(noeud) -> str:
     return "\n".join(l for l in lignes if l.strip()).strip()
 
 
+# --------------------------------------------------------------------------- balises de style d'un paragraphe
+# La mise en forme d'un paragraphe PowerPoint est rangée à côté du texte, en morceaux (« runs »). Pour qu'elle
+# survive à la traduction, chaque passage dont le style VISIBLE diffère du style dominant du paragraphe est entouré
+# d'une balise numérotée : « <1>Question éclair :</1> combien vaut δᵢᵢ… ». Celui qui traduit place les balises ;
+# les styles eux-mêmes restent dans le diaporama. Ne comptent pas : la langue, l'orthographe et les autres attributs
+# invisibles ; un morceau sans lettre ni chiffre (ponctuation, symbole, espace) ne fait jamais une balise à lui seul ;
+# indices, exposants et police des symboles se déduisent du caractère (pas de balise).
+BALISE = re.compile(r"</?(\d+)>")
+
+
+def sans_balises(texte) -> str:
+    """Texte sans ses balises de style (``<1>…</1>``)."""
+    return BALISE.sub("", str(texte or ""))
+
+
+def _style_visible(r, avec_taille: bool) -> tuple:
+    """Style visible d'un morceau : gras, italique, souligné, couleur, taille (au point), lien."""
+    A = "{%s}" % NS["a"]
+    p = r.find(A + "rPr")
+    if p is None:
+        return (False, False, False, None, None, False)
+    col = next((c.get("val") for c in p if c.tag in (A + "solidFill",) for c in c), None)
+    sz = p.get("sz")
+    return (p.get("b") in ("1", "true"), p.get("i") in ("1", "true"), (p.get("u") or "none") != "none", col,
+            round(int(sz) / 100) if (sz and avec_taille) else None, p.find(A + "hlinkClick") is not None)
+
+
+def _lettre(t: str) -> bool:
+    return any(c.isalnum() for c in t)
+
+
+def texte_balise(pars) -> tuple[str, dict]:
+    """Texte d'un ou plusieurs paragraphes (``a:p``, réunis par une espace) avec ses balises de style, et le style de
+    chaque balise par rapport au style dominant : ``{"1": "g"}`` (g gras, i italique, s souligné, c couleur,
+    t taille, l lien). Indices et exposants écrits en Unicode, comme ``_texte``."""
+    A = "{%s}" % NS["a"]
+    morceaux = []                                       # [texte, élément ou None]
+    for k, par in enumerate(pars):
+        if k:
+            morceaux.append([" ", None])
+        for e in par:
+            if e.tag in (A + "r", A + "fld"):
+                t = "".join(x.text or "" for x in e.iter(A + "t"))
+                if t:
+                    morceaux.append([_indice(t, _decale(e)), e])
+            elif e.tag == A + "br":
+                morceaux.append(["\n", None])
+    lettres = [e for t, e in morceaux if e is not None and _lettre(t)]
+    avec_taille = all(e.find(A + "rPr") is not None and e.find(A + "rPr").get("sz") for e in lettres)
+    st = [(_style_visible(e, avec_taille) if e is not None else None) for _, e in morceaux]
+    poids: dict = {}
+    for (t, e), s in zip(morceaux, st):
+        if e is not None and _lettre(t):
+            poids[s] = poids.get(s, 0) + sum(c.isalnum() for c in t)
+    texte = "".join(t for t, _ in morceaux)
+    if len(poids) < 2:
+        return texte.replace("\n", " ").strip(), {}
+    dom = max(poids, key=poids.get)
+    # style retenu : un morceau sans lettre garde le sien seulement s'il touche (espaces mis à part) un morceau
+    # à lettres de même style ; sinon il prend le style dominant (ponctuation, symbole : pas de balise à lui seul)
+    eff = list(st)
+    n = len(morceaux)
+    for k, (t, e) in enumerate(morceaux):
+        if _lettre(t) and e is not None:
+            continue
+        if eff[k] is None or eff[k] == dom:
+            eff[k] = dom if (e is not None and t.strip()) else None
+            continue
+        voisin = False
+        for pas in (-1, 1):
+            j = k + pas
+            while 0 <= j < n and not morceaux[j][0].strip():
+                j += pas
+            if 0 <= j < n and st[j] == st[k] and _lettre(morceaux[j][0]):
+                voisin = True
+        eff[k] = st[k] if voisin else dom
+    # les espaces seules prennent le style de part et d'autre s'il est le même, sinon le dominant
+    for k, (t, e) in enumerate(morceaux):
+        if eff[k] is None:
+            av = next((eff[j] for j in range(k - 1, -1, -1) if eff[j] is not None), dom)
+            ap = next((eff[j] for j in range(k + 1, n) if eff[j] is not None), dom)
+            eff[k] = av if av == ap else dom
+    out, styles, num, cur = "", {}, 0, None
+    for (t, _), s in zip(morceaux, eff):
+        if s != cur:
+            if cur is not None and cur != dom:
+                out += f"</{num}>"
+            if s != dom:
+                num += 1
+                out += f"<{num}>"
+                drap = "".join(c for c, k in zip("gisctl", range(6)) if s[k] != dom[k] and (k != 3 or s[k] is not None))
+                styles[str(num)] = drap or "c"
+            cur = s
+        out += t
+    if cur is not None and cur != dom:
+        out += f"</{num}>"
+    out = re.sub(r"<(\d+)>(\s+)", r"\2<\1>", out)                  # espaces hors des balises
+    out = re.sub(r"(\s+)</(\d+)>", r"</\2>\1", out)
+    return out.replace("\n", " ").strip(), styles           # espaces gardées telles quelles (insécables comprises)
+
+
 PREFIXE = "cf"                                     # formes d'annotation : nommées « cf spot », « cf pointeur »…
 TYPES_CF = {"spot": "spot", "cadre": "cadre", "pointeur": "pointeur", "pointer": "pointeur", "cache": "cache"}
 
@@ -360,7 +461,13 @@ def texte_diapo(z: zipfile.ZipFile, chemin: str, racine, etats: list) -> list[di
         if el.tag == P + "graphicFrame":
             tbl = el.find(".//" + A + "tbl")
             if tbl is not None:
-                lignes = [[{"texte": _texte(tc).replace("\n", " ")} for tc in tr.findall(A + "tc")] for tr in tbl.findall(A + "tr")]
+                lignes = []
+                for tr in tbl.findall(A + "tr"):
+                    ligne = []
+                    for tc in tr.findall(A + "tc"):
+                        t, st = texte_balise(list(tc.iter(A + "p")))
+                        ligne.append({"texte": t, "styles": st} if st else {"texte": t})
+                    lignes.append(ligne)
                 if any(x["texte"] for l in lignes for x in l):
                     ajouter(autres, {"cellules": lignes}, spids, None, ed)
             return
@@ -384,7 +491,7 @@ def texte_diapo(z: zipfile.ZipFile, chemin: str, racine, etats: list) -> list[di
                 t = " ".join("".join(x if k == "t" else f"\\({x}\\)" for k, x in morceaux).split())
                 ajouter(titres if titre else autres, {"texte": t, "maths": True}, spids, i, ed)
                 continue
-            t = _texte(par).replace("\n", " ").strip()
+            t, styles = texte_balise([par])               # balises de style : la mise en forme suit la traduction
             if not t:
                 continue
             if titre:
@@ -393,6 +500,8 @@ def texte_diapo(z: zipfile.ZipFile, chemin: str, racine, etats: list) -> list[di
                 ppr = par.find(A + "pPr")
                 niveau = int(ppr.get("lvl") or 0) if ppr is not None else 0
                 b = {"texte": t, "niveau": niveau} if niveau else {"texte": t}
+            if styles:
+                b["styles"] = styles
             liens = _liens(par, rels)
             if liens:
                 b["liens"] = liens
@@ -406,9 +515,9 @@ def texte_diapo(z: zipfile.ZipFile, chemin: str, racine, etats: list) -> list[di
     for b in titres + autres:
         if b.get("formule") is not None and _etiquette(b["formule"]):
             continue                                                  # « F », « σ » posés sur un schéma
-        if b.get("texte") is not None and not re.search(r"[^\W\d_]", b["texte"]):
+        if b.get("texte") is not None and not re.search(r"[^\W\d_]", sans_balises(b["texte"])):
             continue                                                  # « 1. », « 0. » : numéros de section
-        if b.get("texte") is not None and not b.get("titre") and re.fullmatch(r"\s*\w[\w₀-₉]?\s*", b["texte"]):
+        if b.get("texte") is not None and not b.get("titre") and re.fullmatch(r"\s*\w[\w₀-₉]?\s*", sans_balises(b["texte"])):
             continue                                                  # « x », « σ », « F₁ » : étiquette d'un schéma
         cle = repr({k: v for k, v in b.items() if k != "etat"})
         if cle in vus:
