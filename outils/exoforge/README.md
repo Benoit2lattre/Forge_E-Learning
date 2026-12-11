@@ -115,7 +115,7 @@ Pour toutes : `tentatives`, `points_par_tentative`, `repeter: 3` (répète l'ét
 
 **Blocs de contenu** : `texte`, `liste`, `formule` (avec `legende`), `image` (avec `alt`), `graphique` (même écriture que le graphique de l'encadré, voir plus bas : un graphique propre à l'étape, piloté comme lui).
 
-**Fin de l'exercice** (`conclusion`) : `titre`, `recommencer: true` (ou le texte du bouton) pour refaire l'exercice avec de nouvelles données.
+**Fin de l'exercice** (`conclusion`) : `titre`, `texte` (un paragraphe de bilan, ou `contenu` comme une étape), `recommencer: true` (ou le texte du bouton) pour refaire l'exercice avec de nouvelles données.
 
 ### Encadré permanent (`rappel`)
 
@@ -198,10 +198,12 @@ La traduction d'une fiche vit à côté d'elle : `m01_s04_rotation.en.yaml` pou
 
 ```
 python scripts/exoforge/traduire.py data/exoforge/mmc/m01_s04_rotation.yaml            # relecteur (anglais par défaut, -l pour une autre langue)
-python scripts/exoforge/build.py data/exoforge/mmc/m01_s04_rotation.yaml --langue en   # version traduite pour Moodle
+python scripts/exoforge/build.py data/exoforge/mmc/m01_s04_rotation.yaml --langue en   # version traduite pour Moodle (le .en.yaml peut être donné à la place de la fiche)
 ```
 
 **Le relecteur** ouvre une page locale, étape par étape : à gauche les textes de l'étape en français et en anglais, à droite l'exercice réel, construit en anglais avec un tirage de valeurs, ouvert sur la même étape et résolu (options et bonne réponse, retours, messages d'erreur avec leur valeur, indice, solution). Les formules et les expressions de tirage `{=…}` sont des étiquettes verrouillées : on ne traduit que le texte autour. Une formule se déplace par couper-coller, se réinsère avec les boutons sous la case, se corrige par un double-clic. Un texte qui n'est qu'une formule ou une expression est recopié tel quel ; une case encore vide montre le français, encadré en pointillés. « Relue » (Ctrl+Entrée) marque l'étape et passe à la suivante ; la page signale une formule qui n'est pas la même qu'en français. L'aperçu est reconstruit à chaque enregistrement ; « français » montre l'original, « autre tirage » d'autres valeurs. `--depuis data/capsuleforge/<capsule>/traductions/en.yaml` reprend, pour les textes non traduits, ceux d'une capsule (à relire).
+
+Dans l'atelier, écran « Exercices » : « Traduire » ouvre le relecteur ; « Construire » construit aussi la version traduite quand la fiche en a une, et « Essayer (EN) » et « Paquet SCORM (EN) » la donnent.
 
 **La version traduite** (`--langue en`) est écrite dans `dist/exoforge/<id>_en/` et `<id>_en_scorm12.zip` : textes de la fiche et boutons du moteur en anglais, nombres affichés avec un point décimal, sans le commentaire audio (enregistré en français). Un texte modifié dans la fiche depuis sa traduction reste en français, et la construction le signale : relancer le relecteur. Les capsules prennent cette traduction quand elle existe. Limite : les textes calculés par une expression (lignes d'un tableau, par exemple « 0,866 ») restent tels quels.
 

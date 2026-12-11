@@ -217,7 +217,8 @@ class Atelier:
         self.page_partie_le: float | None = None
         self.arreter = lambda: None            # remplacé par srv.shutdown
         self.journal = chemins.DATA / "_atelier" / "journal.jsonl"
-        self.actions = {"exoforge.construire": self.a_exo_construire, "capsule.pptx": self.a_cap_pptx,
+        self.actions = {"exoforge.construire": self.a_exo_construire, "exoforge.traduire": self.a_exo_traduire,
+                        "quiz.traduire": self.a_quiz_traduire, "capsule.pptx": self.a_cap_pptx,
                         "capsule.transcrire": self.a_cap_transcrire, "capsule.relire": self.a_cap_relire,
                         "capsule.traduire": self.a_cap_traduire, "capsule.voix": self.a_cap_voix,
                         "capsule.accrocher": self.a_cap_accrocher, "capsule.pdf": self.a_cap_pdf,
@@ -502,7 +503,8 @@ class Atelier:
         bases += [(b, "cours") for b in K.Index().dossiers("exercices")]
         for base, origine in bases:
             for f in sorted(base.rglob("*.y*ml")) if base.is_dir() else ([base] if base.is_file() else []):
-                if f.resolve() in vues or (base.is_dir() and "media" in f.relative_to(base).parts) or f.name.startswith("_"):
+                if f.resolve() in vues or (base.is_dir() and "media" in f.relative_to(base).parts) or f.name.startswith("_") \
+                        or re.fullmatch(r".+\.[a-z]{2}\.ya?ml", f.name):          # traduction d'une fiche : pas une fiche
                     continue
                 d = lire_fiche(f, yaml)
                 if d:
@@ -525,6 +527,8 @@ class Atelier:
             argv += ["--profil", profil]
         if p.get("auteur"):
             argv.append("--auteur")
+        if d["traductions"]:                             # version traduite construite en même temps (fiche.en.yaml)
+            argv += ["--langue", d["traductions"][0]]
         argv += self.option_cours()
 
         def liens(t):
@@ -535,6 +539,12 @@ class Atelier:
             z = chemins.SORTIES / "exoforge" / f"{ident}_scorm12.zip"
             if z.is_file():
                 out["paquet"] = rel(z)
+            for l in d["traductions"][:1]:
+                if (chemins.SORTIES / "exoforge" / f"{ident}_{l}" / "index.html").is_file():
+                    out[f"essayer_{l}"] = f"/dist/exoforge/{ident}_{l}/index.html"
+                zl = chemins.SORTIES / "exoforge" / f"{ident}_{l}_scorm12.zip"
+                if zl.is_file():
+                    out[f"paquet_{l}"] = rel(zl)
             v = next((ligne[10:].strip() for ligne in reversed(t.lignes) if ligne.startswith("Version : ")), None)
             if v:                                        # paquet rangé comme version de l'édition
                 zips = sorted(K.absolu(v).glob("*_scorm12.zip"))
@@ -919,6 +929,30 @@ class Atelier:
             raise ValueError(f"profil inconnu : {profil}")
         return ["--profil", profil]
 
+    def a_quiz_traduire(self, p: dict) -> Tache:
+        """Relecteur de traduction d'un classeur (``quizforge traduire``), ouvert dans un onglet."""
+        f = QB.classeur_valide(p.get("classeur") or "")
+        langue = p.get("langue") or "en"
+        if not re.fullmatch(r"[a-z]{2}", langue):
+            raise ValueError("langue inconnue")
+        return Tache(self.nouvel_id(), f"Traduire « {f.name} » ({langue})", "quizforge",
+                     [PY, str(QB.QUIZFORGE), "traduire", str(f), "--langue", langue, "--sans-navigateur"])
+
+    def a_exo_traduire(self, p: dict) -> Tache:
+        """Relecteur de traduction d'une fiche ExoForge (``traduire.py``), ouvert dans un onglet."""
+        f = Path(p.get("fiche") or "")
+        f = f if f.is_absolute() else RACINE / f
+        import yaml
+        d = lire_fiche(f, yaml)
+        if not d:
+            raise ValueError("fiche ExoForge introuvable ou illisible")
+        langue = p.get("langue") or "en"
+        if not re.fullmatch(r"[a-z]{2}", langue):
+            raise ValueError("langue inconnue")
+        return Tache(self.nouvel_id(), f"Traduire « {d['titre']} » ({langue})", "exoforge",
+                     [PY, str(chemins.SCRIPTS / "exoforge" / "traduire.py"), str(f), "--langue", langue, "--sans-navigateur"],
+                     verrou=str(f.resolve()))
+
     def a_quiz_valider(self, p: dict) -> Tache:
         f = QB.classeur_valide(p.get("classeur") or "")
         return Tache(self.nouvel_id(), f"Valider « {f.name} »", "quizforge", [PY, str(QB.QUIZFORGE), "valider", str(f)])
@@ -1205,6 +1239,9 @@ def lire_fiche(f: Path, yaml) -> dict | None:
     except Exception:
         return None
     if not isinstance(d, dict) or not d.get("id") or not d.get("etapes"):
+        m = re.fullmatch(r"(.+)\.([a-z]{2})\.ya?ml", f.name)       # fichier de traduction : sa fiche
+        if m and f.with_name(m.group(1) + ".yaml").is_file() and not f.name.startswith("_"):
+            return lire_fiche(f.with_name(m.group(1) + ".yaml"), yaml)
         return None
     ident = str(d["id"])
     page = chemins.SORTIES / "exoforge" / ident / "index.html"
@@ -1219,7 +1256,20 @@ def lire_fiche(f: Path, yaml) -> dict | None:
             "fiche": rel(f), "etapes": len(d.get("etapes") or []), "construit": construit,
             "a_refaire": bool(construit and f.stat().st_mtime > construit),
             "essayer": f"/dist/exoforge/{ident}/index.html" if construit else None,
-            "paquet": rel(zipf) if zipf.is_file() else None}
+            "paquet": rel(zipf) if zipf.is_file() else None, **_traductions_fiche(f, ident)}
+
+
+def _traductions_fiche(f: Path, ident: str) -> dict:
+    """Traductions d'une fiche (``<fiche>.<langue>.yaml``) et la version construite de la première."""
+    langs = sorted(m.group(1) for g in f.parent.glob(f"{f.stem}.*.y*ml")
+                   if (m := re.fullmatch(re.escape(f.stem) + r"\.([a-z]{2})\.ya?ml", g.name)))
+    out = {"traductions": langs}
+    for l in langs[:1]:
+        page = chemins.SORTIES / "exoforge" / f"{ident}_{l}" / "index.html"
+        zl = chemins.SORTIES / "exoforge" / f"{ident}_{l}_scorm12.zip"
+        out["essayer_tr"] = f"/dist/exoforge/{ident}_{l}/index.html" if page.is_file() else None
+        out["paquet_tr"] = rel(zl) if zl.is_file() else None
+    return out
 
 
 def profils_campus() -> dict:

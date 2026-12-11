@@ -700,6 +700,7 @@ async function derouler(run){
     if(saut){ const q = etapes.findIndex(x => x.id === saut); p = q >= 0 ? q : p+1; } else p++;
   }
   const conc = tplObj(CFG.conclusion || {}, {});
+  if(conc.texte && !conc.contenu) conc.contenu = [conc.texte];     // texte de la conclusion : un bloc
   const {c} = carte(Object.assign({id:'conclusion', titre: conc.titre || 'Conclusion'}, conc));
   const pc = 100*bilan.points/Math.max(1,bilan.max);
   if(bilan.max) c.append(el('p',{class:'bilan'}, `Score : ${Math.round(pc)} / 100`));
@@ -759,6 +760,7 @@ function apercuComplet(){
     maths(c);
   }
   const conc = tplObj(CFG.conclusion || {}, {});
+  if(conc.texte && !conc.contenu) conc.contenu = [conc.texte];
   const {c} = carte(Object.assign({id:'conclusion', titre: conc.titre || 'Conclusion'}, conc)); c.classList.remove('active');
   maths(c);
 }

@@ -281,6 +281,9 @@ async function exercices() { const g = ++GEN;   /* page en cours : une page quit
           el("button", { class: "btn second", type: "button", disabled: !x.essayer, onclick: () => essayer(x.essayer, true), title: "Toujours les mêmes valeurs (mode=fixe)" }, "Essayer"),
           el("button", { class: "btn second", type: "button", disabled: !x.essayer, onclick: () => essayer(x.essayer, false), title: "Nouvelles valeurs à chaque ouverture" }, "Valeurs tirées"),
           el("button", { class: "btn second", type: "button", disabled: !(x.paquet || x.versions && x.versions.paquet), title: x.versions && x.versions.paquet ? "Paquet de la dernière version de l'édition" : "", onclick: e => montrer(x.versions && x.versions.paquet || x.paquet, e.currentTarget) }, "Paquet SCORM"),
+          el("button", { class: "btn second", type: "button", title: "Relire et saisir la traduction anglaise, étape par étape, avec l'exercice traduit à côté", onclick: () => lancerAvecEcran("exoforge.traduire", { fiche: x.fiche, langue: "en" }) }, "Traduire"),
+          (x.traductions || []).length ? el("button", { class: "btn second", type: "button", disabled: !x.essayer_tr, title: "Version " + x.traductions[0].toUpperCase() + " (construite avec « Construire »)", onclick: () => essayer(x.essayer_tr, false) }, "Essayer (" + x.traductions[0].toUpperCase() + ")") : null,
+          (x.traductions || []).length ? el("button", { class: "btn second", type: "button", disabled: !x.paquet_tr, title: "Paquet SCORM de la version " + x.traductions[0].toUpperCase(), onclick: e => montrer(x.paquet_tr, e.currentTarget) }, "Paquet SCORM (" + x.traductions[0].toUpperCase() + ")") : null,
           el("button", { class: "btn second", type: "button", onclick: e => montrer(x.fiche, e.currentTarget) }, "Fiche")))))))) ;
   };
   filtre.oninput = () => { FILTRE = filtre.value; dessiner(); };
@@ -935,6 +938,7 @@ async function questions() { const g = ++GEN;   /* page en cours : une page quit
       el("td", {}, el("div", { class: "actions" },
         el("button", { class: "btn second", type: "button", onclick: e => ouvrir(x.classeur, e.currentTarget) }, "Ouvrir dans Excel"),
         el("button", { class: "btn second", type: "button", onclick: () => lancerTache("quiz.valider", { classeur: x.classeur }) }, "Valider"),
+        el("button", { class: "btn second", type: "button", title: "Relire et saisir la traduction anglaise (colonnes « … EN » du classeur ; fermez-le dans Excel)", onclick: () => lancerAvecEcran("quiz.traduire", { classeur: x.classeur, langue: "en" }) }, "Traduire"),
         el("button", { class: "btn", type: "button", onclick: () => convertir(x.classeur, x.nom) }, "Convertir…"),
         el("button", { class: "btn second", type: "button", disabled: !(x.versions || x.sortie), onclick: e => montrer(x.versions ? x.versions.dossier : x.sortie, e.currentTarget) }, "Sorties"),
         x.origine === "ajoute" ? el("button", { class: "btn second", type: "button", title: "Retirer de la liste (le fichier n'est pas touché)", onclick: async () => { const r = await api("/api/reglages", { reglages: { retirer_classeur: x.classeur } }); if (r.ok) { REGLAGES = r.reglages; if (ECRAN === "questions") questions(); } } }, "Retirer") : null)))))));

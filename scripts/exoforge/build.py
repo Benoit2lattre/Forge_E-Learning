@@ -25,6 +25,7 @@ Produit dans dist/exoforge/<id>/ :
 
 et dist/exoforge/<id>_scorm12.zip, prêt à déposer dans Moodle (activité SCORM).
 """
+import re
 import sys
 from pathlib import Path
 
@@ -146,6 +147,10 @@ if __name__ == "__main__":
     fiche = Path(args[0])
     if not fiche.exists() and fiche.with_name(fiche.name + ".yaml").exists():     # nom donné sans extension
         fiche = fiche.with_name(fiche.name + ".yaml")
+    m = re.fullmatch(r"(.+)\.([a-z]{2})\.ya?ml", fiche.name)
+    if m and fiche.with_name(m.group(1) + ".yaml").is_file():                        # fichier de traduction donné :
+        print(f"{fiche.name} est la traduction de {m.group(1)}.yaml : construction de la fiche, version {m.group(2)}")
+        fiche, langue = fiche.with_name(m.group(1) + ".yaml"), langue or m.group(2)
     paquet = construire(fiche, profil, auteur)
     if langue and paquet and Path(paquet).is_file():
         import traduction_fiche
