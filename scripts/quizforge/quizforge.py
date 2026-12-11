@@ -519,7 +519,8 @@ def ajouter_tags(qs: list, extra: list, rapport: list):
 ENTETES_FIXES = ["num", "numero", "no", "n", "titre", "title", "question", "retroaction", "feedback", "feedback general",
                  "retroaction generale", "tags", "mots cles", "reponse", "response", "reponse correcte",
                  "feedback juste", "feedback faux", "valeur", "tolerance", "unite", "reponses acceptees", "casse",
-                 "reponse attendue", "essai", "projet", "projet pointeur", "mode", "seance", "session", "image"]
+                 "reponse attendue", "essai", "projet", "projet pointeur", "mode", "seance", "session", "image",
+                 "relu"]       # « Relu EN » : question traduite relue (écrit par « traduire », ignoré par la conversion)
 ENTETES_NUMEROTES = ["option", "feedback", "choix", "rep", "mot", "leurre", "erreur", "feedback erreur", "code erreur", "indice"]
 _SUFFIXE_LANGUE = re.compile(r"(.+?) \(?(en|fr|es|de|it)\)?")
 
@@ -2035,6 +2036,22 @@ def cmd_relire(a):
         print(f"{len(qs)} question(s) → {chemin_court(fiche)}")
 
 
+def cmd_traduire(a):
+    """Commande ``traduire`` : relire et saisir la traduction d'un classeur dans le navigateur (colonnes « … EN »)."""
+    import traduire
+    try:
+        charger_profil(profil_par_defaut())
+    except Exception:
+        pass
+    f = trouver_fichier(a.classeur, EXT_CLASSEURS, "classeur")
+    if f.suffix.lower() != ".xlsx":
+        raise SystemExit("traduire : il faut un classeur .xlsx (la traduction s'écrit dans ses colonnes « … EN »)")
+    depuis = Path(a.depuis) if a.depuis else None
+    if depuis and not depuis.is_file():
+        raise SystemExit(f"traduire : fichier introuvable : {depuis}")
+    traduire.ouvrir(f, a.langue.lower(), a.port, not a.sans_navigateur, depuis)
+
+
 def cmd_valider(a):
     """Commande ``valider`` : vérifie classeurs, projets du pointeur et profils, sans rien écrire.
 
@@ -2185,7 +2202,7 @@ def cmd_profils(a):
             print(f"Réglages acceptés : {d / 'index_profils.json'}")
 
 
-COMMANDES = ["convertir", "importer", "reparer", "fusionner", "profils", "modele", "valider", "relire", "bilan", "assistant"]
+COMMANDES = ["convertir", "importer", "reparer", "fusionner", "profils", "modele", "valider", "relire", "traduire", "bilan", "assistant"]
 
 
 def _demander(question: str, defaut: str = "") -> str:
@@ -2398,6 +2415,13 @@ def main(argv=None):
     rl = sp.add_parser("relire", help="fiche de relecture HTML (une carte par question, formules affichées) d'un classeur ou d'une banque")
     rl.add_argument("fichiers", nargs="+", help="classeur(s) .xlsx ou banque(s) _banque.yaml")
     rl.set_defaults(f=cmd_relire)
+    tr = sp.add_parser("traduire", help="relire et saisir la traduction d'un classeur dans le navigateur (colonnes « … EN », formules affichées)")
+    tr.add_argument("classeur")
+    tr.add_argument("-l", "--langue", default="en", help="langue de la traduction (défaut : en)")
+    tr.add_argument("--depuis", default=None, help="traductions/<langue>.yaml d'une capsule : reprendre ses traductions des questions dans les cases vides")
+    tr.add_argument("--port", type=int, default=8777)
+    tr.add_argument("--sans-navigateur", action="store_true", help="ne pas ouvrir le navigateur (adresse affichée)")
+    tr.set_defaults(f=cmd_traduire)
     b = sp.add_parser("bilan", help="analyser les résultats d'un test Moodle (exports Notes + Réponses) -> classeur")
     b.add_argument("cibles", nargs="+", help="dossier(s) ou fichiers des exports Moodle (.csv ou .xlsx), et l'export XML des questions")
     b.add_argument("-q", "--questions", nargs="*", help="export XML des questions (sinon : les .xml trouvés dans les dossiers)")

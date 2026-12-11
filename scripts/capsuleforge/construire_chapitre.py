@@ -542,6 +542,27 @@ def textes_question(x: dict) -> list[tuple[str, str]]:
     return [(k, str(t)) for k, t in out if t and str(t).strip()]
 
 
+CHAMPS_TRADUITS = ("question", "feedback", "feedback_juste", "feedback_faux", "unite", "choix", "erreurs", "indices")
+
+
+def traductions_banque(q: dict) -> dict:
+    """Traductions d'une question écrites dans la banque QuizForge (colonnes « … EN » du classeur) :
+    ``{langue: {chemin: texte}}``, chemins de :func:`textes_question`. La banque fait foi pour ses questions."""
+    res = {}
+    for l, t in (q.get("traductions") or {}).items():
+        if not t:
+            continue
+        v = {k: val for k, val in q.items() if k != "traductions"}
+        for k in CHAMPS_TRADUITS:
+            if k not in t and k != "unite":              # rien de la langue source ne doit passer pour traduit
+                v.pop(k, None)
+        v.update(t)
+        d = dict(textes_question(_question(v)))
+        if d:
+            res[l] = d
+    return res
+
+
 def questions_ref(ref: dict, dossier: Path, cache: dict, journal=print, sec_id: str = "") -> list[dict] | None:
     """Renvoie les questions converties d'un renvoi ``{banque, id | etiquette, nombre}`` (types joués par le lecteur).
 
@@ -569,6 +590,9 @@ def questions_ref(ref: dict, dossier: Path, cache: dict, journal=print, sec_id: 
                 if not x["image"]:
                     journal(f"  section {sec_id} : image introuvable pour {q.get('titre')} ({q['image']})")
             x["cle_tr"] = f"question/{ref['banque']}/{q.get('titre', '')}"
+            tb = traductions_banque(q)
+            if tb:
+                x["tr_banque"] = tb
             res.append(x)
     return res
 
@@ -837,9 +861,15 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
     def tr_question(x: dict) -> None:
         """Pose ``x["tr"] = {langue: {chemin: texte}}`` à partir des fichiers de traduction ; retire ``cle_tr``."""
         cle = x.pop("cle_tr", None)
+        banque = x.pop("tr_banque", None) or {}
+        for l, t in banque.items():                     # la banque QuizForge fait foi pour ses questions
+            if l in autres:
+                x.setdefault("tr", {})[l] = dict(t)
         if not cle:
             return
         for l, d in trad_ext.items():
+            if l in banque:
+                continue
             t = {}
             for chemin, texte in textes_question(x):
                 e = d.get(f"{cle}/{chemin}")

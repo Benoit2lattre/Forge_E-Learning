@@ -89,11 +89,13 @@ def _a_traduire(texte) -> bool:
     return len(re.findall(r"[^\W\d_]", re.sub(r"\\[A-Za-z]+|<[^>]*>|\{=[^}]*\}", "", str(texte or "")))) >= 2
 
 
-def elements_questions(chap: dict, dossier: Path):
+def elements_questions(chap: dict, dossier: Path, langue: str | None = None):
     """Produit ``(clé, texte, contexte)`` pour chaque texte des questions QuizForge posées par le chapitre.
 
     Clés ``question/<banque>/<titre>/<chemin>`` ; une question posée par plusieurs sections n'apparaît qu'une fois.
-    La banque n'est pas modifiée : la traduction reste dans le fichier du chapitre et sert à la construction.
+    Avec ``langue``, les questions déjà traduites dans la banque (colonnes « … EN » du classeur, relues avec
+    ``quizforge traduire``) sont laissées de côté : la banque fait foi. Les autres se traduisent dans le fichier du
+    chapitre, qui sert à la construction ; la banque n'est pas modifiée.
     """
     import construire_chapitre as CH
     N = F.noms(chap)
@@ -105,6 +107,8 @@ def elements_questions(chap: dict, dossier: Path):
                 if not isinstance(ref, dict) or not ref.get("banque"):
                     continue
                 for x in CH.questions_ref(ref, dossier, cache, journal=lambda *a: None, sec_id=s.get("id")) or []:
+                    if langue and langue in (x.get("tr_banque") or {}):
+                        continue
                     for chemin, texte in CH.textes_question(x):
                         cle = f"{x['cle_tr']}/{chemin}"
                         if cle in vus or not _a_traduire(texte):
@@ -260,7 +264,7 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
         if e and e.get("moteur"):
             x["moteur"] = e["moteur"]
         elts.append(x)
-    for cle, texte, _ in list(elements_questions(chap, yaml_chap.parent)) + list(elements_exercices(chap, yaml_chap.parent)):
+    for cle, texte, _ in list(elements_questions(chap, yaml_chap.parent, langue)) + list(elements_exercices(chap, yaml_chap.parent)):
         source = " ".join(texte.split())
         e = par_cle.get(cle)
         x = {"cle": cle, "source": source, "cible": (e or {}).get("cible") or "", "relu": bool((e or {}).get("relu"))}

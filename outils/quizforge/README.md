@@ -41,6 +41,7 @@ Sous Windows, `scripts/quizforge/QuizForge.bat` évite la ligne de commande :
 | `convertir <classeurs…>` | classeurs Excel ou fichiers GIFT vers Moodle XML, GIFT, banque YAML |
 | `valider [dossier ou fichier]` | vérifie classeurs, projets du pointeur et profils, sans rien écrire |
 | `relire <classeur ou banque>` | écrit la fiche de relecture HTML : une carte par question, formules affichées, rangées par section (aussi écrite à chaque conversion) |
+| `traduire <classeur>` | relire et saisir la traduction dans le navigateur : une question par écran, formules affichées et verrouillées, enregistrement dans les colonnes « … EN » du classeur (voir [Questions bilingues](#questions-bilingues-fr--en)) |
 | `modele` | crée `modele_QuizForge.xlsx` (un onglet exemple par type) ; `-v` : en-têtes seuls ; `-o "VF;QCM"` : seulement ces onglets ; `--ecraser` pour remplacer un classeur existant |
 | `importer <dossier>` | réunit des fichiers Excel / GIFT existants dans une banque unique, dédoublonnée (`-b banque`, `-x` : aussi en XML) |
 | `fusionner FR.xlsx EN.xlsx` | réunit un classeur et sa traduction en un classeur bilingue |
@@ -141,6 +142,10 @@ Dans la `Question`, `[[1]]`, `[[2]]`… marquent les trous ; chaque numéro renv
 
 - `-l separe` (défaut) : une version par langue, dans des catégories `FR/…` et `EN/…` (fichiers `_FR` et `_EN`). Fonctionne sur tout Moodle.
 - `-l multilang` : une seule question contenant les deux langues ; Moodle affiche celle de l'étudiant. Nécessite le filtre « Contenu multilingue » activé par l'administrateur.
+
+**Traduire dans le navigateur.** `traduire m01_tenseurs.xlsx` (option `-l en` par défaut) ouvre une page locale : une question par écran, le français et la traduction côte à côte, formules affichées. Dans la traduction, chaque formule est une étiquette verrouillée : on ne traduit que le texte autour, jamais le LaTeX. Une formule se déplace par couper-coller, se réinsère avec les boutons sous la case, se corrige par un double-clic. Un texte qui n'est qu'une formule (une option de QCM, par exemple) est recopié tel quel. Une case encore vide montre le français, encadré en pointillés, à remplacer. Sous la carte, l'aperçu montre la question traduite telle que l'étudiant la verra. « Relue » (Ctrl+Entrée) passe à la suivante ; la page signale une formule qui n'est pas la même qu'en français (1{,}2 et 1.2 comptent pour la même). Chaque modification s'écrit dans le classeur : les colonnes « … EN » manquantes sont ajoutées à droite de chaque onglet, avec une colonne « Relu EN » que la conversion ignore. Une copie du classeur est faite au premier enregistrement ; tant que le classeur est ouvert dans Excel, rien n'est écrit et la page le dit. `--depuis data/capsuleforge/<capsule>/traductions/en.yaml` reprend, dans les cases vides, les traductions de questions faites dans une capsule (à relire).
+
+Les capsules prennent la traduction de leurs questions dans la banque : après `convertir`, une question traduite dans le classeur n'est plus à traduire dans la capsule.
 
 `fusionner Stat_Quizz2.xlsx Stat_Quizz2_EN.xlsx` produit `Stat_Quizz2_bilingue.xlsx` ; le rapport signale les réponses qui diffèrent entre les deux langues.
 
