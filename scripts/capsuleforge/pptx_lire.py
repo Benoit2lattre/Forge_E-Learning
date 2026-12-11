@@ -144,8 +144,12 @@ def _style_visible(r, avec_taille: bool) -> tuple:
         return (False, False, False, None, None, False)
     col = next((c.get("val") for c in p if c.tag in (A + "solidFill",) for c in c), None)
     sz = p.get("sz")
+    h = p.find(A + "hlinkClick")
+    lien = False
+    if h is not None:                                   # couleur du lien : celle du texte (« ahyp:hlinkClr tx »), ou du thème
+        lien = "texte" if any(e.tag.endswith("}hlinkClr") and e.get("val") == "tx" for e in h.iter()) else "theme"
     return (p.get("b") in ("1", "true"), p.get("i") in ("1", "true"), (p.get("u") or "none") != "none", col,
-            round(int(sz) / 100) if (sz and avec_taille) else None, p.find(A + "hlinkClick") is not None)
+            round(int(sz) / 100) if (sz and avec_taille) else None, lien)
 
 
 def _lettre(t: str) -> bool:
@@ -155,7 +159,7 @@ def _lettre(t: str) -> bool:
 def texte_balise(pars) -> tuple[str, dict]:
     """Texte d'un ou plusieurs paragraphes (``a:p``, réunis par une espace) avec ses balises de style, et le style de
     chaque balise par rapport au style dominant : ``{"1": "g"}`` (g gras, i italique, s souligné, c couleur,
-    t taille, l lien). Indices et exposants écrits en Unicode, comme ``_texte``."""
+    t taille, l lien, h lien dans la couleur de lien du thème). Indices et exposants écrits en Unicode, comme ``_texte``."""
     A = "{%s}" % NS["a"]
     morceaux = []                                       # [texte, élément ou None]
     for k, par in enumerate(pars):
@@ -212,6 +216,8 @@ def texte_balise(pars) -> tuple[str, dict]:
                 num += 1
                 out += f"<{num}>"
                 drap = "".join(c for c, k in zip("gisctl", range(6)) if s[k] != dom[k] and (k != 3 or s[k] is not None))
+                if s[5] == "theme":
+                    drap += "h"                         # lien affiché dans la couleur de lien du thème
                 styles[str(num)] = drap or "c"
             cur = s
         out += t

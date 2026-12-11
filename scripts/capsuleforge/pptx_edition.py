@@ -211,17 +211,18 @@ def _norme(t) -> str:
 
 def _traductions_pas(q: dict, src: str, langue: str) -> dict:
     """Table ``{texte source: traduction}`` des textes de la diapositive d'un pas traduits dans ``langue``, balises de
-    style comprises (``<1>…</1>`` : la mise en forme, liens compris, suit la traduction)."""
+    style comprises (``<1>…</1>`` : la mise en forme, liens compris, suit la traduction) ; un texte balisé donne
+    ``[traduction, styles des balises]``."""
     out = {}
 
-    def noter(v):
+    def noter(v, styles=None):
         if isinstance(v, dict) and v.get(langue) and v.get(src):
-            out[_norme(v[src])] = str(v[langue])
+            out[_norme(v[src])] = [str(v[langue]), styles] if styles else str(v[langue])
     for b in q.get("texte_diapo") or []:
-        noter(b.get("texte"))
+        noter(b.get("texte"), b.get("styles"))
         for l in b.get("cellules") or []:
             for c in l:
-                noter(c.get("texte"))
+                noter(c.get("texte"), c.get("styles"))
     return out
 
 

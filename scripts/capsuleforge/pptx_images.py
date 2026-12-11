@@ -455,17 +455,18 @@ def _poser_style(r, st: dict, actuel: dict | None = None):
                 f.Color.RGB = st["couleur"][1]
         except Exception:
             pass
-    if st.get("lien") != actuel.get("lien", st.get("lien")):
+    if actuel.get("lien") and not st.get("lien"):       # lien hérité du premier caractère remplacé : retiré
         try:
-            if st.get("lien"):
-                r.ActionSettings(1).Hyperlink.Address = st["lien"]
-            else:
-                r.ActionSettings(1).Hyperlink.Delete()
+            r.ActionSettings(1).Hyperlink.Delete()
         except Exception:
             pass
+    # Un lien n'est jamais recréé : la diapositive devient une image (lien sans effet), et un lien recréé par
+    # PowerPoint prend la couleur de lien du thème, pas celle choisie par l'auteur. Seule son apparence est
+    # reprise (soulignement, couleur) ; le lien lui-même vit dans le volet « Texte » et le PDF.
 
 
-def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str, bas: float, haut: float) -> bool:
+def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str, bas: float, haut: float,
+               drapeaux: dict | None = None) -> bool:
     """Remplace ``long`` caractères de la plage (à partir de ``debut``, base 0 ; texte ``brut``) par la traduction.
 
     La mise en forme suit les balises : tout le texte reçoit le style dominant de l'original (pris hors des
@@ -485,6 +486,9 @@ def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str,
         i = next((x for x in range(a, b) if brut[x].isalnum()), a)
         if a < b:
             styles[n] = _style(plage, debut + i)
+            styles[n]["lien"] = None                              # apparence du lien seulement (voir _poser_style)
+            if "h" in (drapeaux or {}).get(n, ""):                # affiché dans la couleur de lien du thème
+                styles[n]["couleur"] = ("theme", 11)
     polices = {}                    # symboles (hors ASCII : ⊗, ∧, ●…) dans une autre police que le texte, souvent
     for i, c in enumerate(brut):    # faute du glyphe ; la ponctuation ordinaire ne compte pas (accident de saisie)
         if ord(c) > 127 and not c.isalnum() and not c.isspace() and c not in polices:
@@ -525,8 +529,9 @@ def traduire(forme, table: dict) -> int:
     """
     import pptx_lire as PL
     plats = {}
-    for k, v in table.items():
-        plats[_norme(PL.sans_balises(k))] = (k, v[0] if isinstance(v, list) else v)
+    for k, v in table.items():                                    # valeur : traduction, ou [traduction, styles]
+        plats[_norme(PL.sans_balises(k))] = (k, v[0], v[1] if len(v) > 1 and isinstance(v[1], dict) else None) \
+            if isinstance(v, list) else (k, v, None)
     n = 0
     cellules = False
     try:
@@ -539,7 +544,7 @@ def traduire(forme, table: dict) -> int:
         if cellules:                                            # une cellule : tout son texte
             x = plats.get(_norme(u.replace("\r", " ")))
             if x is not None and t:
-                _remplacer(plage, 0, len(t), u, x[0], x[1], bas, haut)
+                _remplacer(plage, 0, len(t), u, x[0], x[1], bas, haut, x[2])
                 n += 1
             continue
         morceaux, pos = [], 0
@@ -550,7 +555,7 @@ def traduire(forme, table: dict) -> int:
             x = plats.get(_norme(par))
             if x is None or not par:
                 continue
-            _remplacer(plage, debut, len(par), par, x[0], x[1], bas, haut)
+            _remplacer(plage, debut, len(par), par, x[0], x[1], bas, haut, x[2])
             n += 1
     return n
 
