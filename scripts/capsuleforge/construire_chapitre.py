@@ -771,6 +771,18 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
     memes = temoin.is_file() and temoin.read_text(encoding="utf-8") == reglages
     temoin.write_text(reglages, encoding="utf-8")
     images: dict[str, str] = {}
+    liens_images: dict[str, list] = {}                        # image du lecteur → zones cliquables (liens des diapositives)
+    lus_liens: dict = {}
+
+    def zones_de(src: Path) -> list:
+        """Zones cliquables d'une image exportée de PowerPoint (``images/liens.json`` à côté d'elle)."""
+        f = Path(src).parent / "liens.json"
+        if f not in lus_liens:
+            try:
+                lus_liens[f] = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+            except (OSError, ValueError):
+                lus_liens[f] = {}
+        return lus_liens[f].get(Path(src).name) or []
     sons: dict[str, str] = {}
     etat = {"mp3": audio == "mp3", "prevenu": False}
 
@@ -806,6 +818,9 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                 else:
                     im.save(dst, "PNG", optimize=True)
         images[cle_im] = f"images/{nom}"
+        z = zones_de(src)
+        if z:
+            liens_images[images[cle_im]] = z
         return images[cle_im]
 
     videos: dict[str, str] = {}
@@ -1080,7 +1095,8 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                          "taille": float((chap.get("cameo") or {}).get("taille", 0.22)),
                          "forme": (chap.get("cameo") or {}).get("forme", "rond")},
                "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie),
-               "texte_diapo": chap.get("texte_diapositives", True) is not False}   # volet « Texte » : recopier le texte des diapositives
+               "texte_diapo": chap.get("texte_diapositives", True) is not False,
+               "liens_images": liens_images}                  # liens des diapositives, cliquables sur l'image
     ressources = []
     maths_q = any("\\(" in t or "\\[" in t for p in parties for s in p["sections"] for lot in s.get("lots") or []
                   for q in lot["questions"] for _, t in textes_question(q))   # formules \( … \) des questions de fin de section

@@ -117,6 +117,15 @@ def _balises(t: str, b: dict, langue: str) -> str:
     return "".join(out)
 
 
+def _liens_image(im: str, donnees: dict) -> str:
+    """Liens de la diapositive posés sur son image (zones relevées à l'export) : cliquables dans le PDF."""
+    out = []
+    for x, y, l, h, url in (donnees.get("liens_images") or {}).get(im) or []:
+        out.append(f'<a class="lien-img" href="{html.escape(url)}" title="{html.escape(url)}" '
+                   f'style="left:{100 * x:.3f}%;top:{100 * y:.3f}%;width:{100 * l:.3f}%;height:{100 * h:.3f}%"></a>')
+    return "".join(out)
+
+
 def _diapo(q: dict, langue: str, src: str) -> str:
     out = []
     for b in q.get("diapo") or []:
@@ -178,7 +187,7 @@ def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: st
                 im = _image_finale(q, langue)
                 if im:
                     bloc.append(f'<div class="scene"><img class="diapo" src="{html.escape(im)}" alt="">'
-                                + _incrustes(q, donnees.get("ecran") or {}) + '</div>')
+                                + _incrustes(q, donnees.get("ecran") or {}) + _liens_image(im, donnees) + '</div>')
                 if "diapo" in contenu and q.get("diapo"):
                     bloc.append(f'<div class="texte-diapo">{_diapo(q, langue, src)}</div>')
                 if "texte" in contenu:
@@ -221,6 +230,7 @@ h2 {{ font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }}
 .pas img.diapo {{ width: 100%; border: 1px solid #d8d8d8; display: block; }}
 .pas .scene {{ position: relative; }}
 .pas .scene img.incruste {{ position: absolute; display: block; }}
+.pas .scene a.lien-img {{ position: absolute; display: block; }}
 .marge {{ display: grid; grid-template-columns: 64% 1fr; gap: 5mm; }}
 .lignes {{ background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' preserveAspectRatio='none'%3E%3Cline x1='0' y1='9.7' x2='10' y2='9.7' stroke='%23999999' stroke-width='0.8' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   background-size: 100% 7.5mm; background-repeat: repeat-y; min-height: 40mm; }}

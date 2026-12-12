@@ -466,14 +466,16 @@ def _poser_style(r, st: dict, actuel: dict | None = None):
 
 
 def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str, bas: float, haut: float,
-               drapeaux: dict | None = None) -> bool:
+               drapeaux: dict | None = None) -> list:
     """Remplace ``long`` caractères de la plage (à partir de ``debut``, base 0 ; texte ``brut``) par la traduction.
 
     La mise en forme suit les balises : tout le texte reçoit le style dominant de l'original (pris hors des
     balises), chaque passage balisé de la traduction le style de son passage dans l'original (gras, italique,
     souligné, taille, police, couleur, lien) ; puis ce qui se déduit du caractère : indices et exposants Unicode
     remis en caractères décalés, et symboles remis dans la police qu'ils avaient (⊗ en Cambria Math…). Une
-    traduction sans ses balises reçoit le style dominant.
+    traduction sans ses balises reçoit le style dominant. Renvoie les passages liés de la traduction
+    ``[(position dans le texte posé, longueur, adresse)]`` : le lien n'est pas recréé (voir ``_poser_style``), mais
+    sa zone devient cliquable dans le lecteur (``zones_liens``).
     """
     import pptx_lire as PL
     pos = _positions(brut, source) or {}
@@ -486,6 +488,7 @@ def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str,
         i = next((x for x in range(a, b) if brut[x].isalnum()), a)
         if a < b:
             styles[n] = _style(plage, debut + i)
+            styles[n]["url"] = styles[n].get("lien")
             styles[n]["lien"] = None                              # apparence du lien seulement (voir _poser_style)
             if "h" in (drapeaux or {}).get(n, ""):                # affiché dans la couleur de lien du thème
                 styles[n]["couleur"] = ("theme", 11)
@@ -499,6 +502,7 @@ def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str,
             if nom and nom != dominant.get("Name"):
                 polices[c] = nom
     texte = PL.sans_balises(cible)
+    lies: list = []
     plage.Characters(debut + 1, long).Text = texte
     if texte:
         tout = plage.Characters(debut + 1, len(texte))
@@ -511,6 +515,9 @@ def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str,
                 lg = len(PL.sans_balises(m.group(2)))
                 if lg and m.group(1) in styles:
                     _poser_style(plage.Characters(debut + 1 + plat_avant, lg), styles[m.group(1)], dominant)
+                    url = styles[m.group(1)].get("url")
+                    if url and re.match(r"(https?:|mailto:)", url, re.I):
+                        lies.append((plat_avant, lg, url))
         _remettre_decales(plage, debut, texte, bas, haut)
         for i, c in enumerate(texte):
             if c in polices:
@@ -518,14 +525,15 @@ def _remplacer(plage, debut: int, long: int, brut: str, source: str, cible: str,
                     plage.Characters(debut + i + 1, 1).Font.Name = polices[c]
                 except Exception:
                     pass
-    return bool(pos) == bool(PL.BALISE.search(source))
+    return lies
 
 
-def traduire(forme, table: dict) -> int:
+def traduire(forme, table: dict, liens: list | None = None) -> int:
     """Remplace dans une forme chaque paragraphe (ou cellule de tableau) dont le texte est dans ``table``
     (``{texte source: traduction}``, textes réduits à des espaces simples, balises de style ``<1>…</1>`` comprises) ;
     renvoie le nombre de remplacements. La mise en forme suit les balises (``_remplacer``). Les paragraphes sont
-    parcourus du dernier au premier, pour que les positions restent justes.
+    parcourus du dernier au premier, pour que les positions restent justes. ``liens`` reçoit les passages liés
+    traduits ``[forme, plage, début, longueur, adresse]`` (pour les zones cliquables du lecteur).
     """
     import pptx_lire as PL
     plats = {}
@@ -538,13 +546,16 @@ def traduire(forme, table: dict) -> int:
         cellules = bool(int(forme.HasTable))
     except Exception:
         pass
+    fins: list = []
     for plage in _plages(forme):
         t = str(plage.Text)
         u, bas, haut = _texte_unicode(plage, t)                # indices et exposants décalés écrits en Unicode
         if cellules:                                            # une cellule : tout son texte
             x = plats.get(_norme(u.replace("\r", " ")))
             if x is not None and t:
-                _remplacer(plage, 0, len(t), u, x[0], x[1], bas, haut, x[2])
+                for p0, lg, url in _remplacer(plage, 0, len(t), u, x[0], x[1], bas, haut, x[2]):
+                    if liens is not None:
+                        liens.append([forme, plage, p0, lg, url])
                 n += 1
             continue
         morceaux, pos = [], 0
@@ -555,9 +566,127 @@ def traduire(forme, table: dict) -> int:
             x = plats.get(_norme(par))
             if x is None or not par:
                 continue
-            _remplacer(plage, debut, len(par), par, x[0], x[1], bas, haut, x[2])
+            lies = _remplacer(plage, debut, len(par), par, x[0], x[1], bas, haut, x[2])
+            if lies and liens is not None:                     # repérés depuis la fin : les paragraphes d'avant
+                total = len(str(plage.Text))                   # (traités ensuite) ne les déplacent pas
+                fins.extend([plage, total - (debut + p0), lg, url] for p0, lg, url in lies)
             n += 1
+        for pl, fin, lg, url in fins:
+            liens.append([forme, pl, len(str(pl.Text)) - fin, lg, url])
+        fins.clear()
     return n
+
+
+# --------------------------------------------------------------------------- liens cliquables sur l'image
+# Une diapositive devient une image : ses liens ne se cliquent plus. À l'export, PowerPoint donne la place de
+# chaque texte lié (caractère par caractère, réunis par ligne) ; ces zones sont écrites dans ``images/liens.json``
+# (image → ``[[x, y, l, h, adresse]…]``, en fractions de la diapositive), pour chaque état de l'animation où le
+# texte est visible, et le lecteur les rend cliquables. Seules les adresses web et ``mailto:`` comptent.
+LIEN_WEB = re.compile(r"(https?:|mailto:)", re.I)
+
+
+def _liens_forme(forme) -> list:
+    """``[forme, plage, début, longueur, adresse]`` des textes liés d'une forme (morceaux qui se suivent vers la
+    même adresse réunis)."""
+    out = []
+    for plage in _plages(forme):
+        try:
+            n = int(plage.Runs().Count)
+        except Exception:
+            continue
+        cur = None
+        for k in range(1, n + 1):
+            try:
+                r = plage.Runs(k, 1)
+                url = str(r.ActionSettings(1).Hyperlink.Address or "")
+                d, lg = int(r.Start) - int(plage.Start), len(str(r.Text).rstrip("\r"))
+            except Exception:
+                cur = None
+                continue
+            if not LIEN_WEB.match(url):
+                cur = None
+                continue
+            if cur and cur[4] == url and cur[2] + cur[3] == d:
+                cur[3] += lg
+            else:
+                cur = [forme, plage, d, lg, url]
+                out.append(cur)
+    return out
+
+
+def _rectangles(plage, debut: int, long: int, largeur: float, hauteur: float) -> list:
+    """Rectangles d'un texte de la plage, un par ligne, en fractions de la diapositive ``[x, y, l, h]``."""
+    rects: list = []
+    for i in range(debut, debut + long):
+        try:
+            c = plage.Characters(i + 1, 1)
+            if not str(c.Text).strip():
+                continue
+            x, y, w, h = float(c.BoundLeft), float(c.BoundTop), float(c.BoundWidth), float(c.BoundHeight)
+        except Exception:
+            continue
+        if w <= 0 or h <= 0:
+            continue
+        if rects and abs(rects[-1][1] - y) < 0.5 * h and x >= rects[-1][0] - 1:       # même ligne
+            r = rects[-1]
+            r[2] = max(r[0] + r[2], x + w) - r[0]
+            r[3] = max(r[1] + r[3], y + h) - r[1]
+        else:
+            rects.append([x, y, w, h])
+    return [[round(r[0] / largeur, 5), round(r[1] / hauteur, 5), round(r[2] / largeur, 5), round(r[3] / hauteur, 5)]
+            for r in rects]
+
+
+def _texte_visible(forme, plage, debut: int) -> bool:
+    """Vrai si le texte en ``debut`` de la plage est visible dans l'état exporté : forme (et son groupe) montrée,
+    paragraphe non caché par une animation (transparence totale)."""
+    try:
+        if not int(forme.Visible):
+            return False
+        try:
+            g = forme.ParentGroup
+            if g is not None and not int(g.Visible):
+                return False
+        except Exception:
+            pass
+        if int(forme.HasTable):
+            return True
+        i = str(plage.Text)[:debut].count("\r") + 1
+        return float(_paragraphe(forme, i).Font.Fill.Transparency) < 0.99
+    except Exception:
+        return True
+
+
+def zones_liens(zones: list) -> list:
+    """Zones cliquables visibles dans l'état exporté : ``[[x, y, l, h, adresse]…]``."""
+    out, vus = [], set()
+    for f, plage, d, lg, url, rects in zones:
+        if not rects or not _texte_visible(f, plage, d):
+            continue
+        for r in rects:
+            cle = (url, round(r[0], 3), round(r[1], 3))
+            if cle not in vus:
+                vus.add(cle)
+                out.append(r + [url])
+    return out
+
+
+def ecrire_liens(dossier: Path, liens: dict):
+    """Met à jour ``images/liens.json`` du dossier : zones des images écrites (une image sans lien en sort)."""
+    import json
+    f = Path(dossier) / "images" / "liens.json"
+    try:
+        tout = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except (OSError, ValueError):
+        tout = {}
+    for rel, z in liens.items():
+        nom = Path(rel).name
+        if z:
+            tout[nom] = z
+        else:
+            tout.pop(nom, None)
+    if tout or f.is_file():
+        f.write_text(json.dumps(tout, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
 
 
 def montree(f: dict, publics) -> bool:
@@ -630,6 +759,7 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
     app, deja_ouvert = _powerpoint(journal)
     pres = None
     ecrits = []
+    liens_images: dict = {}                                             # image → zones cliquables (liens.json)
     signales: set = set()
     chevauchants = 0
     try:
@@ -648,6 +778,7 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
             formes = _formes(diapo)
             fixes: set = set()                                          # cachées dans tous les états
             table = ((edition or {}).get("traductions") or {}).get(d["n"]) or {}
+            liens_tr: list = []                                         # passages liés des textes traduits
             avant: set = set()
             if table:                                                   # diapositive traduite : textes remplacés
                 try:                                                    # problèmes déjà là dans la langue source
@@ -658,7 +789,7 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
                 faits = 0
                 for f in formes.values():
                     try:
-                        faits += traduire(f, table)
+                        faits += traduire(f, table, liens_tr)
                     except Exception as exc:
                         journal(f"  diapo {d['n']} : texte non traduit dans « {getattr(f, 'Name', '?')} » ({type(exc).__name__})")
                 if faits < len(table):
@@ -709,6 +840,14 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
                 for p in pbs:
                     journal(f"  diapo {d['n']} : {p}" + (" après la traduction" if table else "") + " : à vérifier")
                 chevauchants += bool(pbs)
+            # textes liés et leur place (après traduction et habillage) : zones cliquables du lecteur
+            zones = []
+            try:
+                L_pt, H_pt = float(pres.PageSetup.SlideWidth), float(pres.PageSetup.SlideHeight)
+                for z in [z for f in formes.values() for z in _liens_forme(f)] + liens_tr:
+                    zones.append(z + [_rectangles(z[1], z[2], z[3], L_pt, H_pt)])
+            except Exception as exc:
+                journal(f"  diapo {d['n']} : liens non repérés ({type(exc).__name__})")
             # tout ce qu'une animation fait apparaître ou disparaître dans cette diapositive
             animes = {tuple(c) if isinstance(c, list) else c for e in d["etats"] for c in e}
             animes = {c for c in animes if (c[0] if isinstance(c, tuple) else c) not in fixes}
@@ -746,6 +885,7 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
                 rel = f"images/d{d['n']:02d}_e{k}.png"
                 diapo.Export(str(dossier / rel), "PNG", int(largeur), int(hauteur))
                 ecrits.append(rel)
+                liens_images[rel] = zones_liens(zones) if zones else []
             journal(f"  diapo {d['n']} : {len(d['etats'])} image(s)")
         if chevauchants:
             journal(f"  {chevauchants} diapositive(s) à vérifier : textes qui se chevauchent ou débordent "
@@ -753,6 +893,10 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
                     + " (voir les lignes « à vérifier » plus haut)")
         elif modele or ((edition or {}).get("traductions")):
             journal("  aucun texte ne se chevauche ni ne déborde" + (" après le modèle de l'école" if modele else ""))
+        ecrire_liens(dossier, liens_images)
+        n_liens = sum(1 for z in liens_images.values() if z)
+        if n_liens:
+            journal(f"  liens cliquables : {n_liens} image(s) (images/liens.json)")
     finally:
         if pres is not None:
             pres.Saved = -1

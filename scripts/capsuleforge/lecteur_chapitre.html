@@ -105,6 +105,11 @@ header img.logo{height:28px;flex:none;background:#fff;border-radius:4px;padding:
 #incrustes .inc.plein video,#incrustes .inc.plein img{object-fit:contain}
 #incrustes [hidden]{display:none}
 #calque{position:absolute;inset:0;pointer-events:none}
+/* liens de la diapositive, cliquables sur l'image (zones relevées à l'export PowerPoint) */
+#liens-img{position:absolute;inset:0;pointer-events:none}
+#liens-img a{position:absolute;pointer-events:auto;border-radius:3px;cursor:pointer}
+#liens-img a:hover,#liens-img a:focus-visible{background:rgba(29,95,191,.14);box-shadow:0 0 0 2px rgba(29,95,191,.6);outline:none}
+#scene.avous #liens-img{display:none}
 #calque svg{position:absolute;inset:0;width:100%;height:100%}
 #calque .o{position:absolute}
 #calque .o.image img{display:block;width:100%;height:100%;object-fit:contain}
@@ -173,7 +178,7 @@ nav .duree .q{color:var(--navy2);white-space:nowrap}
 #texte .diapo{margin:6px 0 6px;padding:4px 10px;border-left:3px solid var(--slate-l)}
 #texte .diapo .dt{font-weight:700;margin:2px 0}
 #texte .diapo .dp{margin:2px 0}
-#texte .diapo a{color:inherit;text-decoration:underline}
+#texte .diapo a{color:#1D5FBF;text-decoration:underline;text-underline-offset:2px}#texte .diapo a::after{content:" ↗";font-size:.8em}#texte .diapo a:hover{color:#0B3D91}
 #texte .diapo .ds-g{font-weight:700}#texte .diapo .ds-i{font-style:italic}#texte .diapo .ds-s{text-decoration:underline}#texte .diapo .ds-c{color:#9A5A1E}
 #texte .diapo .df{margin:4px 0;overflow-x:auto}
 #texte .diapo table{border-collapse:collapse;margin:4px 0}
@@ -216,6 +221,7 @@ nav .exo-score{color:var(--navy2);white-space:nowrap}
         <video id="film" muted playsinline preload="auto" hidden></video>
         <div id="incrustes"></div>
         <div id="calque"></div>
+        <div id="liens-img"></div>
         <video id="cameo" muted playsinline preload="auto" hidden aria-hidden="true"></video>
         <div id="didac"><div id="d-cadre" class="d-cadre"></div><div id="d-bulle" class="d-bulle" role="status"></div>
           <svg id="souris" viewBox="0 0 24 36" aria-hidden="true" style="display:none"><path d="M1 1 L1 29 L8 22 L13 34 L18 32 L13 20 L23 20 Z" fill="#fff" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
@@ -405,7 +411,7 @@ function appliquerLangues() {
 }
 /* ---------- interface : libellés en français, traduits selon la langue des sous-titres ---------- */
 const UI = { en: {
-  "< 1 min": "< 1 min", "{0} min": "{0} min", "pratique {0} sur {1}": "practice {0} of {1}", ", partie achevée": ", part completed", "{0} % lu": "{0}% read",
+  "Lien : {0}": "Link: {0}", "< 1 min": "< 1 min", "{0} min": "{0} min", "pratique {0} sur {1}": "practice {0} of {1}", ", partie achevée": ", part completed", "{0} % lu": "{0}% read",
   "Durée de ce parcours :": "Length of this path:", " disponibles sur {0} prévues": " available out of {0} planned",
   "Vue d'ensemble": "Overview", "Lecture détaillée": "Detailed reading", "Lecture immersive": "Immersive reading", "Approfondissements": "Further reading", "Pratique": "Practice",
   "Sections du cours parcourues": "Course sections viewed", "Sections des annexes parcourues": "Appendix sections viewed",
@@ -897,11 +903,22 @@ function surTrajet(o, t) { const p = o.trajet; if (!p || p.length < 2) return o.
   for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); lg.push(d); tot += d; }
   let r = f * tot; for (let i = 0; i < lg.length; i++) { if (r <= lg[i] || i === lg.length - 1) { const k = lg[i] ? Math.min(1, r / lg[i]) : 0; return [p[i][0] + k * (p[i + 1][0] - p[i][0]), p[i][1] + k * (p[i + 1][1] - p[i][1])]; } r -= lg[i]; }
   return p[p.length - 1]; }
+/* liens de la diapositive affichée : zones cliquables posées sur l'image (fractions de la diapositive), un lien
+   par ligne de texte lié ; atteignables au clavier (Tab), ouverts dans un nouvel onglet */
+function liensImage(f, cache) {
+  const z = $("liens-img"); z.hidden = !!cache; if (z.dataset.f === f) return; z.dataset.f = f; z.textContent = "";
+  for (const r of (C.liens_images || {})[f] || []) {
+    const a = document.createElement("a"); a.href = r[4]; a.target = "_blank"; a.rel = "noopener";
+    Object.assign(a.style, { left: 100 * r[0] + "%", top: 100 * r[1] + "%", width: 100 * r[2] + "%", height: 100 * r[3] + "%" });
+    a.title = r[4]; a.setAttribute("aria-label", T("Lien : {0}", r[4]));
+    for (const ev of ["click", "pointerdown", "mousedown"]) a.addEventListener(ev, e => e.stopPropagation());
+    z.appendChild(a); }
+}
 let signature = "", iPhrase = -2;
 function dessiner(force) {
   const q = S.s.pas[iPas], t = tPas; majDiapo(force); majIncrustes(force);
   let f = q.fond; for (const a of q.apparitions) if (a[0] <= t) f = a[1];
-  const im = $("image"); if (im.dataset.f !== f) { im.dataset.f = f; im.src = f; }
+  const im = $("image"); if (im.dataset.f !== f) { im.dataset.f = f; im.src = f; } liensImage(f, im.hidden || !$("film").hidden);
   const vus = q.objets.map((o, i) => [o, i]).filter(x => t >= x[0].debut_s && t < x[0].debut_s + x[0].duree_s);
   const sig = iPas + ":" + vus.map(x => x[1]).join(","), z = $("calque");
   if (sig !== signature || force) { signature = sig; z.textContent = "";
