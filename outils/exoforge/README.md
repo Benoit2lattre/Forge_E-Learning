@@ -115,7 +115,7 @@ Pour toutes : `tentatives`, `points_par_tentative`, `repeter: 3` (répète l'ét
 
 **Blocs de contenu** : `texte`, `liste`, `formule` (avec `legende`), `image` (avec `alt`), `graphique` (même écriture que le graphique de l'encadré, voir plus bas : un graphique propre à l'étape, piloté comme lui).
 
-**Fin de l'exercice** (`conclusion`) : `titre`, `texte` (un paragraphe de bilan, ou `contenu` comme une étape), `recommencer: true` (ou le texte du bouton) pour refaire l'exercice avec de nouvelles données.
+**Fin de l'exercice** (`conclusion`) : `titre`, `texte` (un paragraphe de bilan, ou `contenu` comme une étape), `recommencer: true` (ou le texte du bouton) pour refaire l'exercice avec de nouvelles données. `score` dit quel score envoyer à la plateforme quand on recommence dans la même tentative : `meilleur` (défaut) garde le meilleur passage, score déjà enregistré dans la tentative compris, et l'écran de fin le rappelle ; `dernier` envoie celui du passage en cours. Moodle ne compare que ses propres tentatives (« Tentative la plus haute »), pas les passages faits dans l'une d'elles : sans `meilleur`, un second passage moins bon remplace le premier. Pour un exercice noté où l'on veut une seule chance par tentative, ne pas mettre `recommencer` : l'étudiant ouvre une nouvelle tentative Moodle.
 
 ### Encadré permanent (`rappel`)
 

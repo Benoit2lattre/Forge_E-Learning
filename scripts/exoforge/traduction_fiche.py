@@ -56,6 +56,7 @@ UI = {"en": [
     ("'<b>Correction</b> : '", "'<b>Solution</b>: '"), ("'<br><i>Indice</i> : '", "'<br><i>Hint</i>: '"),
     ("`Essai ${essai} sur ${nbT} : réessayez.`", "`Attempt ${essai} of ${nbT}: try again.`"),
     ("`Score : ${Math.round(pc)} / 100`", "`Score: ${Math.round(pc)} / 100`"),
+    ("`Score retenu (meilleur passage) : ${Math.round(avant)} / 100`", "`Score kept (best run): ${Math.round(avant)} / 100`"),
     ("`Tentatives : ${nbT}`", "`Attempts: ${nbT}`"), ("`Tentatives restantes : ${reste}`", "`Attempts left: ${reste}`"),
     ("'Sons : '", "'Sounds: '"), ("'oui' : 'non'", "'on' : 'off'"),
     ("toLocaleString('fr-FR'", "toLocaleString('en-GB'"),          # nombres affichés : 1.73 et non 1,73

@@ -250,20 +250,27 @@ function voixPour(lang){
 }
 const LECTURE_VOCALE = () => !!((CFG.accessibilite||{}).lecture_vocale && 'speechSynthesis' in window);
 
-/* ---------- SCORM 1.2 (fonctionne aussi hors LMS) ---------- */
+/* ---------- SCORM 1.2 (fonctionne aussi hors LMS) ----------
+   Score retenu quand on recommence dans la même tentative (conclusion.score) : « meilleur » (défaut) envoie le
+   meilleur des passages, score déjà enregistré dans la tentative compris ; « dernier » envoie celui du passage en
+   cours. La plateforme (Moodle) ne compare que ses propres tentatives, pas les passages faits dans l'une d'elles. */
 const SCORM = (() => {
-  let api=null, n=0; const debut=Date.now();
+  let api=null, n=0, meilleur=0; const debut=Date.now();
+  const garderMeilleur = () => ((CFG.conclusion||{}).score || 'meilleur') !== 'dernier';
   function trouver(w){ let k=0; while(w && !w.API && w.parent && w.parent!==w && k++<10) w=w.parent; return w && w.API; }
   try{ api = trouver(window) || (window.opener && trouver(window.opener)) || null; }catch(e){ api=null; }
   const set=(k,v)=>{ if(api) api.LMSSetValue(k,String(v)); else if(AUTEUR) console.log('[SCORM]',k,'=',v); };
   return {
     init(){ if(api){ api.LMSInitialize(''); const st=api.LMSGetValue('cmi.core.lesson_status');
-      if(st==='not attempted'||st==='') set('cmi.core.lesson_status','incomplete'); } },
+      if(st==='not attempted'||st==='') set('cmi.core.lesson_status','incomplete');
+      const r=parseFloat(api.LMSGetValue('cmi.core.score.raw')); if(isFinite(r)) meilleur=r; } },
+    meilleur(){ return garderMeilleur() ? meilleur : null; },
     interaction(id,type,rep,res,cor){ const p='cmi.interactions.'+(n++)+'.';
       set(p+'id',id); set(p+'type',type); set(p+'student_response',rep); set(p+'result',res);
       if(cor!==undefined) set(p+'correct_responses.0.pattern',cor); if(api) api.LMSCommit(''); },
-    score(pc){ set('cmi.core.score.min',0); set('cmi.core.score.max',100); set('cmi.core.score.raw',Math.round(pc)); if(api) api.LMSCommit(''); },
-    terminer(pc){ this.score(pc); set('cmi.core.lesson_status','completed');
+    score(pc){ const v = garderMeilleur() ? Math.max(pc, meilleur) : pc;
+      set('cmi.core.score.min',0); set('cmi.core.score.max',100); set('cmi.core.score.raw',Math.round(v)); if(api) api.LMSCommit(''); },
+    terminer(pc){ this.score(pc); meilleur = Math.max(meilleur, pc); set('cmi.core.lesson_status','completed');
       const s=Math.round((Date.now()-debut)/1000), h=String(Math.floor(s/3600)).padStart(4,'0'),
             m=String(Math.floor(s%3600/60)).padStart(2,'0'), ss=String(s%60).padStart(2,'0');
       set('cmi.core.session_time',h+':'+m+':'+ss); if(api) api.LMSCommit(''); },
@@ -703,7 +710,9 @@ async function derouler(run){
   if(conc.texte && !conc.contenu) conc.contenu = [conc.texte];     // texte de la conclusion : un bloc
   const {c} = carte(Object.assign({id:'conclusion', titre: conc.titre || 'Conclusion'}, conc));
   const pc = 100*bilan.points/Math.max(1,bilan.max);
+  const avant = SCORM.meilleur();
   if(bilan.max) c.append(el('p',{class:'bilan'}, `Score : ${Math.round(pc)} / 100`));
+  if(bilan.max && avant !== null && avant > pc) c.append(el('p',{class:'bilan'}, `Score retenu (meilleur passage) : ${Math.round(avant)} / 100`));
   c.classList.remove('active');
   ajouterAuRappel(conc.ajoute_au_rappel);
   SCORM.terminer(pc);
