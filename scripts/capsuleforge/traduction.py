@@ -353,6 +353,13 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
         for x, t in zip(vides, _traduire([x["source"] for x in vides], src, langue, moteur)):
             x["cible"], x["moteur"], x["relu"] = t, moteur, False
     fichier.parent.mkdir(exist_ok=True)
+    tete_ = (f"# Traduction {src} → {langue} du chapitre « {F.texte(chap.get('titre'), src)} ».\n"
+             f"# Remplir « cible » (ou corriger celle du moteur), passer « relu » à true, puis :\n"
+             f"#   capsuleforge traduire {yaml_chap.parent.name} --langue {langue} --importer\n")
+    nouveau = tete_ + yaml.dump({"source": src, "langue": langue, "elements": elts}, allow_unicode=True, sort_keys=False, width=110)
+    if fichier.is_file() and fichier.read_text(encoding="utf-8") == nouveau:
+        journal(f"  {fichier} : {len(elts)} texte(s), inchangé")      # rien ne change : fichier (et sa date) intact
+        return fichier
     if fichier.is_file():
         shutil.copy2(fichier, fichier.with_name(f"{langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
     tete = (f"# Traduction {src} → {langue} du chapitre « {F.texte(chap.get('titre'), src)} ».\n"

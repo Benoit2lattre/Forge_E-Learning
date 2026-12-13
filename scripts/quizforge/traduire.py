@@ -237,13 +237,21 @@ class Seance:
             r = int(ligne)
             c = colonnes(ws, self.langue)
             permises = {jt for _, jt, _ in c["paires"]}
+            change = False                                # rien ne change : classeur (et sa date) intact
             for col, texte in (data.get("champs") or {}).items():
                 col = int(col)
                 if col in permises:
-                    t = " ".join(str(texte or "").split())
-                    ws.cell(r, col, t or None)
+                    t = " ".join(str(texte or "").split()) or None
+                    if (ws.cell(r, col).value or None) != t:
+                        ws.cell(r, col, t)
+                        change = True
             if "relu" in data and c["relu"]:
-                ws.cell(r, c["relu"], "oui" if data["relu"] else None)
+                v = "oui" if data["relu"] else None
+                if (ws.cell(r, c["relu"]).value or None) != v:
+                    ws.cell(r, c["relu"], v)
+                    change = True
+            if not change:
+                return {"ok": True, "message": "inchangé"}
             err = self._sauver(wb)
             return {"ok": not err, "message": err or "enregistré"}
 

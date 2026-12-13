@@ -61,12 +61,15 @@ def lire(dossier: Path, langue: str) -> dict:
 def ecrire(dossier: Path, langue: str, doc: dict, sauvegarde: bool = True) -> Path:
     f = fichier(dossier, langue)
     f.parent.mkdir(parents=True, exist_ok=True)
-    if sauvegarde and f.is_file():
-        shutil.copy2(f, f.with_name(f"{langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
     tete = (f"# Traduction {doc.get('source', 'fr')} → {langue} du cours « {doc.get('cours', '')} » : ses textes et ses liens.\n"
             f"# Relire avec l'Atelier (écran Cours, « Traduire le cours ») ou :  python scripts/forge/traduire_cours.py "
             f"{doc.get('cours', '')} --langue {langue}\n")
-    f.write_text(tete + _yaml().dump(doc, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
+    texte = tete + _yaml().dump(doc, allow_unicode=True, sort_keys=False, width=110)
+    if f.is_file() and f.read_text(encoding="utf-8") == texte:
+        return f                                         # rien ne change : fichier (et sa date) intact
+    if sauvegarde and f.is_file():
+        shutil.copy2(f, f.with_name(f"{langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
+    f.write_text(texte, encoding="utf-8")
     return f
 
 

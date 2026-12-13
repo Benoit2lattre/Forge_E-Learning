@@ -26,6 +26,13 @@ nav button.ici{background:var(--accent2);color:#000}
 .pt{width:10px;height:10px;border-radius:50%;flex:none;border:2px solid var(--texte2)}
 .pt.relu{background:var(--accent);border-color:var(--accent)} .pt.tr{background:var(--accent2);border-color:var(--accent2)}
 #zone{flex:1;min-width:0;overflow:auto;padding:16px 22px 40px}
+#fin{max-width:760px;margin:40px auto;text-align:center;padding:26px;border:1px solid var(--bord, #888);border-radius:12px}
+#fin[hidden]{display:none}
+#zone > [hidden],#droite[hidden]{display:none!important}   /* page de fin : boutons et aperçu masqués */
+#fin h2{margin:0 0 10px;font-size:20px}
+#fin p{margin:8px 0}
+#fin button{margin-top:12px;border-radius:8px;padding:6px 16px;cursor:pointer}
+
 .carte{background:var(--carte);border:1px solid var(--trait);border-left:6px solid var(--accent2);border-radius:8px;padding:12px 16px;max-width:1300px;margin:0 auto}
 .carte.relu{border-left-color:var(--accent)}
 .tete{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--texte2);margin-bottom:8px;align-items:baseline}
@@ -79,6 +86,8 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
 <main>
   <nav id="nav" aria-label="Questions"></nav>
   <div id="zone">
+    <div id="fin" hidden role="status"><h2>Toutes les questions sont relues.</h2><p id="fin-suite"></p>
+      <button id="b-revoir" type="button">Tout revoir</button></div>
     <section id="carte" class="carte"></section>
     <div class="actions">
       <button id="b-prec">← Précédente</button>
@@ -135,6 +144,14 @@ function nav() {
     const b = document.createElement("button"); b.className = k === i ? "ici" : ""; b.innerHTML = `<span class="pt ${etatQ(q)}"></span><span></span>`;
     b.children[1].textContent = `${q.titre} · ${q.onglet}`; b.onclick = () => aller(k); z.appendChild(b); });
   const n = Q.filter(q => q.relu).length; $("progres").textContent = `${n} / ${Q.length} relues`;
+  majFin();
+}
+/* tout est relu et seules les questions à relire sont demandées : page de fin (comme le relecteur de capsule) */
+function majFin() {
+  const fini = $("filtre").checked && Q.length && Q.every(q => q.relu), f = $("fin");
+  f.hidden = !fini; for (const e of $("zone").children) if (e !== f) e.hidden = fini;
+  if (fini) $("fin-suite").textContent = `Il reste à convertir le classeur : bouton « Convertir… » de l'écran Questions de l'Atelier. ` +
+    `Les versions traduites (${D.langue.toUpperCase()}) sont écrites avec la version française ; les capsules lisent le classeur directement.`;
 }
 function aller(k) { if (k < 0 || k >= Q.length) return; enregistrer(); i = k; carte(); nav(); $("zone").scrollTop = 0; }
 function suivante(sens = 1) { let k = i + sens; if ($("filtre").checked) while (k >= 0 && k < Q.length && Q[k].relu) k += sens; aller(k); }
@@ -234,6 +251,7 @@ $("b-arelire").onclick = () => marquer(false);
 $("b-prec").onclick = () => suivante(-1);
 $("b-suiv").onclick = () => suivante(1);
 $("filtre").onchange = nav;
+$("b-revoir").onclick = () => { $("filtre").checked = false; aller(0); nav(); };
 $("b-quitter").onclick = async () => { await enregistrer(); try { await fetch("/api/quitter", { method: "POST", body: "{}" }); } catch (e) {}
   document.body.innerHTML = "<p style='padding:30px'>Traduction enregistrée. Vous pouvez fermer cet onglet.</p>"; };
 addEventListener("keydown", ev => { if (ev.ctrlKey && ev.key === "Enter") { ev.preventDefault(); marquer(true); }

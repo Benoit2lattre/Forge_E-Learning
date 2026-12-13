@@ -464,9 +464,20 @@ class Atelier:
             if vs:
                 der = max(vs, key=lambda v: str(v.get("date")))
                 c["versions"] = {"nombre": len(vs), "derniere": der["id"], "etat": der.get("etat"), "dossier": der.get("dossier")}
-                if genre == "exercice":
+                if genre == "exercice":                  # paquet français ; les paquets traduits portent la langue
                     zips = sorted(K.absolu(der.get("dossier", "")).glob("*_scorm12.zip"))
-                    c["versions"]["paquet"] = rel(zips[0]) if zips else None
+                    fr = [z for z in zips if not re.search(r"_[a-z]{2}_[^_]*v\d+_scorm12\.zip$", z.name)]
+                    c["versions"]["paquet"] = rel((fr or zips)[0]) if zips else None
+                    c["versions"]["paquets_tr"] = [rel(z) for z in zips if z not in fr]
+                else:                                    # dernière conversion = la version du cours si elle est plus récente
+                    try:
+                        import datetime
+                        ts = datetime.datetime.strptime(str(der.get("date")), "%Y-%m-%d %H:%M").timestamp()
+                    except (TypeError, ValueError):
+                        ts = None
+                    if ts and ts > (c.get("converti") or 0):
+                        c["converti"] = ts
+                        c["a_refaire"] = bool(c.get("modifie") and c["modifie"] > ts + 60)
         return classeurs
 
     def rattacher(self, type_: str, chemin: Path):
@@ -1264,7 +1275,8 @@ def lire_fiche(f: Path, yaml) -> dict | None:
     titre = titre[:1].upper() + titre[1:]
     return {"id": ident, "titre": titre, "cours": str(d.get("cours") or ""), "profil": str(d.get("profil") or ""),
             "fiche": rel(f), "etapes": len(d.get("etapes") or []), "construit": construit,
-            "a_refaire": bool(construit and f.stat().st_mtime > construit),
+            "a_refaire": bool(construit and max([f.stat().st_mtime] + [t.stat().st_mtime for t in f.parent.glob(f"{f.stem}.*.yaml")])
+                              > construit),                 # fiche ou l'une de ses traductions modifiée depuis
             "essayer": f"/dist/exoforge/{ident}/index.html" if construit else None,
             "paquet": rel(zipf) if zipf.is_file() else None, **_traductions_fiche(f, ident)}
 

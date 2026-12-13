@@ -273,7 +273,7 @@ async function exercices() { const g = ++GEN;   /* page en cours : une page quit
       el("tbody", {}, fiches.map(x => el("tr", {},
         el("td", {}, el("b", {}, x.titre), el("span", { class: "sous" }, (x.cours ? x.cours + " · " : "") + x.fiche + (x.origine === "data" ? " (privée)" : ""))),
         el("td", {}, String(x.etapes)),
-        el("td", {}, quand(x.construit), x.a_refaire ? el("span", { class: "sous" }, el("span", { class: "pastille p-sable" }, "fiche modifiée depuis")) : null,
+        el("td", {}, quand(x.construit), x.a_refaire ? el("span", { class: "sous" }, el("span", { class: "pastille p-sable" }, "fiche ou traduction modifiée depuis")) : null,
           x.versions ? el("span", { class: "sous" }, el("button", { class: "btn second petit", type: "button", title: "Paquets rangés pour le cours et leur état", onclick: () => registreDialog({ fiche: x.id }, x.titre) },
             `${x.versions.derniere.split("/").pop()} · ${etatV(x.versions.etat, "exercice")}${x.versions.nombre > 1 ? ` (${x.versions.nombre} versions)` : ""}`)) : null),
         el("td", {}, el("div", { class: "actions" },

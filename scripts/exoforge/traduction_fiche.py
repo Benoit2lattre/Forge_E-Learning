@@ -162,10 +162,6 @@ def lire(fiche: Path, langue: str) -> dict:
 def ecrire(fiche: Path, langue: str, doc: dict, sauvegarde: bool = True) -> Path:
     """Écrit le fichier de traduction (copie horodatée de l'ancien dans ``_traductions/``)."""
     f = fichier_traduction(fiche, langue)
-    if sauvegarde and f.is_file():
-        d = fiche.parent / "_traductions"
-        d.mkdir(exist_ok=True)
-        shutil.copy2(f, d / f"{f.stem}_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
     try:
         rel = fiche.resolve().relative_to(Path(__file__).resolve().parents[2]).as_posix()
     except ValueError:
@@ -173,7 +169,14 @@ def ecrire(fiche: Path, langue: str, doc: dict, sauvegarde: bool = True) -> Path
     tete = (f"# Traduction {doc.get('source', 'fr')} → {langue} de la fiche ExoForge « {fiche.name} ».\n"
             f"# Relire avec :  python scripts/exoforge/traduire.py {rel} --langue {langue}\n"
             f"# La fiche n'est pas modifiée ; « build.py {fiche.name} --langue {langue} » construit la version traduite.\n")
-    f.write_text(tete + yaml.dump(doc, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
+    texte = tete + yaml.dump(doc, allow_unicode=True, sort_keys=False, width=110)
+    if f.is_file() and f.read_text(encoding="utf-8") == texte:
+        return f                                         # rien ne change : fichier (et sa date) intact
+    if sauvegarde and f.is_file():
+        d = fiche.parent / "_traductions"
+        d.mkdir(exist_ok=True)
+        shutil.copy2(f, d / f"{f.stem}_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
+    f.write_text(texte, encoding="utf-8")
     return f
 
 
