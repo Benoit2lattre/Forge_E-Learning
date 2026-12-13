@@ -78,70 +78,78 @@ def construire(fiche: Path, profil: str | None = None, auteur: bool = False) -> 
     return generique.construire_generique(fiche, cfg, profil, auteur, style_profil)
 
 
-def empreinte_traduite(fiche: Path) -> tuple[str, list[str]]:
-    """Ce qui entre dans un exercice construit, au-delà de la fiche et de ses médias : le code (moteur, construction,
-    traduction), chaque traduction de la fiche (``<fiche>.<langue>.yaml``) et, pour chacune, la traduction des cours
-    qui la contiennent (adresses des liens). Renvoie ``(empreinte, langues traduites)``."""
+def empreinte_paquets(paquets: dict) -> str:
+    """Empreinte de ce que reçoivent les étudiants : le contenu des paquets SCORM ({nom: zip}, nom = ``<id>`` pour la
+    version d'origine, ``<id>_en``… pour les versions traduites), fichier par fichier. Une nouvelle version n'est
+    rangée que si cela change : ni une simple réécriture d'un fichier, ni une modification du code de Forge qui ne
+    change pas l'exercice n'en créent."""
     import hashlib
-    import json
+    import zipfile
     h = hashlib.md5()
-    ici = Path(__file__).resolve().parent
-    for f in ("moteur/exercice.html", "generique.py", "latex_macros.py", "build.py", "traduction_fiche.py", "textes_code.py"):
-        if (ici / f).is_file():
-            h.update((ici / f).read_bytes())
-    langues = []
-    for t in sorted(fiche.parent.glob(f"{fiche.stem}.*.yaml")):
-        m = re.fullmatch(re.escape(fiche.stem) + r"\.([a-z]{2})\.yaml", t.name)
-        if not m:
-            continue
-        langues.append(m.group(1))
-        h.update(t.name.encode() + t.read_bytes())
-        try:
-            sys.path.insert(0, str(ici.parent / "commun"))
-            import trad_cours                            # seuls comptent les liens présents dans la fiche
-            texte = fiche.read_text(encoding="utf-8", errors="replace")
-            liens = {u: c for u, c in trad_cours.pour_fichier(fiche, m.group(1))["liens"].items() if u in texte}
-            if liens:
-                h.update(json.dumps(liens, sort_keys=True).encode())
-        except Exception:
-            pass
-    return h.hexdigest(), langues
+    for n in sorted(paquets):
+        with zipfile.ZipFile(paquets[n]) as zf:
+            for i in sorted(zf.infolist(), key=lambda i: i.filename):
+                if not i.is_dir():
+                    data = zf.read(i)
+                    if i.filename.lower().endswith(TEXTES):  # même exercice construit sous Windows (CRLF) ou ailleurs (LF)
+                        data = data.replace(b"\r\n", b"\n")
+                    h.update(f"{n}/{i.filename}|".encode() + hashlib.md5(data).digest())
+    return h.hexdigest()
+
+
+TEXTES = (".html", ".htm", ".xml", ".xsd", ".js", ".css", ".json", ".txt", ".svg", ".md")
+
+
+def empreinte_version(dossier: Path, ident: str) -> str | None:
+    """:func:`empreinte_paquets` des paquets d'une version déjà rangée : une version rangée avant ce calcul se
+    reconnaît ainsi à son contenu."""
+    paquets = {}
+    for z in Path(dossier).glob("*_scorm12.zip"):        # <id>_v3_scorm12.zip → <id> ; <id>_en_v3_scorm12.zip → <id>_en
+        m = re.fullmatch(re.escape(ident) + r"(_[a-z]{2})?_v\d+_scorm12\.zip", z.name)
+        if m:
+            paquets[ident + (m.group(1) or "")] = z
+    return empreinte_paquets(paquets) if paquets else None
 
 
 def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):
     """Avec --cours : copie le paquet SCORM dans l'édition comme une version (``exercices/<id>/v2/<id>_v2_scorm12.zip``),
     avec un paquet par langue traduite (``<id>_en_v2_scorm12.zip``, version traduite refaite ici), inscrite au
-    registre ; une construction identique (même fiche, mêmes médias, même profil, mêmes traductions, même code)
-    n'en crée pas."""
-    import hashlib
+    registre. L'empreinte est celle des exercices construits (:func:`empreinte_paquets`) : une construction qui donne
+    les mêmes exercices, dans toutes les langues, n'en crée pas."""
     import shutil
     import registre
+    import traduction_fiche
     cfg = yaml.safe_load(fiche.read_text(encoding="utf-8")) or {}
     ident = str(cfg.get("id") or fiche.stem)
-    h = hashlib.md5(fiche.read_bytes())
-    media = chemins.media_exoforge(fiche.parent, ident)
-    for f in sorted(media.rglob("*")) if media.is_dir() else []:
-        if f.is_file():
-            h.update(f.relative_to(media).as_posix().encode() + f.read_bytes())
-    trad, langues = empreinte_traduite(fiche)
+    sortie = chemins.SORTIES / "exoforge" / ident
+    langues = sorted(m.group(1) for t in fiche.parent.glob(f"{fiche.stem}.*.yaml")
+                     if (m := re.fullmatch(re.escape(fiche.stem) + r"\.([a-z]{2})\.yaml", t.name)))
+    paquets = {}
+    for l in langues:                                    # versions traduites : refaites avec la fiche de cette version
+        p_l = traduction_fiche.construire_traduction(fiche, l, sortie)
+        if p_l and Path(p_l).is_file():
+            paquets[l] = Path(p_l)
     reglages = {"profil": profil or cfg.get("profil")}
-    emp = registre.empreinte(fiche, {**reglages, "contenu": h.hexdigest(), "traductions": trad})
+    contenu = empreinte_paquets({ident: paquet, **{f"{ident}_{l}": p_l for l, p_l in paquets.items()}})
+    emp = registre.empreinte(fiche, {**reglages, "paquets": contenu})
     b = registre.base(cours)
     v = registre.preparer(b, fiche, None, emp, "exercice", ident)
+    if not v["identique"]:                               # dernière version rangée : même contenu ? (versions d'avant ce calcul)
+        miennes = [x for x in registre.lire(b)["versions"] if registre.genre(x) == "exercice" and registre.nom_source(x) == ident]
+        der = miennes[-1] if miennes else None           # ordre du registre (les dates dépendent de l'horloge du poste)
+        if der and registre.absolu(der["dossier"]).is_dir() and empreinte_version(registre.absolu(der["dossier"]), ident) == contenu:
+            v = {"identique": der}
     if v["identique"]:
-        print(f"Identique à la version {v['identique']['id']} (même fiche, mêmes médias, même profil, mêmes traductions) : rien de rangé")
+        print(f"Identique à la version {v['identique']['id']} (mêmes exercices construits, dans toutes les langues) : rien de rangé")
         print(f"Version : {v['identique']['dossier']}")
         return
     d = Path(v["dossier"])
     d.mkdir(parents=True, exist_ok=True)
     shutil.copy2(paquet, d / f"{ident}_{v['label']}_scorm12.zip")
-    import traduction_fiche
-    for l in langues:                                    # versions traduites : refaites avec la fiche de cette version
-        p_l = traduction_fiche.construire_traduction(fiche, l, chemins.SORTIES / "exoforge" / ident)
-        if p_l and Path(p_l).is_file():
-            shutil.copy2(p_l, d / f"{ident}_{l}_{v['label']}_scorm12.zip")
-    registre.enregistrer_exercice(b, v, fiche, {**reglages, "langues": langues}, emp, cours["cours"])
-    print(f"Version {v['id']} inscrite au registre de {registre.rel(b)}" + (f" (langues : fr, {', '.join(langues)})" if langues else ""))
+    for l, p_l in paquets.items():
+        shutil.copy2(p_l, d / f"{ident}_{l}_{v['label']}_scorm12.zip")
+    registre.enregistrer_exercice(b, v, fiche, {**reglages, "langues": list(paquets)}, emp, cours["cours"])
+    print(f"Version {v['id']} inscrite au registre de {registre.rel(b)}" + (f" (langues : fr, {', '.join(paquets)})" if paquets else ""))
     print(f"Version : {registre.rel(d)}")
 
 
