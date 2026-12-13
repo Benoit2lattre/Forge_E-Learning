@@ -78,9 +78,41 @@ def construire(fiche: Path, profil: str | None = None, auteur: bool = False) -> 
     return generique.construire_generique(fiche, cfg, profil, auteur, style_profil)
 
 
+def empreinte_traduite(fiche: Path) -> tuple[str, list[str]]:
+    """Ce qui entre dans un exercice construit, au-delà de la fiche et de ses médias : le code (moteur, construction,
+    traduction), chaque traduction de la fiche (``<fiche>.<langue>.yaml``) et, pour chacune, la traduction des cours
+    qui la contiennent (adresses des liens). Renvoie ``(empreinte, langues traduites)``."""
+    import hashlib
+    import json
+    h = hashlib.md5()
+    ici = Path(__file__).resolve().parent
+    for f in ("moteur/exercice.html", "generique.py", "latex_macros.py", "build.py", "traduction_fiche.py", "textes_code.py"):
+        if (ici / f).is_file():
+            h.update((ici / f).read_bytes())
+    langues = []
+    for t in sorted(fiche.parent.glob(f"{fiche.stem}.*.yaml")):
+        m = re.fullmatch(re.escape(fiche.stem) + r"\.([a-z]{2})\.yaml", t.name)
+        if not m:
+            continue
+        langues.append(m.group(1))
+        h.update(t.name.encode() + t.read_bytes())
+        try:
+            sys.path.insert(0, str(ici.parent / "commun"))
+            import trad_cours                            # seuls comptent les liens présents dans la fiche
+            texte = fiche.read_text(encoding="utf-8", errors="replace")
+            liens = {u: c for u, c in trad_cours.pour_fichier(fiche, m.group(1))["liens"].items() if u in texte}
+            if liens:
+                h.update(json.dumps(liens, sort_keys=True).encode())
+        except Exception:
+            pass
+    return h.hexdigest(), langues
+
+
 def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):
     """Avec --cours : copie le paquet SCORM dans l'édition comme une version (``exercices/<id>/v2/<id>_v2_scorm12.zip``),
-    inscrite au registre ; une construction identique (même fiche, mêmes médias, même profil) n'en crée pas."""
+    avec un paquet par langue traduite (``<id>_en_v2_scorm12.zip``, version traduite refaite ici), inscrite au
+    registre ; une construction identique (même fiche, mêmes médias, même profil, mêmes traductions, même code)
+    n'en crée pas."""
     import hashlib
     import shutil
     import registre
@@ -91,19 +123,25 @@ def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):
     for f in sorted(media.rglob("*")) if media.is_dir() else []:
         if f.is_file():
             h.update(f.relative_to(media).as_posix().encode() + f.read_bytes())
+    trad, langues = empreinte_traduite(fiche)
     reglages = {"profil": profil or cfg.get("profil")}
-    emp = registre.empreinte(fiche, {**reglages, "contenu": h.hexdigest()})
+    emp = registre.empreinte(fiche, {**reglages, "contenu": h.hexdigest(), "traductions": trad})
     b = registre.base(cours)
     v = registre.preparer(b, fiche, None, emp, "exercice", ident)
     if v["identique"]:
-        print(f"Identique à la version {v['identique']['id']} (même fiche, mêmes médias, même profil) : rien de rangé")
+        print(f"Identique à la version {v['identique']['id']} (même fiche, mêmes médias, même profil, mêmes traductions) : rien de rangé")
         print(f"Version : {v['identique']['dossier']}")
         return
     d = Path(v["dossier"])
     d.mkdir(parents=True, exist_ok=True)
     shutil.copy2(paquet, d / f"{ident}_{v['label']}_scorm12.zip")
-    registre.enregistrer_exercice(b, v, fiche, reglages, emp, cours["cours"])
-    print(f"Version {v['id']} inscrite au registre de {registre.rel(b)}")
+    import traduction_fiche
+    for l in langues:                                    # versions traduites : refaites avec la fiche de cette version
+        p_l = traduction_fiche.construire_traduction(fiche, l, chemins.SORTIES / "exoforge" / ident)
+        if p_l and Path(p_l).is_file():
+            shutil.copy2(p_l, d / f"{ident}_{l}_{v['label']}_scorm12.zip")
+    registre.enregistrer_exercice(b, v, fiche, {**reglages, "langues": langues}, emp, cours["cours"])
+    print(f"Version {v['id']} inscrite au registre de {registre.rel(b)}" + (f" (langues : fr, {', '.join(langues)})" if langues else ""))
     print(f"Version : {registre.rel(d)}")
 
 

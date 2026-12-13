@@ -1698,6 +1698,20 @@ def cmd_convertir(a):
             import registre
             reglages = {k: getattr(a, k, None) for k in ("profil", "categorie", "nom", "tags", "seance", "etudiants",
                                                           "formats", "reparer", "langues", "langue_base", "rappel", "graine")}
+            tables = {l: _liens(l) for l in ("en", "es", "de", "it", "pt")} if COURS_LIENS else {}
+            if any(tables.values()):                      # seuls comptent les liens présents dans le classeur
+                try:
+                    import zipfile as _z
+                    with _z.ZipFile(f) as z:
+                        brut = " ".join(z.read(n).decode("utf-8", "replace") for n in z.namelist() if n.endswith(".xml"))
+                    brut = brut.replace("&amp;", "&")
+                    tables = {l: {u: c for u, c in t.items() if u in brut} for l, t in tables.items()}
+                except Exception:
+                    pass
+            if any(tables.values()):                      # adresses des liens dans les langues (traduction du cours)
+                import json as _json
+                import hashlib as _h
+                reglages["liens"] = _h.md5(_json.dumps(tables, sort_keys=True).encode()).hexdigest()[:12]
             b, emp = registre.base(a._cours), registre.empreinte(f, reglages)
             version = registre.preparer(b, f, getattr(a, "seance", None), emp)
             if version["identique"]:

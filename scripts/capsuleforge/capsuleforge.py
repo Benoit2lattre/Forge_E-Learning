@@ -295,8 +295,10 @@ def options_pdf(a) -> dict | None:
 def empreinte_capsule(y: Path, reglages: dict) -> str:
     """Empreinte d'une construction : chapitre, médias du dossier (contenu ; taille et date au-delà de 4 Mo ou pour un
     fichier verrouillé), fiches d'exercices, réglages. Les dossiers de travail (``sources``, ``sauvegardes``,
-    ``enregistrements``) et les verrous d'Office (``~$…``) ne comptent pas."""
+    ``enregistrements``) et les verrous d'Office (``~$…``) ne comptent pas. Comptent aussi ce qui vient d'ailleurs :
+    traductions des fiches, banques et classeurs de questions, traduction du cours, et le code qui construit."""
     import hashlib
+    import json
     import registre
     import construire_chapitre as CC
     d = y.parent
@@ -319,8 +321,31 @@ def empreinte_capsule(y: Path, reglages: dict) -> str:
             fiche = CC.fiche_exoforge(ref.get("fiche"), d) if isinstance(ref, dict) and ref.get("fiche") else None
             if fiche:
                 h.update(fiche.read_bytes())
-    lecteur = hashlib.md5(b"".join((ICI / n).read_bytes() for n in ("lecteur_chapitre.html", "construire_chapitre.py",
-                                                                  "habillage.py", "variantes.py", "pdf_capsule.py", "calage.py"))).hexdigest()
+                for t in sorted(fiche.parent.glob(f"{fiche.stem}.*.yaml")):    # traductions de la fiche
+                    h.update(t.name.encode() + t.read_bytes())
+        # questions : banque et classeur d'origine (qui fait foi quand il est plus récent), hors du dossier du chapitre
+        for s in p.get("sections") or []:
+            for ref in s.get("questions") or []:
+                nom = ref.get("banque") if isinstance(ref, dict) else None
+                if not nom:
+                    continue
+                racine = d.parent.parent / "quizforge"
+                stem = Path(nom).name.removesuffix(".yaml").removesuffix("_banque")
+                for f in [d / nom] + (sorted(racine.rglob(Path(nom).name)) + sorted(racine.rglob(stem + ".xlsx")) if racine.is_dir() else []):
+                    if f.is_file() and not f.name.startswith("~$"):
+                        st = f.stat()
+                        h.update(f"{f.name}|{st.st_size}|{int(st.st_mtime)}\n".encode())
+    # traduction du cours (titre, textes de l'édition, adresses des liens), dans chaque langue de la capsule
+    try:
+        import trad_cours
+        for l in (chap.get("langues") or {}).get("autres") or []:
+            h.update(json.dumps(trad_cours.pour_fichier(d, l), sort_keys=True).encode())
+    except Exception:
+        pass
+    code = [ICI / n for n in ("lecteur_chapitre.html", "construire_chapitre.py", "habillage.py", "variantes.py", "pdf_capsule.py",
+                              "calage.py", "pptx_images.py", "pptx_edition.py", "pptx_lire.py", "traduction.py")]
+    code += [ICI.parent / "exoforge" / n for n in ("moteur/exercice.html", "generique.py", "traduction_fiche.py", "textes_code.py")]
+    lecteur = hashlib.md5(b"".join(f.read_bytes() for f in code if f.is_file())).hexdigest()
     return registre.empreinte(y, {**reglages, "medias": h.hexdigest(), "lecteur": lecteur})
 
 
