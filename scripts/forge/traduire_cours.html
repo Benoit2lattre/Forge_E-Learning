@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Traduction du cours — Forge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--fond:#14171c;--carte:#1d222a;--bord:#353c48;--texte:#e6e8ec;--texte2:#a3abb8;--accent:#e0b989;--ok:#7fb08a;--lien:#8fb8ff;--champ:#12151a;--focus:#ffcd00}
+body.clair{--fond:#f7f6f4;--carte:#fff;--bord:#cdc9c0;--texte:#1a1815;--texte2:#615c52;--accent:#28406b;--ok:#5c8a66;--lien:#1d5fbf;--champ:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+header{position:sticky;top:0;background:#14213d;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:2}
+header h1{font-size:16px;margin:0;flex:1}
+header h1 small{font-weight:400;opacity:.8;margin-left:8px}
+header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:4px 10px;cursor:pointer}
+main{max-width:1050px;margin:0 auto;padding:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--texte2);margin:22px 0 8px}
+.aide{color:var(--texte2);font-size:13px;margin:0 0 10px}
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.carte.relu{border-left:4px solid var(--ok)}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.quoi{font-size:12px;color:var(--texte2);margin-bottom:4px}
+.source{padding:7px 10px;border-radius:6px;background:rgba(127,127,127,.12);overflow-wrap:anywhere}
+input[type=text],textarea{width:100%;background:var(--champ);border:1px solid var(--bord);border-radius:6px;padding:7px 10px}
+textarea{resize:vertical;min-height:38px}
+a{color:var(--lien);overflow-wrap:anywhere}
+.ctx{font-size:13px;color:var(--texte2);margin:2px 0 6px;padding-left:12px}
+.prop{font-size:13px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prop button,.actions button{border:1px solid var(--bord);background:transparent;border-radius:6px;padding:3px 10px;cursor:pointer}
+.actions{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;flex-wrap:wrap}
+.actions label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#msg{position:fixed;bottom:10px;right:16px;font-size:13px;color:var(--texte2)}
+@media (max-width:760px){.ligne{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titre">Traduction du cours</h1>
+  <span id="compte"></span>
+  <button id="b-theme" title="Thème clair ou sombre">◐</button>
+  <button id="b-quitter" title="Enregistrer et arrêter le serveur">Enregistrer et quitter</button>
+</header>
+<main>
+  <h2>Textes du cours</h2>
+  <p class="aide">Le titre, la description, les objectifs et les textes des éditions (mentions, pied de page) : la couverture du PDF, l'accueil du lecteur et le champ {cours} des diapositives traduites les reprennent. Les noms propres (école, enseignant, code) restent tels quels.</p>
+  <div id="textes"></div>
+  <h2>Liens</h2>
+  <p class="aide">Chaque adresse trouvée dans les capsules, les questions et les exercices du cours, avec les textes qui la portent. Donnez l'adresse à utiliser dans la langue cible, ou laissez vide pour garder la même. Pour Wikipédia, la page équivalente proposée vient du lien entre langues de l'article : vérifiez-la (une section n'est pas reprise).</p>
+  <div id="liens"></div>
+</main>
+<div id="msg" role="status"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let D = null, attente = {}, minuteur = 0;
+try { if (localStorage.getItem("forge-theme") === "clair") document.body.classList.add("clair"); } catch (e) {}
+$("b-theme").onclick = () => { const c = document.body.classList.toggle("clair"); try { localStorage.setItem("forge-theme", c ? "clair" : "sombre"); } catch (e) {} };
+const message = t => { $("msg").textContent = t; };
+function noter(e) { attente[e.cle] = { cle: e.cle, cible: e.cible, relu: !!e.relu }; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 700); compter(); }
+async function envoyer() {
+  const lot = Object.values(attente); attente = {}; if (!lot.length) return;
+  try { const r = await (await fetch("/api/enregistrer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ elements: lot }) })).json();
+    message(r.ok ? "Enregistré" : "Erreur"); }
+  catch (e) { message("Serveur injoignable : la fenêtre de commande est-elle encore ouverte ?"); lot.forEach(x => attente[x.cle] = x); }
+}
+function compter() { const n = D.elements.filter(e => e.relu).length; $("compte").textContent = n + " / " + D.elements.length + " relus"; }
+function el(tag, attrs, ...enfants) { const e = document.createElement(tag); Object.assign(e, attrs || {}); enfants.forEach(x => x != null && e.append(x)); return e; }
+function relu(e, carte) {
+  const cb = el("input", { type: "checkbox", checked: !!e.relu });
+  cb.onchange = () => { e.relu = cb.checked; carte.classList.toggle("relu", e.relu); noter(e); };
+  carte.classList.toggle("relu", !!e.relu);
+  return el("label", {}, cb, "Relu");
+}
+function quoi(cle) {
+  if (cle === "cours/titre") return "Titre du cours";
+  if (cle === "cours/description") return "Description";
+  if (cle.startsWith("cours/objectifs/")) return "Objectif " + (+cle.split("/")[2] + 1);
+  if (cle.startsWith("edition/")) return "Texte d'une édition";
+  return cle;
+}
+function texte(e) {
+  const carte = el("div", { className: "carte" });
+  const champ = el(e.source.length > 80 ? "textarea" : "input", { type: "text", value: e.cible || "", lang: D.langue, placeholder: "Traduction" });
+  champ.oninput = () => { e.cible = champ.value; noter(e); };
+  carte.append(el("div", { className: "quoi" }, quoi(e.cle)),
+    el("div", { className: "ligne" }, el("div", { className: "source", lang: "fr" }, e.source), champ),
+    el("div", { className: "actions" }, relu(e, carte)));
+  return carte;
+}
+function lien(e) {
+  const carte = el("div", { className: "carte" });
+  const ctx = el("div", { className: "ctx" }); (e.textes || []).forEach(t => ctx.append(el("div", {}, t)));
+  const champ = el("input", { type: "text", value: e.cible || "", placeholder: "Même adresse que l'original", spellcheck: false });
+  const tester = el("a", { href: e.cible || e.source, target: "_blank", rel: "noopener", textContent: "Ouvrir ↗" });
+  champ.oninput = () => { e.cible = champ.value.trim(); tester.href = e.cible || e.source; noter(e); };
+  carte.append(el("div", { className: "quoi" }, "Lien"), ctx,
+    el("div", { className: "ligne" },
+      el("div", { className: "source" }, el("a", { href: e.source, target: "_blank", rel: "noopener", textContent: decodeURI(e.source) })),
+      champ));
+  if (e.proposition) {
+    const b = el("button", { type: "button", textContent: "Reprendre" });
+    b.onclick = () => { champ.value = e.proposition; champ.oninput(); };
+    carte.append(el("div", { className: "prop" }, "Wikipédia propose :",
+      el("a", { href: e.proposition, target: "_blank", rel: "noopener", textContent: decodeURI(e.proposition) }), b));
+  }
+  carte.append(el("div", { className: "actions" }, tester, relu(e, carte)));
+  return carte;
+}
+$("b-quitter").onclick = async () => { await envoyer(); try { await fetch("/api/quitter", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = "<p style='padding:30px'>Enregistré. Le serveur est arrêté : vous pouvez fermer cet onglet.</p>"; };
+addEventListener("pagehide", () => { const lot = Object.values(attente);
+  if (lot.length) navigator.sendBeacon("/api/enregistrer", new Blob([JSON.stringify({ elements: lot })], { type: "application/json" })); });
+(async () => {
+  try { D = await (await fetch("/api/donnees")).json(); } catch (e) { message("Serveur injoignable."); return; }
+  $("titre").textContent = D.titre; $("titre").append(el("small", {}, "traduction français → " + (D.langue === "en" ? "anglais" : D.langue)));
+  const T = D.elements.filter(e => !e.cle.startsWith("lien/")), L = D.elements.filter(e => e.cle.startsWith("lien/"));
+  T.forEach(e => $("textes").append(texte(e)));
+  if (!L.length) $("liens").append(el("p", { className: "aide" }, "Aucun lien dans les sources du cours."));
+  L.forEach(e => $("liens").append(lien(e)));
+  compter();
+})();
+</script>
+</body>
+</html>

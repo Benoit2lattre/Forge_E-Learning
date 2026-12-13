@@ -1077,6 +1077,20 @@ def _gift_reponses(q, d, rapport=None):
 CHAMPS_TEXTE = ("question", "feedback", "feedback_juste", "feedback_faux", "reponse_attendue")
 
 
+COURS_LIENS: str | None = None          # cours de la conversion (--cours) : sa table des liens suit les traductions
+
+
+def _liens(lang: str) -> dict:
+    """Table des liens du cours pour ``lang`` (traduction du cours, voir scripts/forge/traduction_cours.py)."""
+    if not COURS_LIENS:
+        return {}
+    try:
+        import trad_cours
+        return trad_cours.pour_cours(COURS_LIENS, lang)["liens"]
+    except Exception:
+        return {}
+
+
 def _localiser(q: dict, lang: str, base: str) -> dict:
     """Renvoie la version de la question dans la langue ``lang`` (catégorie préfixée par la langue), ou ``None`` sans traduction."""
     v = {k: val for k, val in q.items() if k != "traductions"}
@@ -1088,6 +1102,9 @@ def _localiser(q: dict, lang: str, base: str) -> dict:
             if k not in t:
                 v.pop(k, None)      # rien de la langue de base ne doit fuiter dans la traduction
         v.update(t)
+        if _liens(lang):                                  # adresses de la langue (Wikipédia anglais…)
+            import trad_cours
+            v.update({k: trad_cours.liens_profond(v[k], _liens(lang)) for k in t if k in v})
         v["titre"] = f"{q['titre']}-{lang.upper()}"
     parts = v["categorie"].split("/")
     i = 2 if parts[:2] == ["$course$", "top"] else 0
@@ -1106,6 +1123,9 @@ def _fusion_multilang(q: dict, base: str) -> dict:
     if not tr:
         return {k: v for k, v in q.items() if k != "traductions"}
     v = {k: val for k, val in q.items() if k != "traductions"}
+    if any(_liens(l) for l in tr):
+        import trad_cours
+        tr = {l: trad_cours.liens_profond(t, _liens(l)) for l, t in tr.items()}
     langs = {base: q, **tr}
     for c in CHAMPS_TEXTE:
         if c in q:
@@ -1629,6 +1649,8 @@ def appliquer_cours(a) -> list:
     except Exception as e:                           # cours inconnu ou illisible : on le dit, on continue sans lui
         return [f"Cours « {a.cours} » non appliqué : {e}"]
     a._cours = r
+    global COURS_LIENS
+    COURS_LIENS = r.get("cours")
     if not getattr(a, "profil", None) and r["profil"]:
         a.profil = r["profil"]
     if hasattr(a, "categorie") and a.categorie is None and r["categorie"]:

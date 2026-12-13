@@ -83,7 +83,7 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
       <button id="b-fait" class="fait" title="Marquer l'étape relue et passer à la suivante (Ctrl+Entrée)">✓ Relue</button>
       <button id="b-suiv">Suivante →</button>
     </div>
-    <p class="aide">Les formules (fond beige) et les expressions de tirage (fond bleu, <code>{=…}</code>) sont verrouillées : traduisez le texte autour.
+    <p class="aide">Les formules (fond beige) et les expressions de tirage (fond bleu, <code>{=…}</code>) sont verrouillées : traduisez le texte autour. Une « phrase calculée » est fabriquée par le code de la fiche : ses valeurs (fond bleu) peuvent être déplacées, ou retirées si la langue n'en a pas besoin (un pluriel).
       Pour déplacer une formule, coupez-la (<kbd>Ctrl</kbd>+<kbd>X</kbd>) et collez-la (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ou réinsérez-la avec les boutons sous la case ; double-clic sur une formule pour corriger son LaTeX.
       <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. Chaque modification est enregistrée dans le fichier de traduction de la fiche ; à droite, l'exercice réel est reconstruit à chaque enregistrement.</p>
   </div>
@@ -114,7 +114,8 @@ const formuleSeule = s => !/\p{L}/u.test(s.replace(MOTIF, ""));
 const texExpr = t => t.replace(/\{=([^{}]*)\}/g, (m, e) => "\\boxed{\\text{" + e.replace(/[\\{}$_^%&#]/g, c => c === "\\" ? "\\textbackslash " : "\\" + c) + "}}");
 function rendre(src) {
   const c = document.createElement("span"); c.className = "chip"; c.contentEditable = "false"; c.dataset.src = src; c.title = src;
-  if (src.startsWith("{=")) { c.classList.add("expr"); c.textContent = src; return c; }
+  if (src.startsWith("{=")) { c.classList.add("expr");                       // valeur calculée : courte, le code au survol
+    c.textContent = src.length > 30 ? src.slice(0, 22) + "…}" : src; return c; }
   if (src.startsWith("<")) { c.classList.add("html"); c.textContent = /^<br\s*\/?>$/i.test(src) ? "↵" : src; return c; }
   const tex = src.replace(/^\\\(|\\\)$|^\\\[|\\\]$|^\$\$|\$\$$|^\$|\$$/g, ""), bloc = src.startsWith("\\[") || src.startsWith("$$");
   try { if (window.MathJax && MathJax.tex2svg) { c.appendChild(MathJax.tex2svg(texExpr(tex), { display: bloc })); return c; } } catch (e) {}

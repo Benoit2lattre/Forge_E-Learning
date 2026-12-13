@@ -209,6 +209,8 @@ Dans l'atelier, écran « Exercices » : « Traduire » ouvre le relecteur�
 
 **Aperçu complet.** `index.html?apercu` montre toutes les étapes d'un coup, résolues, sans répondre : pratique pour relire un exercice, traduit ou non (`&seed=1` fixe le tirage).
 
+**Phrases fabriquées par le code de la fiche.** Un calcul (`donnees.calculs`) ou une expression `{=…}` peut fabriquer du texte : `'Dans les parenthèses : ' + p.o + ' + ' + q.o + …`, `{=['Défaillance : R < C', 'Sécurité : R > C'][j]}`. La préparation de la traduction repère ces **phrases calculées** : une suite de chaînes et de valeurs réunies par `+` (ou une chaîne ```…${x}…```), dont au moins une chaîne est du texte (des mots ; pas un code comme `'loinG'`, ni du LaTeX). Chacune devient un texte à traduire d'un bloc, rangé à l'étape qui l'affiche, ses valeurs en `{=…}` verrouillés que l'on peut déplacer, ou retirer si la langue n'en a pas besoin (un pluriel). La page traduite réécrit la phrase dans le code (`('' + 'texte' + (valeur) + …)`) ; le calcul lui-même ne change pas. Une phrase sans traduction reste en français, et la construction le signale. Une valeur n'entre dans la phrase que si cela ne change pas le calcul (`a * 2 + ' kg'` : seul `' kg'` est réécrit). Les chaînes qui servent de code (comparées, choisies dans une liste de `tirage`) ne sont jamais traduites.
+
 ## Exemples ([`exemples/`](https://github.com/Benoit2lattre/Forge_E-Learning/tree/main/outils/exoforge/exemples))
 
 | Fiche | Montre |

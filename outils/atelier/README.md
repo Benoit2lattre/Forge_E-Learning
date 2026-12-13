@@ -45,6 +45,12 @@ L'écran **Cours** montre la fiche du cours choisi (titre, domaine, langues, ét
 
 En ligne de commande : `python scripts/forge/cours.py liste`, `montrer <nom>`, `verifier [<nom>]`, `proposer <nom>`. Formats : [cours.yaml](FORMAT_cours.md), [registre.yaml et version.yaml](FORMAT_registre.md).
 
+### Traduire le cours
+
+Certains textes n'appartiennent ni à une capsule, ni à une question, ni à un exercice : le titre du cours, sa description, ses objectifs, et les textes de ses éditions (mentions, pied de page). Et une traduction change les mots, jamais les adresses : un lien vers Wikipédia en français reste en français. Pour chaque langue du cours (fiche du cours, champ « Langues »), le bouton « Traduire le cours (EN) » ouvre un relecteur : les textes du cours, puis chaque lien trouvé dans ses capsules, questions et exercices, avec les textes qui le portent. Pour une page Wikipédia, l'outil propose la page équivalente donnée par Wikipédia (lien entre langues de l'article ; une section n'est pas reprise : vérifiez). Une adresse laissée vide reste la même.
+
+La traduction s'écrit dans `data/cours/<cours>/traductions/<langue>.yaml` et vaut pour tous les outils, à leur prochaine construction : couverture du PDF, accueil et crédits du lecteur, champ `{cours}` des diapositives traduites, liens des capsules (volet « Texte », zones cliquables sur l'image, PDF), des questions (versions traduites et bilingues de QuizForge) et des exercices (version traduite d'ExoForge). Les noms propres (école, enseignant, code) restent tels quels. En ligne de commande : `python scripts/forge/traduire_cours.py mmc --langue en`.
+
 ## Questions (QuizForge)
 
 ![L'écran Questions : classeurs, validation et conversion pour Moodle](../../_static/captures/atelier/questions.png)

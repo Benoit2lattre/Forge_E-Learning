@@ -45,6 +45,12 @@ NOMS = {"titre": "Titre", "cours": "Cours", "enonce": "Énoncé", "texte": "Text
 
 def libelle(chemin: str) -> str:
     """Nom lisible d'un chemin de la fiche (``etapes/2/options/1/retour`` → « Option 2 › Retour »)."""
+    if chemin.startswith("code/donnees/calculs/"):                 # phrase fabriquée par un calcul
+        k, n = chemin.split("/")[3], chemin.split("/")[-1]
+        return f"Phrase calculée {int(n) + 1} (calcul {k})"
+    if chemin.startswith("code/"):                                  # phrase d'une expression {=…} d'un texte
+        p = chemin.split("/")
+        return libelle("/".join(p[1:-2])) + f" › phrase calculée {int(p[-1]) + 1}"
     p = chemin.split("/")
     if p[0] == "etapes":
         p = p[2:]
@@ -85,6 +91,8 @@ class Seance:
         groupes, ordre = {}, []
         for e in doc.get("elements") or []:
             p = e["chemin"].split("/")
+            if p[0] == "code":                                      # phrase du code : à l'étape qui l'affiche
+                p = p[1:-2] if p[1] != "donnees" else self._etape_du_calcul(p[3])
             if p[0] == "etapes":
                 k = int(p[1])
                 et = etapes[k] if k < len(etapes) else {}
@@ -106,14 +114,30 @@ class Seance:
         return {"ok": True, "fiche": self.fiche.name, "titre": self.cfg.get("titre", ""), "langue": self.langue,
                 "groupes": [groupes[g] for g in ordre]}
 
+    def _etape_du_calcul(self, nom: str) -> list:
+        """Chemin (découpé) de la première étape dont un texte utilise le calcul ``nom``, directement ou par un autre
+        calcul qui s'en sert (``P1 = G(…)``) ; sinon le début."""
+        calculs = (self.cfg.get("donnees") or {}).get("calculs") or {}
+        noms, avant = {nom}, None
+        while noms != avant:
+            avant = set(noms)
+            noms |= {k for k, c in calculs.items() if isinstance(c, str) and any(re.search(rf"\b{re.escape(x)}\b", c) for x in avant)}
+        motif = re.compile(r"\{=[^{}]*\b(" + "|".join(map(re.escape, sorted(noms))) + r")\b")
+        for k, et in enumerate(self.cfg.get("etapes") or []):
+            if any(motif.search(t) for _, t in T.chaines(et)):
+                return ["etapes", str(k)]
+        if any(motif.search(t) for _, t in T.chaines(self.cfg.get("conclusion") or {})):
+            return ["conclusion"]
+        return ["donnees"]
+
     def enregistrer(self, data: dict) -> dict:
         """``{champs: {chemin: texte}, relu: bool, groupe: [chemins]}`` → fichier de traduction de la fiche."""
         with self.verrou:
             doc = T.lire(self.fiche, self.langue)
             par = {e["chemin"]: e for e in doc.get("elements") or []}
             for ch, texte in (data.get("champs") or {}).items():
-                if ch in par:
-                    par[ch]["cible"] = T.normal(texte)
+                if ch in par:                                       # phrase du code : espaces gardées (« ' ; puis… »)
+                    par[ch]["cible"] = texte if ch.startswith("code/") else T.normal(texte)
             if "relu" in data:
                 for ch in data.get("groupe") or []:
                     if ch in par:
@@ -127,7 +151,7 @@ class Seance:
         self.construire_fr()
         code = (self.sortie / "index.html").read_text(encoding="utf-8")
         if langue != "fr":
-            t = T.page_traduite(code, T.traductions(self.fiche, langue), langue)
+            t = T.page_traduite(code, T.traductions(self.fiche, langue), langue, liens=T.liens_fiche(self.fiche, langue))
             code = t or code
         return code
 

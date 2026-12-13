@@ -226,6 +226,19 @@ def _traductions_pas(q: dict, src: str, langue: str) -> dict:
     return out
 
 
+def _champs_langue(champs: dict, h: dict | None, langue: str) -> dict:
+    """Champs de l'édition pour une diapositive traduite : le titre du cours dans la langue, s'il est traduit
+    (traduction du cours) ; les autres champs (école, code, promo, enseignant) restent tels quels."""
+    if not champs or not h or not champs.get("cours"):
+        return champs
+    try:
+        import trad_cours
+        tab = trad_cours.pour_cours(h.get("cours"), langue)
+        return dict(champs, cours=trad_cours.traduire_texte(champs["cours"], tab))
+    except Exception:
+        return champs
+
+
 def plan_langues(y: Path, chap: dict, h: dict | None, journal=print) -> list[dict]:
     """Prépare les diapositives traduites (H14), sans PowerPoint : pour chaque autre langue du chapitre et chaque
     diaporama, les diapositives qui ont des textes traduits et leur table de traduction.
@@ -276,10 +289,11 @@ def plan_langues(y: Path, chap: dict, h: dict | None, journal=print) -> list[dic
             rels = sorted({r for q in pas if q["source"]["diapo"] in diapos
                            for r in [q.get("fond")] + [o.get("fichier") for o in q.get("objets") or [] if o.get("type") == "apparition"]
                            if r})
+            champs_l = _champs_langue(champs, h, l)            # {cours} dans la langue (traduction du cours)
             x = {"langue": l, "fichier": fichier, "chemin": str(chemin), "md5": md5, "diapos": diapos,
-                 "traductions": {n: t[n] for n in diapos}, "rels": rels, "publics": pub, "champs": champs, "masque": masque,
+                 "traductions": {n: t[n] for n in diapos}, "rels": rels, "publics": pub, "champs": champs_l, "masque": masque,
                  "modele": str(modele) if modele else None, "modele_md5": _md5(modele) if modele else None, "largeur": largeur}
-            x["cle"] = hashlib.md5(json.dumps([l, pub, champs, masque, largeur, x["modele_md5"]], sort_keys=True)
+            x["cle"] = hashlib.md5(json.dumps([l, pub, champs_l, masque, largeur, x["modele_md5"]], sort_keys=True)
                                    .encode("utf-8")).hexdigest()[:10]
             travaux.append(x)
     return travaux

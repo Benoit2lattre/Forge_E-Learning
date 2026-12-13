@@ -150,8 +150,8 @@ class Tache:
             elif "⏸ pause" in ligne or "-- pause --" in ligne:
                 self.rec = "pause"
         if "ouvrir" not in self.liens:
-            m = ADRESSE.search(ligne)
-            if m and self.outil == "capsuleforge":
+            m = ADRESSE.search(ligne)                     # page locale d'un écran (relecteur…), quel que soit l'outil
+            if m:
                 self.liens = dict(self.liens, ouvrir=m.group(0))
         self.lignes.append(ligne)
         if len(self.lignes) > MAX_LIGNES:
@@ -218,6 +218,7 @@ class Atelier:
         self.arreter = lambda: None            # remplacé par srv.shutdown
         self.journal = chemins.DATA / "_atelier" / "journal.jsonl"
         self.actions = {"exoforge.construire": self.a_exo_construire, "exoforge.traduire": self.a_exo_traduire,
+                        "cours.traduire": self.a_cours_traduire,
                         "quiz.traduire": self.a_quiz_traduire, "capsule.pptx": self.a_cap_pptx,
                         "capsule.transcrire": self.a_cap_transcrire, "capsule.relire": self.a_cap_relire,
                         "capsule.traduire": self.a_cap_traduire, "capsule.voix": self.a_cap_voix,
@@ -937,6 +938,15 @@ class Atelier:
             raise ValueError("langue inconnue")
         return Tache(self.nouvel_id(), f"Traduire « {f.name} » ({langue})", "quizforge",
                      [PY, str(QB.QUIZFORGE), "traduire", str(f), "--langue", langue, "--sans-navigateur"])
+
+    def a_cours_traduire(self, p: dict) -> Tache:
+        """Relecteur de la traduction d'un cours (textes et liens, ``traduire_cours.py``), ouvert dans un onglet."""
+        c = K.trouver(str(p.get("cours") or ""))
+        langue = p.get("langue") or "en"
+        if not re.fullmatch(r"[a-z]{2}", langue):
+            raise ValueError("langue inconnue")
+        return Tache(self.nouvel_id(), f"Traduire le cours « {c['nom']} » ({langue})", "forge",
+                     [PY, str(chemins.SCRIPTS / "forge" / "traduire_cours.py"), c["nom"], "--langue", langue, "--sans-navigateur"])
 
     def a_exo_traduire(self, p: dict) -> Tache:
         """Relecteur de traduction d'une fiche ExoForge (``traduire.py``), ouvert dans un onglet."""

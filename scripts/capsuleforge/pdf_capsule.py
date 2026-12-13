@@ -80,6 +80,13 @@ def _texte_dit(q: dict, langue: str, src: str) -> str:
         or (q.get("texte") or "")
 
 
+_LIENS_LANGUE: dict = {}          # adresses des liens dans la langue du PDF (traduction du cours), posées par page()
+
+
+def _u(url: str) -> str:
+    return _LIENS_LANGUE.get(url, url)
+
+
 def _liens(t: str, liens, langue: str) -> str:
     """Texte échappé, chaque texte lié devenu un lien."""
     morceaux, reste = [], t
@@ -91,7 +98,7 @@ def _liens(t: str, liens, langue: str) -> str:
             break
         i, l = mieux
         morceaux.append(_e(reste[:i], langue))
-        morceaux.append(f'<a href="{html.escape(l[1])}">{_e(l[0], langue)}</a>')
+        morceaux.append(f'<a href="{html.escape(_u(l[1]))}">{_e(l[0], langue)}</a>')
         reste = reste[i + len(l[0]):]
     return "".join(morceaux)
 
@@ -109,7 +116,7 @@ def _balises(t: str, b: dict, langue: str) -> str:
         st = ";".join(css[c] for c in styles.get(m.group(1), "") if c in css)
         corps = re.sub(r"</?\d+>", "", m.group(2))
         if urls.get(m.group(1)):
-            out.append(f'<a href="{html.escape(urls[m.group(1)])}" style="{st}">{_e(corps, langue)}</a>')
+            out.append(f'<a href="{html.escape(_u(urls[m.group(1)]))}" style="{st}">{_e(corps, langue)}</a>')
         else:
             out.append(f'<span style="{st}">{_liens(corps, b.get("l"), langue)}</span>')
         pos = m.end()
@@ -121,7 +128,7 @@ def _liens_image(im: str, donnees: dict) -> str:
     """Liens de la diapositive posés sur son image (zones relevées à l'export) : cliquables dans le PDF."""
     out = []
     for x, y, l, h, url in (donnees.get("liens_images") or {}).get(im) or []:
-        out.append(f'<a class="lien-img" href="{html.escape(url)}" title="{html.escape(url)}" '
+        out.append(f'<a class="lien-img" href="{html.escape(_u(url))}" title="{html.escape(_u(url))}" '
                    f'style="left:{100 * x:.3f}%;top:{100 * y:.3f}%;width:{100 * l:.3f}%;height:{100 * h:.3f}%"></a>')
     return "".join(out)
 
@@ -146,7 +153,10 @@ def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: st
     L = donnees.get("langues") or {}
     src = L.get("source") or "fr"
     langue = langue if langue in [src] + list(L.get("autres") or []) else src
-    hab = donnees.get("habillage") or {}
+    hab = dict(donnees.get("habillage") or {})
+    hab.update(((hab.get("tr") or {}).get(langue)) or {})          # titre du cours, mentions… dans la langue
+    _LIENS_LANGUE.clear()
+    _LIENS_LANGUE.update(((donnees.get("liens_tr") or {}).get(langue)) or {})
     couleurs = hab.get("couleurs") or {}
     principal = couleurs.get("navy") or "#14213D"
     titre = _tr(donnees, "titre", langue, src) or "Capsule"

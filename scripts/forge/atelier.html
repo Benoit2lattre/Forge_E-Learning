@@ -668,7 +668,10 @@ async function ficheCours(zone, nom) {
     el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: async () => {
       const fiche = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value]));
       fiche.derive_de = derive.value || null; fiche.inclut = inclut.map(l => l.firstChild).filter(b => b.checked).map(b => b.value);
-      if (await actionCours({ action: "fiche", nom, fiche }, "Fiche enregistrée.")) recharger(); } }, "Enregistrer la fiche")));
+      if (await actionCours({ action: "fiche", nom, fiche }, "Fiche enregistrée.")) recharger(); } }, "Enregistrer la fiche"),
+      (c.langues || []).filter(l => l !== "fr").map(l => el("button", { class: "btn second", type: "button",
+        title: "Traduire les textes du cours (titre, description, objectifs, textes des éditions) et choisir l'adresse de chaque lien dans cette langue (Wikipédia…)",
+        onclick: () => lancerAvecEcran("cours.traduire", { cours: nom, langue: l }) }, `Traduire le cours (${l.toUpperCase()})`))));
   // documents
   const docs = Object.entries(c.documents || {});
   const typeDoc = el("select", {}, Object.entries(d.documents).map(([k, l]) => el("option", { value: k }, l)));

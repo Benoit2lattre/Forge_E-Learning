@@ -5,7 +5,10 @@ par texte affiché (chemin dans la fiche, texte source, traduction, relu oui/non
 
 - :func:`preparer` crée ou complète ce fichier (textes nouveaux ou modifiés ; un texte qui n'est qu'une formule est
   recopié ; ``depuis`` reprend les traductions faites dans une capsule) ;
-- :func:`page_traduite` applique la traduction à la page construite (textes de la fiche et interface du moteur) ;
+- :func:`page_traduite` applique la traduction à la page construite (textes de la fiche, phrases de son code,
+  interface du moteur) ;
+- les phrases fabriquées par le code de la fiche (``donnees.calculs``, expressions ``{=…}`` des textes) sont des
+  éléments ``code/<chemin>/<numéro>`` (voir :mod:`textes_code`) : traduites d'un bloc, valeurs verrouillées ;
 - ``build.py <fiche> --langue en`` construit la version anglaise, ``traduire.py`` ouvre le relecteur.
 
 Les chemins (``etapes/2/options/1/retour``) suivent la structure de la fiche ; ce sont aussi ceux de la configuration
@@ -22,6 +25,8 @@ import time
 from pathlib import Path
 
 import yaml
+
+import textes_code as TC
 
 #: clés d'une fiche dont la valeur est un texte affiché (traduisible) ; ``entetes`` et ``options`` : listes de textes
 TEXTES_FICHE = {"titre", "cours", "message", "texte", "enonce", "indice", "solution", "retour", "retour_juste",
@@ -84,6 +89,43 @@ def textes_fiche(obj, chemin: str = ""):
     elif isinstance(obj, list):
         for i, x in enumerate(obj):
             yield from textes_fiche(x, f"{chemin}/{i}")
+
+
+def chaines(obj, chemin: str = ""):
+    """Produit ``(chemin, texte)`` de chaque chaîne de la fiche (hors ``latex``)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k != "latex":
+                yield from chaines(v, f"{chemin}/{k}" if chemin else str(k))
+    elif isinstance(obj, list):
+        for i, x in enumerate(obj):
+            yield from chaines(x, f"{chemin}/{i}")
+    elif isinstance(obj, str):
+        yield chemin, obj
+
+
+def phrases_code(cfg: dict):
+    """Produit ``(chemin, phrase)`` des phrases fabriquées par le code de la fiche : ``code/donnees/calculs/<nom>/<n>``
+    pour un calcul, ``code/<chemin du texte>/<i>/<n>`` pour l'expression ``{=…}`` n° ``i`` d'un texte."""
+    calculs = (cfg.get("donnees") or {}).get("calculs") or {}
+    for k, code in calculs.items():
+        if isinstance(code, str):
+            for n, t in enumerate(TC.phrases(code)):
+                if t:
+                    yield f"code/donnees/calculs/{k}/{n}", t
+    for chemin, texte in chaines(cfg):
+        if chemin.startswith("donnees/calculs/"):
+            continue
+        for i, e in enumerate(TC.chips(texte)):
+            for n, t in enumerate(TC.phrases(e)):
+                if t:
+                    yield f"code/{chemin}/{i}/{n}", t
+
+
+def lire_chemin(obj, chemin: str):
+    for p in chemin.split("/"):
+        obj = obj[int(p)] if isinstance(obj, list) else obj[p]
+    return obj
 
 
 def poser(obj, chemin: str, valeur) -> None:
@@ -170,12 +212,27 @@ def preparer(fiche: Path, langue: str, depuis: Path | None = None, journal=print
         if not x["cible"] and chemin in capsule and normal(capsule[chemin].get("source")) == src:
             x["cible"] = capsule[chemin]["cible"]; n_cap += 1
         elts.append(x)
+    n_code = 0
+    par_phrase = {}                                     # même phrase ailleurs dans le même calcul ou texte
+    for e in ancien.get("elements") or []:
+        if str(e.get("chemin", "")).startswith("code/") and e.get("cible"):
+            par_phrase[(e["chemin"].rsplit("/", 1)[0], e.get("source"))] = e
+    for chemin, texte in phrases_code(cfg):            # phrases du code : texte gardé tel quel (espaces comprises)
+        e = par_chemin.get(chemin)
+        if e and e.get("source") == texte:
+            x = {"chemin": chemin, "source": texte, "cible": e.get("cible") or "", "relu": bool(e.get("relu"))}
+        else:
+            v = par_phrase.get((chemin.rsplit("/", 1)[0], texte))
+            x = {"chemin": chemin, "source": texte, "cible": (v or {}).get("cible") or "", "relu": bool((v or {}).get("relu"))}
+        n_code += 1
+        elts.append(x)
     doc = {"source": "fr", "langue": langue, "fiche": fiche.name, "elements": elts}
     f = ecrire(fiche, langue, doc)
     journal(f"  {f.name} : {len(elts)} texte(s), {sum(1 for x in elts if x['cible'])} traduit(s), "
             f"{sum(1 for x in elts if x['relu'])} relu(s)"
             + (f" ; {n_cap} repris de la capsule" if n_cap else "") + (f" ; {n_copie} formule(s) seule(s) recopiée(s)" if n_copie else "")
-            + (f" ; {n_perime} texte(s) modifié(s) dans la fiche, à relire" if n_perime else ""))
+            + (f" ; {n_perime} texte(s) modifié(s) dans la fiche, à relire" if n_perime else "")
+            + (f" ; dont {n_code} phrase(s) fabriquée(s) par le code de la fiche" if n_code else ""))
     return f
 
 
@@ -184,16 +241,32 @@ def traductions(fiche: Path, langue: str) -> dict:
     return {e["chemin"]: e for e in lire(fiche, langue).get("elements") or [] if e.get("cible")}
 
 
-def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None) -> str | None:
+def liens_fiche(fiche: Path, langue: str) -> dict:
+    """Table des liens des cours qui contiennent la fiche (traduction du cours : adresses dans la langue)."""
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "commun"))
+        import trad_cours
+        return trad_cours.pour_fichier(fiche, langue)["liens"]
+    except Exception:
+        return {}
+
+
+def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None, manquants: list | None = None,
+                  liens: dict | None = None) -> str | None:
     """Renvoie la page construite traduite (textes de la fiche, interface du moteur), ou ``None`` sans traduction.
 
     ``d`` : ``{chemin: élément}`` (``source``, ``cible``). Un texte modifié dans la fiche depuis sa traduction garde
-    son texte d'origine (ajouté à ``perimes``). Les sons du commentaire (langue source) sont retirés.
+    son texte d'origine (ajouté à ``perimes``). Les phrases du code de la fiche sont réécrites (:mod:`textes_code`) ;
+    une phrase sans traduction (ou dont la traduction a perdu une valeur) reste en français (ajoutée à ``manquants``).
+    Les sons du commentaire (langue source) sont retirés. ``liens`` : table des liens du cours (adresse d'origine →
+    adresse dans la langue), appliquée à tous les textes.
     """
     m = re.search(r'(<script id="config" type="application/json">)(.*?)(</script>)', code, re.S)
     if not m:
         return None
     cfg = json.loads(m.group(2))
+    origine = json.loads(m.group(2))
     n = 0
     for chemin, texte in list(textes_fiche(cfg)):
         e = d.get(chemin)
@@ -205,8 +278,14 @@ def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None) 
             continue
         poser(cfg, chemin, e["cible"])
         n += 1
+    n += _traduire_code(cfg, origine, d, manquants)
     if not n:
         return None
+    if liens:
+        for chemin, t in list(chaines(cfg)):
+            t2 = _liens_texte(t, liens)
+            if t2 != t:
+                poser(cfg, chemin, t2)
     for k in ("audios", "transcriptions", "reperes"):
         if k in cfg:
             cfg[k] = {}
@@ -217,6 +296,63 @@ def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None) 
     return page
 
 
+def _liens_texte(t: str, liens: dict) -> str:
+    for a in sorted(liens, key=len, reverse=True):
+        t = re.sub(re.escape(a) + r"(?=[\"'\s<>)\]]|$)", liens[a].replace("\\", "\\\\"), t)
+    return t
+
+
+def _cibles_code(prefixe: str, code: str, d: dict) -> dict:
+    """``{numéro: traduction}`` des phrases d'un code dont la source n'a pas changé ; une traduction qui porte une
+    accolade hors de ses ``{=…}`` est écartée (elle casserait l'expression qui la contient)."""
+    out = {}
+    for n, t in enumerate(TC.phrases(code)):
+        e = d.get(f"{prefixe}/{n}")
+        if e and t and e.get("source") == t and e.get("cible") and not re.search(r"[{}]", re.sub(r"\{=[^{}]*\}", "", e["cible"])):
+            out[n] = e["cible"]
+    return out
+
+
+def _traduire_code(cfg: dict, origine: dict, d: dict, manquants: list | None) -> int:
+    """Réécrit dans ``cfg`` les phrases du code (calculs, expressions ``{=…}`` des textes déjà traduits) ;
+    renvoie le nombre de phrases traduites."""
+    n = 0
+    calculs = (cfg.get("donnees") or {}).get("calculs") or {}
+    for k, code in list(calculs.items()):
+        if not isinstance(code, str):
+            continue
+        c = TC.Code(code)
+        tr, manques = _cibles_code(f"code/donnees/calculs/{k}", code, d), []
+        calculs[k] = c.reecrire(tr, manques=manques)
+        n += len(tr)
+        if manquants is not None:
+            manquants.extend(f"code/donnees/calculs/{k}/{x}" for x in manques)
+    for chemin, src in list(chaines(origine)):
+        if chemin.startswith("donnees/calculs/") or "{=" not in src:
+            continue
+        sources = TC.chips(src)
+        if not any(TC.phrases(e) for e in sources):
+            continue
+        final = lire_chemin(cfg, chemin)
+        libres = list(range(len(sources)))
+
+        def remplacer(m):
+            nonlocal n
+            e = m.group(1)
+            i = next((j for j in libres if normal(sources[j]) == normal(e)), None)     # le texte traduit a ses espaces
+            if i is None or not TC.phrases(sources[i]):                                  # réduites : on compare ainsi
+                return m.group(0)
+            libres.remove(i)
+            e = sources[i]
+            tr, manques = _cibles_code(f"code/{chemin}/{i}", e, d), []
+            n += len(tr)
+            if manquants is not None:
+                manquants.extend(f"code/{chemin}/{i}/{x}" for x in manques)
+            return "{=" + TC.Code(e).reecrire(tr, manques=manques) + "}"
+        poser(cfg, chemin, re.sub(r"\{=([^{}]*)\}", remplacer, final))
+    return n
+
+
 def construire_traduction(fiche: Path, langue: str, sortie_fr: Path) -> Path | None:
     """Version traduite d'un exercice déjà construit dans ``sortie_fr`` (``dist/exoforge/<id>/``) :
     ``dist/exoforge/<id>_<langue>/`` et ``<id>_<langue>_scorm12.zip``. Renvoie le paquet, ou ``None`` sans traduction."""
@@ -225,7 +361,9 @@ def construire_traduction(fiche: Path, langue: str, sortie_fr: Path) -> Path | N
     cfg = yaml.safe_load(fiche.read_text(encoding="utf-8")) or {}
     d = traductions(fiche, langue)
     perimes: list = []
-    page = page_traduite((sortie_fr / "index.html").read_text(encoding="utf-8"), d, langue, perimes)
+    manquants: list = []
+    page = page_traduite((sortie_fr / "index.html").read_text(encoding="utf-8"), d, langue, perimes, manquants,
+                         liens_fiche(fiche, langue))
     if not page:
         print(f"Pas de traduction {langue} pour {fiche.name} (préparez-la avec traduire.py)")
         return None
@@ -249,6 +387,9 @@ def construire_traduction(fiche: Path, langue: str, sortie_fr: Path) -> Path | N
     print(f"OK : {paquet}")
     if perimes:
         print(f"  {len(perimes)} texte(s) modifié(s) dans la fiche depuis la traduction : restés en français ({', '.join(perimes[:5])}…)")
+    if manquants:
+        print(f"  {len(manquants)} phrase(s) fabriquée(s) par le code de la fiche sans traduction : restées en français "
+              f"(à traduire avec traduire.py) : {', '.join(manquants[:4])}{' …' if len(manquants) > 4 else ''}")
     if a_relire:
         print(f"  {a_relire} texte(s) de la traduction pas encore relu(s)")
     return paquet

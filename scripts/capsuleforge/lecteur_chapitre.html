@@ -390,6 +390,9 @@ function traduireQuestion(q) {
   if (q.indices) q.indices = o.indices.map((t, i) => g("indices/" + i, t));
 }
 let voixL = LG.source, stL = LG.source;
+/* traduction du cours : adresse d'un lien dans la langue de l'écrit, textes de l'édition (titre du cours…) */
+const urlL = u => ((C.liens_tr || {})[stL] || {})[u] || u;
+const habT = k => (HAB && (((HAB.tr || {})[stL] || {})[k] || HAB[k])) || "";
 function appliquerLangues() {
   if (typeof majPdf === "function" && C) majPdf();
   const t = (o, k) => (o && o.tr && o.tr[stL] && o.tr[stL][k]) || null;
@@ -906,11 +909,11 @@ function surTrajet(o, t) { const p = o.trajet; if (!p || p.length < 2) return o.
 /* liens de la diapositive affichée : zones cliquables posées sur l'image (fractions de la diapositive), un lien
    par ligne de texte lié ; atteignables au clavier (Tab), ouverts dans un nouvel onglet */
 function liensImage(f, cache) {
-  const z = $("liens-img"); z.hidden = !!cache; if (z.dataset.f === f) return; z.dataset.f = f; z.textContent = "";
+  const z = $("liens-img"); z.hidden = !!cache; if (z.dataset.f === f + stL) return; z.dataset.f = f + stL; z.textContent = "";
   for (const r of (C.liens_images || {})[f] || []) {
-    const a = document.createElement("a"); a.href = r[4]; a.target = "_blank"; a.rel = "noopener";
+    const a = document.createElement("a"); a.href = urlL(r[4]); a.target = "_blank"; a.rel = "noopener";
     Object.assign(a.style, { left: 100 * r[0] + "%", top: 100 * r[1] + "%", width: 100 * r[2] + "%", height: 100 * r[3] + "%" });
-    a.title = r[4]; a.setAttribute("aria-label", T("Lien : {0}", r[4]));
+    a.title = urlL(r[4]); a.setAttribute("aria-label", T("Lien : {0}", urlL(r[4])));
     for (const ev of ["click", "pointerdown", "mousedown"]) a.addEventListener(ev, e => e.stopPropagation());
     z.appendChild(a); }
 }
@@ -1109,7 +1112,7 @@ function avecBalises(e, t, styles, urls, liens) {
   if (!/<\d+>/.test(t)) { avecLiens(e, t.replace(/<\/?\d+>/g, ""), liens); return; }
   let pos = 0; const RX = /<(\d+)>([\s\S]*?)<\/\1>/g, morceau = (txt, n) => {
     if (!txt) return; const fl = n ? (styles || {})[n] || "" : "", url = n && urls && urls[n];
-    const s = document.createElement(url ? "a" : "span"); if (url) { s.href = url; s.target = "_blank"; s.rel = "noopener"; }
+    const s = document.createElement(url ? "a" : "span"); if (url) { s.href = urlL(url); s.target = "_blank"; s.rel = "noopener"; }
     s.className = [...fl].filter(c => "gisc".includes(c)).map(c => "ds-" + c).join(" ");
     if (url) s.textContent = txt.replace(/<\/?\d+>/g, ""); else avecLiens(s, txt.replace(/<\/?\d+>/g, ""), liens); e.appendChild(s); };
   for (const m of t.matchAll(RX)) { morceau(t.slice(pos, m.index)); morceau(m[2], m[1]); pos = m.index + m[0].length; }
@@ -1124,7 +1127,7 @@ function avecLiens(e, t, liens) {
     for (const l of ok) { const i = reste.indexOf(l[0]); if (i >= 0 && (!mieux || i < mieux[0])) mieux = [i, l]; }
     if (!mieux) { e.appendChild(document.createTextNode(reste)); break; }
     if (mieux[0]) e.appendChild(document.createTextNode(reste.slice(0, mieux[0])));
-    const a = document.createElement("a"); a.href = mieux[1][1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = mieux[1][0];
+    const a = document.createElement("a"); a.href = urlL(mieux[1][1]); a.target = "_blank"; a.rel = "noopener"; a.textContent = mieux[1][0];
     e.appendChild(a); reste = reste.slice(mieux[0] + mieux[1][0].length); }
 }
 let etatDiapo = "";
@@ -1255,6 +1258,7 @@ function libelles() {
   for (const o of $("vitesse").options) o.textContent = "× " + (langueUI === "fr" ? o.value.replace(".", ",") : o.value);
   for (const o of $("voix").options) o.textContent = nomL(o.value) + (o.value !== LG.source ? T(" (synthèse)") : "");
   for (const o of $("parcours").options) { const c = C.parcours.find(x => x.id === o.value); if (c) o.textContent = (c.tr && c.tr[stL] && c.tr[stL].titre) || T(c.titre); }
+  if (HAB && HAB.pied) $("pied").textContent = habT("pied");                // pied de page de l'édition dans la langue
   bouton(); const bs = $("b-son"); bs.textContent = bs.getAttribute("aria-pressed") === "true" ? T("🔊 Son") : T("🔇 Muet"); $("b-cameo").textContent = cameoActif ? T("👤 Caméo") : T("👤 Sans caméo");
 }
 appliquerLangues();
@@ -1274,8 +1278,8 @@ function voileAccueil(ensuite) {
   const v = $("voile"); v.textContent = ""; v.hidden = false; v.classList.remove("quiz");
   if (HAB.logo) { const i = document.createElement("img"); i.className = "logo-accueil"; i.src = HAB.logo; i.alt = ""; v.appendChild(i); }
   const h = document.createElement("h3"); h.textContent = C.titre; v.appendChild(h);
-  for (const t of [HAB.cours, HAB.ligne, HAB.enseignant]) if (t) { const p = document.createElement("p"); p.textContent = t; v.appendChild(p); }
-  if (HAB.mentions) { const p = document.createElement("p"); p.className = "petit"; p.textContent = HAB.mentions; v.appendChild(p); }
+  for (const t of [habT("cours"), HAB.ligne, HAB.enseignant]) if (t) { const p = document.createElement("p"); p.textContent = t; v.appendChild(p); }
+  if (habT("mentions")) { const p = document.createElement("p"); p.className = "petit"; p.textContent = habT("mentions"); v.appendChild(p); }
   const b = document.createElement("div"); b.className = "boutons"; v.appendChild(b);
   const e = document.createElement("button"); e.className = "principal"; e.textContent = T("▶ Commencer"); e.onclick = ensuite; b.appendChild(e);
   typoDom(v); e.focus();
@@ -1283,7 +1287,7 @@ function voileAccueil(ensuite) {
 function credits(v) {
   if (!HAB || !(HAB.licence || HAB.mentions || HAB.enseignant)) return;
   const p = document.createElement("p"); p.className = "petit";
-  p.textContent = [HAB.cours, HAB.enseignant, HAB.licence, HAB.mentions].filter(Boolean).join(" · "); v.appendChild(p);
+  p.textContent = [habT("cours"), HAB.enseignant, habT("licence"), habT("mentions")].filter(Boolean).join(" · "); v.appendChild(p);
 }
 if (C.parcours.length > 1) { const s = $("parcours"); C.parcours.forEach(p => { const o = document.createElement("option"); o.value = p.id; o.textContent = p.titre; s.appendChild(o); });
   s.value = memo.lire("parcours", C.parcours[0].id); if (!s.value) s.value = C.parcours[0].id; parcours = C.parcours.find(p => p.id === s.value);

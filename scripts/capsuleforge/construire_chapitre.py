@@ -43,6 +43,9 @@ import format_chapitre as F
 import voix as voix_mod
 
 ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI.parent / "commun"))
+import trad_cours as TRC  # noqa: E402  (traduction du cours : textes de l'édition, adresses des liens)
+
 DEBIT_MP3 = 64000            # mono : 0,48 Mo par minute
 OBJETS = ("spot", "cadre", "pointeur", "cache", "image", "bulle")
 
@@ -269,7 +272,7 @@ def exercices_partie(p: dict, dossier: Path, sortie: Path, journal=print, trad_e
             df = TF.traductions(fiche, l)                # traduction de la fiche (relue avec ExoForge) : elle fait foi
             if df:
                 pf: list = []
-                t = TF.page_traduite(code, df, l, pf)
+                t = TF.page_traduite(code, df, l, pf, liens=TF.liens_fiche(fiche, l))
                 if perimees is not None:
                     perimees.extend(f"{fiche.name} › {c}" for c in pf)
                 e = df.get("titre")
@@ -387,8 +390,9 @@ def affichage(chap: dict) -> list[int]:
     return [float(m.group(1)), float(m.group(2))] if m and float(m.group(2)) else [16, 9]
 
 
-def habiller(h: dict | None, sortie: Path) -> dict | None:
-    """Données d'habillage pour le lecteur ; recopie le logo dans ``<sortie>/habillage/``."""
+def habiller(h: dict | None, sortie: Path, autres: list | None = None) -> dict | None:
+    """Données d'habillage pour le lecteur ; recopie le logo dans ``<sortie>/habillage/``. ``tr`` : les textes du cours
+    et de l'édition dans chaque autre langue (traduction du cours : titre, mentions, pied de page, licence)."""
     if not h:
         return None
     logo = None
@@ -403,7 +407,32 @@ def habiller(h: dict | None, sortie: Path) -> dict | None:
             "cours": ch.get("cours") or "", "ligne": " · ".join(x for x in (ch.get("code"), ch.get("ecole"), ch.get("annee"),
                                                                                  ch.get("promo")) if x),
             "enseignant": ch.get("enseignant") or "", "mentions": h.get("mentions") or "", "licence": h.get("licence") or "",
-            "police_texte": h.get("police_texte"), "police_titres": h.get("police_titres"), "polices_url": h.get("polices_url")}
+            "police_texte": h.get("police_texte"), "police_titres": h.get("police_titres"), "polices_url": h.get("polices_url"),
+            "tr": _hab_traduit(h, autres or [])}
+
+
+def _liens_langues(h: dict | None, dossier: Path, autres: list) -> dict:
+    """``{langue: {adresse d'origine: adresse}}`` : table des liens du cours de la capsule (traduction du cours)."""
+    out = {}
+    for l in autres:
+        t = (TRC.pour_cours(h.get("cours"), l) if h and h.get("cours") else TRC.pour_fichier(dossier, l))["liens"]
+        if t:
+            out[l] = t
+    return out
+
+
+def _hab_traduit(h: dict, autres: list) -> dict:
+    """``{langue: {cours, mentions, pied, licence}}`` : ce que la traduction du cours change (rien sinon)."""
+    out = {}
+    for l in autres:
+        tab = TRC.pour_cours(h.get("cours"), l)
+        ch = h.get("champs") or {}
+        x = {k: TRC.traduire_texte(v, tab) for k, v in (("cours", ch.get("cours")), ("mentions", h.get("mentions")),
+                                                         ("pied", h.get("pied")), ("licence", h.get("licence"))) if v}
+        x = {k: v for k, v in x.items() if v != {"cours": ch.get("cours")}.get(k, h.get(k))}
+        if x:
+            out[l] = x
+    return out
 
 
 def _medias_habillage(donnees: dict) -> list[str]:
@@ -645,6 +674,9 @@ def questions_ref(ref: dict, dossier: Path, cache: dict, journal=print, sec_id: 
             x["cle_tr"] = f"question/{ref['banque']}/{q.get('titre', '')}"
             tb = traductions_banque(q)
             if tb:
+                rep = cache.get(("dossier", ref["banque"]))
+                if rep:                                    # adresses des liens dans la langue (traduction du cours)
+                    tb = {l: TRC.liens_profond(t, TRC.pour_fichier(rep, l)["liens"]) for l, t in tb.items()}
                 x["tr_banque"] = tb
             res.append(x)
     return res
@@ -1094,9 +1126,10 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                "cameo": {"position": (chap.get("cameo") or {}).get("position", "bas-droite"),
                          "taille": float((chap.get("cameo") or {}).get("taille", 0.22)),
                          "forme": (chap.get("cameo") or {}).get("forme", "rond")},
-               "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie),
+               "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie, autres),
                "texte_diapo": chap.get("texte_diapositives", True) is not False,
-               "liens_images": liens_images}                  # liens des diapositives, cliquables sur l'image
+               "liens_images": liens_images,                  # liens des diapositives, cliquables sur l'image
+               "liens_tr": _liens_langues(habillage, dossier, autres)}   # adresses des liens dans chaque langue                  # liens des diapositives, cliquables sur l'image
     ressources = []
     maths_q = any("\\(" in t or "\\[" in t for p in parties for s in p["sections"] for lot in s.get("lots") or []
                   for q in lot["questions"] for _, t in textes_question(q))   # formules \( … \) des questions de fin de section

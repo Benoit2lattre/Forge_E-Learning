@@ -431,7 +431,11 @@ def _style(plage, i: int) -> dict:
     except Exception:
         pass
     try:
-        st["lien"] = str(r.ActionSettings(1).Hyperlink.Address or "") or None
+        hl = r.ActionSettings(1).Hyperlink
+        st["lien"] = str(hl.Address or "") or None
+        ancre = str(getattr(hl, "SubAddress", "") or "")
+        if st["lien"] and ancre and "#" not in st["lien"]:          # l'ancre (#section) est rangée à part
+            st["lien"] += "#" + ancre
     except Exception:
         st["lien"] = None
     return st
@@ -598,7 +602,14 @@ def _liens_forme(forme) -> list:
         for k in range(1, n + 1):
             try:
                 r = plage.Runs(k, 1)
-                url = str(r.ActionSettings(1).Hyperlink.Address or "")
+                hl = r.ActionSettings(1).Hyperlink
+                url = str(hl.Address or "")
+                try:                                         # l'ancre (#section) est rangée à part par PowerPoint
+                    ancre = str(hl.SubAddress or "")
+                except Exception:
+                    ancre = ""
+                if url and ancre and "#" not in url:
+                    url += "#" + ancre
                 d, lg = int(r.Start) - int(plage.Start), len(str(r.Text).rstrip("\r"))
             except Exception:
                 cur = None
