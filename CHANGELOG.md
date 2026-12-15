@@ -2,6 +2,68 @@
 
 Chaque outil a son propre numéro de version (voir la page « État des outils » du site).
 
+## Forge E-Learning 0.4 — en préparation (décembre 2026)
+
+Premier essai réel de la traduction de bout en bout : un module d'un cours de mécanique des milieux continus traduit en anglais (capsule, questions, exercices), relu, déposé dans Moodle et joué dans les deux langues. Les défauts relevés ont été corrigés dans les outils, pour tous les cas, plutôt que dans ce module.
+
+### Traduction : capsules (CapsuleForge)
+
+- **Mise en forme des diapositives traduites** : chaque passage dont le style visible (gras, italique, souligné, couleur, taille, lien) diffère du reste de son paragraphe est entouré d'une balise numérotée (« <1>Question éclair :</1> … ») que le traducteur place dans sa traduction ; à la construction, chaque passage retrouve son style. Indices, exposants et polices des symboles se déduisent du caractère, sans balise. Dans le relecteur, l'original montre chaque passage dans son style et les balises sont des boutons verrouillés (« ✓ Fait » refusé tant qu'une balise manque). Les balises ajoutées par une nouvelle lecture du diaporama sont posées d'elles-mêmes quand leur place est sûre.
+- **Liens cliquables sur l'image** : à l'export, PowerPoint donne la place de chaque texte lié, ligne par ligne et pour chaque état de l'animation (`images/liens.json`) ; le lecteur et le PDF y posent une zone cliquable, aussi sur les diapositives traduites et habillées. L'ancre d'une adresse (`#section`) est gardée. Un lien n'est jamais recréé dans PowerPoint (seule son apparence est reprise).
+- **Relecteur** : apparence sombre (bouton ◐, ou celle de l'atelier) ; termes du glossaire du cours et écarts sous chaque traduction.
+- **Questions et exercices traduits dans leur outil** : une question déjà traduite dans son classeur QuizForge, ou un exercice dont la fiche a sa traduction ExoForge, prend cette traduction (la banque ou la fiche fait foi) ; une capsule lit directement le classeur QuizForge quand il est plus récent que sa banque, sans reconversion.
+- **Traduction automatique** : le moteur choisi (Argos, DeepL) pré-remplit les traductions vides à l'ouverture du relecteur ; les formules et les symboles sont protégés du moteur ; une traduction est retrouvée par son texte dans tout le chapitre. Les indices et exposants de PowerPoint sont repris en caractères Unicode dans le texte des diapositives.
+- **Voix de synthèse** : prononciation corrigée par une table à trois niveaux (toutes les capsules, le cours, la capsule) ; choix du locuteur d'une voix Piper (`modèle:locuteur`).
+
+### Traduction : exercices (ExoForge)
+
+- **Relecteur de traduction** (`traduire.py`, bouton de l'écran Exercices) : la fiche texte par texte, formules rendues et verrouillées, à côté de l'exercice réel résolu dans les deux langues ; la traduction vit à côté de la fiche (`<fiche>.en.yaml`), et `build.py --langue en` construit la version traduite, aussi depuis l'atelier.
+- **Phrases fabriquées par le code de la fiche** (calculs, expressions `{=…}`, lignes de tableau) : repérées et traduites d'un bloc dans le relecteur, à l'étape qui les affiche, valeurs verrouillées et déplaçables ; une phrase non traduite est signalée à la construction.
+- **Nombres décimaux selon la langue** : dans la version anglaise, les nombres mis en forme par le moteur et les valeurs sans mot écrites en dur (« √3/2 ≈ 0,866 ») s'écrivent avec un point ; la construction signale un texte qui écrit encore un nombre à la française, et un nombre mis en texte par le code sans `fmt` (`toFixed`), qui garderait un point décimal en français.
+- **Recommencer l'exercice** : `conclusion.score` choisit le score envoyé à la plateforme quand on recommence dans la même tentative (meilleur passage par défaut, ou dernier) ; l'écran de fin donne le score retenu.
+- **Questions (QuizForge)** : relecteur de traduction (`quizforge traduire`), une question par écran, formules rendues et verrouillées ; la traduction vit dans le classeur lui-même (colonnes « … EN » et « Relu EN »), et la conversion produit les versions anglaises pour Moodle.
+- Relecteurs d'ExoForge et de QuizForge : page de fin quand tout est relu ; ouvrir un relecteur ne réécrit plus un fichier inchangé ; apparence de l'atelier ; termes du glossaire et écarts.
+
+### Traduction : le cours (AtelierForge)
+
+- **Traduire le cours** (écran Cours) : titre, description, objectifs et textes des éditions (mentions, pied de page), et l'adresse de chaque lien dans la langue (pour Wikipédia, la page équivalente est proposée). Appliqué par les trois outils : couverture du PDF, accueil du lecteur, champ `{cours}` des diapositives traduites, liens des capsules, des questions et des exercices.
+- **Glossaire du cours** (`glossaire.yaml`, format `forge-glossaire/1`) : traduction retenue de chaque notion, formes interdites, l'expression la plus longue l'emporte. Les relecteurs des capsules, des exercices et des questions montrent les termes trouvés et signalent les écarts, auxquels on répond « Normal ici » ou « À revoir pour le glossaire » (`glossaire_ecarts.yaml`). La carte « Glossaire » de l'écran Cours révise les écarts à revoir : choix préparés et retenus un à un, puis appliqués en lot ; le glossaire est modifié sur place, mise en page gardée, après une copie. Page « Glossaire du cours ».
+- Les relecteurs ouverts par l'atelier prennent son apparence (jour ou nuit).
+
+### Versions rangées dans le cours
+
+- **Une version ne change que si ce que reçoivent les étudiants change** : après la construction d'un exercice ou d'une capsule, le contenu des paquets (fichier par fichier, versions traduites comprises) et des PDF est comparé à la dernière version ; fins de ligne, numéro de version et dates du PDF ne comptent pas. Une retouche des outils ou une traduction réenregistrée à l'identique ne crée plus de version ; une capsule identique n'est même pas reconstruite la fois suivante, et le paquet numéroté pour rien est retiré de `dist/`.
+- La version d'un exercice range aussi un paquet par langue traduite (`<id>_en_v2_scorm12.zip`) ; l'empreinte d'une capsule tient compte des traductions de ses fiches, de ses banques et classeurs de questions et de la traduction du cours ; celle d'un quiz, des liens traduits du cours qu'il contient.
+- AtelierForge : le paquet SCORM d'un exercice est celui de la version d'origine (la version traduite a son bouton) ; l'état « classeur modifié depuis » d'un quiz se lit d'après sa dernière version rangée.
+
+### Capsules (CapsuleForge)
+
+- **Objets superposés à la diapositive** : image et bulle (`image`, `bulle`), pour les avatars des personnages d'un cours et les rappels.
+- Formules LaTeX (`$…$`) affichées dans les questions et les rétroactions de fin de section.
+- Texte des diapositives : les formules TikZ en sont extraites, les schémas TikZ restent en image ; le voile d'un spot cache ce qui est dessous, dans le lecteur et la relecture.
+- AtelierForge : reprise de quelques diapositives seulement d'un diaporama.
+
+### Questions (QuizForge)
+
+- **Étiquettes réservées** : section (`mxx-syy`), objectif (`obj-xx.yy`) et question retenue pour la capsule de sa section (`cap-mxx-syy`), contrôlées par `valider` (étiquette mal écrite, capsule d'une autre section, question sans section ou sans objectif).
+- **Fiche de relecture** : une page HTML écrite à chaque conversion, une carte par question rangée par section (commande `relire`).
+- Une image possible dans l'intitulé de toute question ; contrôles des options insensibles aux formules.
+
+### Exercices (ExoForge)
+
+- Ordre des blocs de l'énoncé au choix (`ordre`) ; texte de conclusion affiché ; espaces insécables de la typographie française, aussi autour des formules.
+
+### Profils, diaporamas et identité
+
+- **Profil « Autre »** (jeu de couleurs à dominante verte et modèle PowerPoint à la mise en page différente, pour essayer le changement de style des diapositives d'un profil à l'autre ; Ecole1 et Delattre partagent le même modèle, aux couleurs près) ; rôles de couleur des personnages d'un cours (`roleMath`, `roleMeca`, `rolePhy`) dans les jeux de couleurs des profils.
+- `typo_fr_pptx` : espaces insécables de la typographie française dans un diaporama `.pptx` ; commandes LaTeX des diapositives : bibliothèques TikZ des démonstrations guidées, tenseurs d'ordre 3 et 4.
+- Identité visuelle de la 0.4 : bandeaux et logo de TrameForge, futur éditeur de scénario pédagogique.
+
+### Bibliographie et skills
+
+- **Bibliographie « Concevoir un cours »** : axes J à O (scénarios, parcours, démarches, alignement, stratégies, IA), 6 pages d'axe et 90 fiches ; axe P (seuil de réussite et barème après correction), 47 fiches ; `forge.bib` à 829 références, lexique régénéré ; seconde table des axes à l'accueil, présentée comme une étude préliminaire de l'étape « Concevoir ».
+- **Skills publics** `critique-pedagogie` et `lit-review-pedagogie`, utilisables sans le dépôt.
+
 ## Forge E-Learning 0.3 — novembre 2026
 
 ### Atelier Forge 0.5 — cours et éditions (première étape)

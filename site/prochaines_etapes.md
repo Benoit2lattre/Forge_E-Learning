@@ -10,6 +10,7 @@ Un plan grossier, outil par outil, de la version 0.3 vers la 0.4 puis au-delà. 
 | **ExoForge** | fonction Φ (loi normale) dans les expressions ; rejet des tirages où une erreur type donne la bonne réponse ; retour gradué ; journal SCORM détaillé |
 | **CapsuleForge** | **partir d'une intention** : concepteur de leçon (plan, fiche de cours, temps prévu par partie), puis squelette du chapitre et du diaporama de degré 1 (diapositives de titre et diapositives vides), que la relecture sans voix de la 0.3 sait déjà remplir ; éditeurs des fichiers YAML ; recaler un **caméo** filmé à part par comparaison des sons ; jouer une **simulation ActivePresenter** (gestes, mode « À vous ») dans le chapitre ; premier **éditeur d'assemblage** |
 | **DiagForge** | essai sur une vraie promotion ; première **restitution aux étudiants** (repère par notion, pas de classement, stratégie d'étude sous le seuil) ; lecture des traces SCORM d'ExoForge et de CapsuleForge |
+| **Traduction** | traduire par portée (seulement ce qui est nouveau ou modifié depuis la dernière traduction), « Traduire » et « Relire » séparés ; un service de traduction commun aux trois outils, avec la mémoire des phrases déjà traduites ; glossaire à plusieurs niveaux (cours, chapitre, capsule) et page de termes clés pour les étudiants |
 | **Ensemble** | essai de l'atelier hors Windows ; ouverture des fichiers sans messages dans la fenêtre de commande ; licences des éléments embarqués vérifiées |
 
 ## Au-delà

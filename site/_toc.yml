@@ -13,6 +13,7 @@ parts:
         sections:
           - file: outils/atelier/FORMAT_cours
           - file: outils/atelier/FORMAT_registre
+          - file: outils/atelier/FORMAT_glossaire
       - file: outils/quizforge/README
       - file: outils/exoforge/README
       - file: outils/capsuleforge/README

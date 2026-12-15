@@ -43,13 +43,21 @@ L'écran **Cours** montre la fiche du cours choisi (titre, domaine, langues, ét
 
 **Cours de démonstration.** `donnees/cours/traction/` est un cours fictif complet, sans aucune donnée réelle : une déclinaison bilingue pour l'école fictive Ecole1 (campus Nord et Sud), une édition 2026 avec trois groupes et trois séances, des sources publiées (classeur modèle, exercice `premier_exercice`, exports `donnees/diagforge/promotion_groupes`) et un registre avec une version de quiz. Choisissez-le en haut de la page pour essayer l'écran Cours et le registre.
 
-En ligne de commande : `python scripts/forge/cours.py liste`, `montrer <nom>`, `verifier [<nom>]`, `proposer <nom>`. Formats : [cours.yaml](FORMAT_cours.md), [registre.yaml et version.yaml](FORMAT_registre.md).
+En ligne de commande : `python scripts/forge/cours.py liste`, `montrer <nom>`, `verifier [<nom>]`, `proposer <nom>`. Formats : [cours.yaml](FORMAT_cours.md), [registre.yaml et version.yaml](FORMAT_registre.md), [glossaire.yaml](FORMAT_glossaire.md).
 
 ### Traduire le cours
 
 Certains textes n'appartiennent ni à une capsule, ni à une question, ni à un exercice : le titre du cours, sa description, ses objectifs, et les textes de ses éditions (mentions, pied de page). Et une traduction change les mots, jamais les adresses : un lien vers Wikipédia en français reste en français. Pour chaque langue du cours (fiche du cours, champ « Langues »), le bouton « Traduire le cours (EN) » ouvre un relecteur : les textes du cours, puis chaque lien trouvé dans ses capsules, questions et exercices, avec les textes qui le portent. Pour une page Wikipédia, l'outil propose la page équivalente donnée par Wikipédia (lien entre langues de l'article ; une section n'est pas reprise : vérifiez). Une adresse laissée vide reste la même.
 
-La traduction s'écrit dans `data/cours/<cours>/traductions/<langue>.yaml` et vaut pour tous les outils, à leur prochaine construction : couverture du PDF, accueil et crédits du lecteur, champ `{cours}` des diapositives traduites, liens des capsules (volet « Texte », zones cliquables sur l'image, PDF), des questions (versions traduites et bilingues de QuizForge) et des exercices (version traduite d'ExoForge). Les noms propres (école, enseignant, code) restent tels quels. En ligne de commande : `python scripts/forge/traduire_cours.py mmc --langue en`.
+La traduction s'écrit dans `data/cours/<cours>/traductions/<langue>.yaml` et vaut pour tous les outils, à leur prochaine construction : couverture du PDF, accueil et crédits du lecteur, champ `{cours}` des diapositives traduites, liens des capsules (volet « Texte », zones cliquables sur l'image, PDF), des questions (versions traduites et bilingues de QuizForge) et des exercices (version traduite d'ExoForge). Les noms propres (école, enseignant, code) restent tels quels. En ligne de commande : `python scripts/forge/traduire_cours.py <cours> --langue en`.
+
+### Glossaire du cours
+
+Le **glossaire** du cours (`data/cours/<cours>/glossaire.yaml`) donne la traduction retenue de chaque notion : « contrainte » → *stress*, jamais *constraint*. Les relecteurs de traduction des capsules, des exercices et des questions le lisent : sous chaque traduction, la ligne « Glossaire » montre les termes trouvés et signale un **écart** quand la traduction ne le suit pas. On y répond dans le relecteur : « Normal ici » (accepté pour ce texte, ne compte pas) ou « À revoir pour le glossaire ».
+
+La carte **Glossaire** de l'écran Cours réunit les écarts « à revoir », avec le texte d'origine et sa traduction. Pour chacun, on prépare un choix (rien à changer, créer une entrée pour une expression qui a sa propre traduction, ajouter une traduction admise, une note ou une forme interdite), on coche « Retenir ce choix », puis « Appliquer les choix retenus » met à jour le glossaire et classe ces écarts ; les autres restent à l'écran tels qu'on les a préparés. Le glossaire est modifié sur place (mise en page gardée), après une copie dans `_sauvegardes/`. Format, règles de recherche et révision : [glossaire.yaml](FORMAT_glossaire.md).
+
+![Carte « Glossaire » de l'écran Cours : deux écarts à revoir, avec leur texte d'origine et sa traduction ; une entrée à créer et un « rien à changer », retenus, en attente d'« Appliquer les choix retenus »](../../_static/captures/atelier/glossaire.png)
 
 ## Questions (QuizForge)
 
@@ -93,6 +101,8 @@ Les dossiers d'exports Moodle de `data/diagforge` et les exemples. « Faire le b
 ## Réglages et apparence
 
 L'écran Réglages garde dans `data/_atelier/reglages.json` : l'apparence (jour, nuit ou comme Windows ; aussi par le bouton ☾ / ☀ en haut de la page), le profil d'établissement proposé d'office, les classeurs ajoutés et les chemins des diaporamas retrouvés. Chaque classeur et chaque diaporama a son bouton « Oublier », et un chemin qui n'existe plus sur cet ordinateur est marqué « introuvable ».
+
+Les écrans ouverts dans un autre onglet (relecteurs de traduction des capsules, des exercices, des questions et du cours) prennent l'apparence de l'atelier au moment où il les ouvre ; chacun a aussi son bouton ◐ pour changer d'apparence, choix gardé pour la fois suivante.
 
 ![L'apparence nuit](../../_static/captures/atelier/capsules_nuit.png)
 
