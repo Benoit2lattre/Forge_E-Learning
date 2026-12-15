@@ -326,9 +326,9 @@ class Atelier:
             return {"ok": True, "actif": choix}
         if action == "proposer":
             return {"ok": True, "propositions": K.proposer(K.nom_valide(p.get("nom")))}
-        if action == "glossaire_reviser":                # révision d'un écart au glossaire
+        if action == "glossaire_reviser":                # révision des écarts au glossaire retenus (un lot)
             d = K.dossier_cours(K.trouver(p.get("nom") or ""))
-            r = GL.reviser(d, p)
+            r = GL.reviser_lot(d, p.get("choix") or [])
             return {**r, "glossaire": GL.resume(d)}
         if action == "nouveau":
             c, avert = K.creer(p.get("nom"), p.get("titre"), p.get("domaine") or "",

@@ -541,7 +541,7 @@ def reviser(dossier_cours: Path, p: dict) -> dict:
         ajouter_note(dossier_cours, e["terme"], v)
         suite = f"note ajoutée à {e['terme']} : {v}"
     elif choix == "entree":
-        decoupe = lambda x: [s for s in re.split(r"\s*[;\n]\s*", str(x or "")) if s.strip()]
+        decoupe = lambda x: [s for s in re.split(r"\s*[;,\n]\s*", str(x or "")) if s.strip()]   # « a ; b » ou « a, b »
         n = creer_entree(dossier_cours, decoupe(p.get("fr")), decoupe(p.get("en")), str(p.get("note") or ""), str(p.get("domaine") or "commun"))
         suite = f"entrée créée : {n}"
     elif choix == "rien":
@@ -550,3 +550,15 @@ def reviser(dossier_cours: Path, p: dict) -> dict:
         raise ValueError("choix inconnu")
     classer(dossier_cours, e["id"], suite)
     return {"ok": True, "suite": suite}
+
+
+def reviser_lot(dossier_cours: Path, choix: list) -> dict:
+    """Plusieurs révisions (:func:`reviser`), dans l'ordre ; une révision refusée n'arrête pas les suivantes.
+    Renvoie ``{resultats: [{id, ok, suite | message}]}``."""
+    out = []
+    for p in choix or []:
+        try:
+            out.append({"id": p.get("id"), **reviser(dossier_cours, p)})
+        except (ValueError, KeyError, OSError) as e:
+            out.append({"id": p.get("id"), "ok": False, "message": str(e)})
+    return {"ok": True, "resultats": out}

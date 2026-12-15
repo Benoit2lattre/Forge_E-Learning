@@ -49,8 +49,10 @@ main .chapeau{color:var(--texte2);margin:0 0 18px;max-width:900px}
 /* révision du glossaire (écran Cours) */
 .glo-ecart{border-left:3px solid #C8741E;background:rgba(200,116,30,.07);border-radius:0 8px 8px 0;padding:8px 12px;display:flex;flex-direction:column;gap:5px;margin:4px 0}
 .glo-ecart .ctx{font-size:14px;line-height:1.45}.glo-ecart .ctx b{display:inline-block;min-width:26px;color:var(--texte2);font-weight:600}
-.glo-ecart .choix{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.glo-ecart .choix input{min-width:220px}
+.glo-ecart .choix{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.glo-ecart .choix input[type=text]{min-width:220px}
 .glo-ecart select,.glo-ecart input{font:inherit}
+.glo-ecart.retenu{border-left-color:#5C8A66;background:rgba(92,138,102,.09)}
+.cartes-cours .glo-ecart label.case{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--texte)}
 h3{font-size:16px;margin:22px 0 8px}
 table{border-collapse:collapse;width:100%;background:var(--carte);border:1px solid var(--bord);border-radius:10px;overflow:hidden}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--filet);vertical-align:top;font-size:14px}
@@ -730,51 +732,81 @@ async function ficheCours(zone, nom) {
   zone.replaceChildren(el("p", { class: "sous" }, "Fichier : " + d.fichier),
     el("div", { class: "cartes-cours" }, carteFiche, el("div", { class: "pile" }, carteDocs, carteSrc), carteDecl, carteGlo, remarques));
 }
-/* ---------- glossaire du cours : écarts « à revoir pour le glossaire » relevés dans les relecteurs de traduction ---------- */
+/* ---------- glossaire du cours : écarts « à revoir pour le glossaire » relevés dans les relecteurs de traduction ----------
+   Chaque écart garde le choix préparé ; « Retenir ce choix » le fige (décocher pour y revenir). Rien n'est écrit avant
+   « Appliquer les choix retenus » : seuls les écarts retenus sont alors traités puis retirés ; les autres restent tels quels. */
 const OUTILS_GLO = { capsule: "capsule", exercice: "exercice", quiz: "quiz" };
 function carteGlossaire(z, nom, g) {
   g = g || { present: false, a_revoir: [] };
-  const n = g.a_revoir.length;
-  const tete = el("div", { class: "nom" }, "Glossaire", n ? el("span", { class: "pastille p-sable", title: "Écarts relevés en relecture de traduction, à revoir pour le glossaire" }, `${n} écart${n > 1 ? "s" : ""} à revoir`) : null);
+  const pastille = el("span", { class: "pastille p-sable", title: "Écarts relevés en relecture de traduction, à revoir pour le glossaire" });
+  const tete = el("div", { class: "nom" }, "Glossaire", pastille);
   if (!g.present) return z.replaceChildren(tete, el("p", {}, "Pas de glossaire pour ce cours (glossaire.yaml, format forge-glossaire/1, à côté de cours.yaml)."));
-  const intro = el("p", {}, g.erreur ? "Glossaire illisible : " + g.erreur
-    : `${g.termes} entrées. Les relecteurs de traduction (capsule, exercices, questions) le lisent ; un écart que vous mettez « à revoir pour le glossaire » arrive ici.` +
-      (n ? " Pour chacun : modifier le glossaire, ou rien à changer ; l'écart est ensuite classé (gardé pour mémoire)." : " Aucun écart à revoir."));
-  const ecarts = g.a_revoir.map(e => ecartGlossaire(e, nom, nv => carteGlossaire(z, nom, nv)));
-  z.replaceChildren(tete, intro, ...ecarts, el("div", { class: "actions" },
+  const intro = el("p", {});
+  const blocs = el("div", {});
+  const appliquer = el("button", { class: "btn", type: "button" });
+  const maj = (gl) => {
+    const n = blocs.children.length, k = [...blocs.children].filter(b => b._ecart.retenu()).length;
+    pastille.hidden = !n; pastille.textContent = `${n} écart${n > 1 ? "s" : ""} à revoir`;
+    intro.textContent = g.erreur ? "Glossaire illisible : " + g.erreur
+      : `${(gl || g).termes} entrées. Les relecteurs de traduction (capsule, exercices, questions) le lisent ; un écart que vous mettez « à revoir pour le glossaire » arrive ici.` +
+        (n ? " Pour chacun, préparez un choix puis cochez « Retenir ce choix » ; rien n'est écrit avant « Appliquer les choix retenus », et les écarts non retenus restent tels quels." : " Aucun écart à revoir.");
+    appliquer.hidden = !n; appliquer.disabled = !k; appliquer.textContent = `Appliquer les choix retenus (${k})`; };
+  appliquer.onclick = async () => {
+    const retenus = [...blocs.children].filter(b => b._ecart.retenu());
+    if (!retenus.length) return;
+    appliquer.disabled = true;
+    const r = await actionCours({ action: "glossaire_reviser", nom, choix: retenus.map(b => b._ecart.choix()) }, null);
+    if (!r) return maj();
+    const res = Object.fromEntries((r.resultats || []).map(x => [x.id, x]));
+    const faits = [], refus = [];
+    for (const b of retenus) { const x = res[b._ecart.id];
+      if (x && x.ok) { faits.push(x.suite); b.remove(); } else { refus.push(x ? x.message : "sans réponse"); b._ecart.refuse(x ? x.message : "sans réponse"); } }
+    message((faits.length ? `${faits.length} écart(s) classé(s) : ${faits.join(" ; ")}.` : "") + (refus.length ? ` ${refus.length} refusé(s) : ${refus.join(" ; ")}.` : ""), !!refus.length);
+    maj(r.glossaire); };
+  for (const e of g.a_revoir) blocs.append(ecartGlossaire(e, () => maj()));
+  z.replaceChildren(tete, intro, blocs, el("div", { class: "actions" }, appliquer,
     el("button", { class: "btn second", type: "button", onclick: () => ouvrirFichier(g.fichier) }, "Ouvrir le glossaire")));
+  maj();
 }
-function ecartGlossaire(e, nom, apres) {
+function ecartGlossaire(e, changement) {
   const entree = (ph, v) => el("input", { type: "text", placeholder: ph, value: v || "" });
-  const f = { valeur: entree(""), fr: entree("formes françaises, séparées par ;"), en: entree("traductions admises, séparées par ;"), note: entree("note (facultative)") };
+  const f = { valeur: entree(""), fr: entree("formes françaises (séparées par , ou ;)"), en: entree("traductions admises (séparées par , ou ;)"), note: entree("note (facultative)") };
   const dom = el("select", { "aria-label": "Domaine" }, ["math", "meca", "phy", "commun"].map(x => el("option", { value: x }, x))); dom.value = e.domaine || "commun";
   const choix = el("select", { "aria-label": "Que faire de cet écart" },
-    el("option", { value: "traduction" }, `Ajouter une traduction admise à « ${e.terme} »`),
+    el("option", { value: "rien" }, "Rien à changer au glossaire"),
     el("option", { value: "entree" }, "Créer une entrée (une expression qui a sa propre traduction)"),
+    el("option", { value: "traduction" }, `Ajouter une traduction admise à « ${e.terme} » (vaut partout)`),
     el("option", { value: "note" }, `Ajouter une note à « ${e.terme} »`),
-    el("option", { value: "interdit" }, `Ajouter une forme interdite à « ${e.terme} »`),
-    el("option", { value: "rien" }, "Rien à changer au glossaire"));
+    el("option", { value: "interdit" }, `Ajouter une forme interdite à « ${e.terme} »`));
   const champs = el("span", { class: "choix" });
-  const maj = () => { const c = choix.value;
+  const montrer = () => { const c = choix.value;
     f.valeur.placeholder = { traduction: "traduction admise (ex. line)", note: "texte de la note", interdit: "forme à refuser", rien: "raison (facultative)" }[c] || "";
     champs.replaceChildren(...(c === "entree" ? [f.fr, f.en, dom, f.note] : [f.valeur])); };
-  choix.onchange = maj; maj();
-  if (!f.fr.value) f.fr.value = (e.trouves || []).map(t => t.trouve).find(x => x && x.length > 0) || "";
-  const valider = el("button", { class: "btn", type: "button", onclick: async () => {
-    const p = { action: "glossaire_reviser", nom, id: e.id, choix: choix.value, valeur: f.valeur.value, fr: f.fr.value, en: f.en.value, note: f.note.value, domaine: dom.value };
-    if (["traduction", "note", "interdit"].includes(p.choix) && !p.valeur.trim()) return message("Indiquez la valeur à ajouter.", true);
-    if (p.choix === "entree" && (!p.fr.trim() || !p.en.trim())) return message("Une entrée a besoin d'au moins une forme française et une traduction.", true);
-    const r = await actionCours(p, null); if (!r) return;
-    message("Écart classé : " + r.suite + "."); apres(r.glossaire); } }, "Appliquer et classer");
+  choix.onchange = montrer; montrer();
+  f.fr.value = (e.trouves || []).map(t => t.trouve).find(Boolean) || "";
+  const coche = el("input", { type: "checkbox" }), erreur = el("span", { class: "sous" });
+  const tous = [choix, f.valeur, f.fr, f.en, f.note, dom];
+  const lire = () => ({ id: e.id, choix: choix.value, valeur: f.valeur.value, fr: f.fr.value, en: f.en.value, note: f.note.value, domaine: dom.value });
+  const bloc = el("div", { class: "glo-ecart" });
+  const figer = on => { tous.forEach(x => x.disabled = on); bloc.classList.toggle("retenu", on); };
+  coche.onchange = () => {
+    if (coche.checked) { const p = lire();
+      const manque = ["traduction", "note", "interdit"].includes(p.choix) && !p.valeur.trim() ? "Indiquez la valeur à ajouter."
+        : p.choix === "entree" && (!p.fr.trim() || !p.en.trim()) ? "Une entrée a besoin d'au moins une forme française et une traduction." : "";
+      if (manque) { coche.checked = false; message(manque, true); } }
+    erreur.textContent = ""; figer(coche.checked); changement(); };
+  bloc._ecart = { id: e.id, retenu: () => coche.checked, choix: lire,
+    refuse: m => { coche.checked = false; figer(false); erreur.textContent = "Refusé : " + m; changement(); } };
   const lieu = [OUTILS_GLO[e.outil] || e.outil, (e.fichier || "").split("/").slice(-2).join("/"), e.cle, e.date].filter(Boolean).join(" · ");
-  return el("div", { class: "glo-ecart" },
+  bloc.append(
     el("div", {}, el("b", {}, (e.formes || [e.terme]).join(", ")), " → ", (e.admises || []).join(", ") || "—",
       (e.interdits || []).length ? el("span", { class: "sous" }, " · interdit : " + e.interdits.join(", ")) : null,
       e.note ? el("span", { class: "sous" }, " · " + e.note) : null),
     el("div", { class: "ctx" }, el("b", {}, "FR"), " " + (e.fr || "")),
     el("div", { class: "ctx" }, el("b", {}, "EN"), " " + (e.en || "")),
     el("span", { class: "sous" }, lieu),
-    el("div", { class: "choix" }, choix, champs, valider));
+    el("div", { class: "choix" }, choix, champs, el("label", { class: "case" }, coche, "Retenir ce choix"), erreur));
+  return bloc;
 }
 async function ouvrirFichier(chemin) { const r = await api("/api/ouvrir", { chemin }); if (!r.ok) message(r.message || "Ouverture impossible.", true); }
 async function propositions(nom, apres) {
