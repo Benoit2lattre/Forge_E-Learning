@@ -54,6 +54,7 @@ import questions_bilans as QB      # noqa: E402
 import cours as K                  # noqa: E402
 import chemins                    # noqa: E402
 import profil_cours as PC          # noqa: E402
+import glossaire as GL             # noqa: E402  (glossaire du cours, écarts relevés en relecture)
 import serveur_local as S         # noqa: E402
 
 VERSION = "0.5"
@@ -289,7 +290,11 @@ class Atelier:
     def cours_detail(self, nom: str) -> dict:
         c = K.trouver(nom)
         propre = json.loads(json.dumps({k: v for k, v in c.items() if not k.startswith("_")}, ensure_ascii=False, default=str))
-        return {"ok": True, "cours": propre, "fichier": rel(c["_fichier"]), "remarques": K.verifier(c),
+        try:
+            glo = GL.resume(K.dossier_cours(c))
+        except Exception as e:                           # glossaire illisible : dit, sans bloquer la fiche
+            glo = {"present": True, "termes": 0, "a_revoir": [], "erreur": str(e)}
+        return {"ok": True, "cours": propre, "fichier": rel(c["_fichier"]), "remarques": K.verifier(c), "glossaire": glo,
                 "types": K.TYPES, "documents": K.DOCUMENTS, "profils": profils_campus(), "generique": PC.generique(),
                 "autres": [n for n in K.tous() if n != nom]}
 
@@ -321,6 +326,10 @@ class Atelier:
             return {"ok": True, "actif": choix}
         if action == "proposer":
             return {"ok": True, "propositions": K.proposer(K.nom_valide(p.get("nom")))}
+        if action == "glossaire_reviser":                # révision d'un écart au glossaire
+            d = K.dossier_cours(K.trouver(p.get("nom") or ""))
+            r = GL.reviser(d, p)
+            return {**r, "glossaire": GL.resume(d)}
         if action == "nouveau":
             c, avert = K.creer(p.get("nom"), p.get("titre"), p.get("domaine") or "",
                                [K.texte_valide(x, 5) for x in (p.get("langues") or ["fr"])],

@@ -320,3 +320,233 @@ def compter(ctx: Contexte | None, outil: str, fichier_: str, textes) -> dict:
         if n:
             out[cle] = n
     return out
+
+
+# --------------------------------------------------------------------------------------------- révision du glossaire
+# Le glossaire est un fichier écrit à la main (une entrée par ligne, commentaires) : on le modifie à l'endroit voulu,
+# sans le réécrire, puis on vérifie qu'il se relit comme prévu ; sinon rien n'est écrit. Une copie est faite avant.
+def _fin_valeur(t: str, i: int) -> int:
+    """Fin de la valeur YAML (style « flow ») qui commence en ``i`` : chaîne, liste, ou mot jusqu'à , } ou ]."""
+    n = len(t)
+    while i < n and t[i] in " \t\r\n":
+        i += 1
+    if i < n and t[i] in "\"'":
+        q, j = t[i], i + 1
+        while j < n:
+            if q == '"' and t[j] == "\\":
+                j += 2
+                continue
+            if t[j] == q:
+                if q == "'" and j + 1 < n and t[j + 1] == "'":
+                    j += 2
+                    continue
+                return j + 1
+            j += 1
+        return n
+    prof, j = 0, i
+    while j < n:
+        c = t[j]
+        if c in "\"'" and prof:
+            j = _fin_valeur(t, j)
+            continue
+        if c in "[{":
+            prof += 1
+        elif c in "]}":
+            if prof == 0:
+                return j
+            prof -= 1
+            if prof == 0 and t[i] in "[{":
+                return j + 1
+        elif c == "," and prof == 0:
+            return j
+        j += 1
+    return n
+
+
+def _entree(t: str, ident_: str) -> tuple[int, int]:
+    """Position ``{ … }`` de l'entrée ``ident_`` dans le texte du glossaire."""
+    m = re.search(r"-\s*\{\s*id:\s*['\"]?" + re.escape(ident_) + r"['\"]?\s*,", t)
+    if not m:
+        raise ValueError(f"entrée « {ident_} » introuvable dans le glossaire")
+    a = t.index("{", m.start())
+    return a, _fin_valeur(t, a)
+
+
+def _champs(t: str, a: int, b: int) -> dict:
+    """``{clé: (début, fin)}`` des valeurs de l'entrée ``t[a:b]`` (``{clé: valeur, …}``)."""
+    out, i = {}, a + 1
+    while i < b - 1:
+        m = re.compile(r"\s*([\w-]+)\s*:\s*").match(t, i)
+        if not m:
+            break
+        d = m.end()
+        f = _fin_valeur(t, d)
+        out[m.group(1)] = (d, f)
+        i = f + 1 if f < b and t[f] == "," else f
+    return out
+
+
+def _yaml_mot(v: str) -> str:
+    """Valeur YAML courte : telle quelle si c'est sans danger, sinon entre guillemets."""
+    v = " ".join(str(v).split())
+    if v and re.fullmatch(r"[^\s,:\[\]{}#&*!|>'\"%@`-][^,:\[\]{}#]*", v) and v.lower() not in ("oui", "non", "yes", "no", "true", "false", "null", "on", "off"):
+        return v.rstrip()
+    return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _sauver(dossier_cours: Path, texte: str, verifier) -> None:
+    """Écrit le glossaire si ``verifier(doc)`` accepte le texte relu ; copie l'ancien dans ``_sauvegardes/``."""
+    f = fichier(dossier_cours)
+    doc = _yaml().safe_load(texte) or {}
+    verifier(doc)
+    d = Path(dossier_cours) / "_sauvegardes"
+    d.mkdir(exist_ok=True)
+    (d / f"glossaire_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.yaml").write_bytes(f.read_bytes())
+    f.write_bytes(texte.encode("utf-8"))
+    _CACHE.pop(str(f.resolve()), None)
+
+
+def _lire_texte(dossier_cours: Path) -> tuple[str, str]:
+    raw = fichier(dossier_cours).read_bytes().decode("utf-8")
+    return raw.replace("\r\n", "\n"), ("\r\n" if "\r\n" in raw else "\n")
+
+
+def _terme(doc: dict, ident_: str) -> dict:
+    t = next((x for x in doc.get("termes") or [] if str(x.get("id")) == ident_), None)
+    if t is None:
+        raise ValueError("le glossaire relu ne contient plus l'entrée " + ident_)
+    return t
+
+
+def ajouter_liste(dossier_cours: Path, ident_: str, champ: str, valeur: str) -> None:
+    """Ajoute ``valeur`` à la liste ``champ`` (``en``, ``fr``, ``interdit``) de l'entrée ``ident_``."""
+    valeur = " ".join(str(valeur or "").split())
+    if not valeur:
+        raise ValueError("rien à ajouter")
+    t, nl = _lire_texte(dossier_cours)
+    a, b = _entree(t, ident_)
+    ch = _champs(t, a, b)
+    if champ in ch:
+        d, f = ch[champ]
+        v = t[d:f].rstrip()
+        if v.startswith("["):
+            k = d + v.rindex("]")
+            sep = "" if not v[1:-1].strip() else ", "
+            t = t[:k] + sep + _yaml_mot(valeur) + t[k:]
+        else:                                              # valeur seule : devient une liste
+            t = t[:d] + "[" + v + ", " + _yaml_mot(valeur) + "]" + t[d + len(v):]
+    else:
+        k = ch["en"][1] if "en" in ch else ch["fr"][1] if "fr" in ch else b - 1
+        t = t[:k] + f", {champ}: [{_yaml_mot(valeur)}]" + t[k:]
+
+    def verifier(doc):
+        x = _terme(doc, ident_)
+        if valeur not in _liste(x.get(champ)):
+            raise ValueError("modification non relue : rien n'est écrit")
+    _sauver(dossier_cours, t.replace("\n", nl), verifier)
+
+
+def ajouter_note(dossier_cours: Path, ident_: str, note: str) -> None:
+    """Complète la note de l'entrée (« ancienne note ; nouvelle »), ou la crée."""
+    note = " ".join(str(note or "").split())
+    if not note:
+        raise ValueError("note vide")
+    t, nl = _lire_texte(dossier_cours)
+    a, b = _entree(t, ident_)
+    ch = _champs(t, a, b)
+    doc = _yaml().safe_load(t) or {}
+    ancienne = str(_terme(doc, ident_).get("note") or "")
+    texte = (ancienne + " ; " + note) if ancienne else note
+    v = '"' + texte.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if "note" in ch:
+        d, f = ch["note"]
+        t = t[:d] + v + t[f:]
+    else:
+        k = b - 1
+        while t[k - 1] in " \n":
+            k -= 1
+        t = t[:k] + f", note: {v}" + t[k:]
+
+    def verifier(doc):
+        if str(_terme(doc, ident_).get("note") or "") != texte:
+            raise ValueError("modification non relue : rien n'est écrit")
+    _sauver(dossier_cours, t.replace("\n", nl), verifier)
+
+
+def _slug(t: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40] or "terme"
+
+
+def creer_entree(dossier_cours: Path, fr: list, en: list, note: str = "", domaine: str = "commun", interdit: list | None = None) -> str:
+    """Ajoute une entrée à la fin du glossaire ; renvoie son identifiant."""
+    fr, en = [" ".join(x.split()) for x in fr if str(x).strip()], [" ".join(x.split()) for x in en if str(x).strip()]
+    interdit = [" ".join(x.split()) for x in interdit or [] if str(x).strip()]
+    if not fr or not en:
+        raise ValueError("une entrée a besoin d'au moins une forme française et une traduction")
+    if domaine not in ("math", "meca", "phy", "commun"):
+        raise ValueError("domaine inconnu")
+    t, nl = _lire_texte(dossier_cours)
+    doc = _yaml().safe_load(t) or {}
+    pris = {str(x.get("id")) for x in doc.get("termes") or []}
+    base = _slug(fr[0])
+    ident_, k = base, 2
+    while ident_ in pris:
+        ident_, k = f"{base}-{k}", k + 1
+    liste = lambda xs: "[" + ", ".join(_yaml_mot(x) for x in xs) + "]"
+    ligne = (f"  - {{id: {ident_}, fr: {liste(fr)}, en: {liste(en)}" + (f", interdit: {liste(interdit)}" if interdit else "")
+             + f", domaine: {domaine}, source: révision, relu: true"
+             + (', note: "' + " ".join(note.split()).replace("\\", "\\\\").replace('"', '\\"') + '"' if note.strip() else "") + "}")
+    t = t.rstrip("\n") + "\n" + ligne + "\n"
+
+    def verifier(doc):
+        x = _terme(doc, ident_)
+        if _liste(x.get("fr")) != fr or _liste(x.get("en")) != en:
+            raise ValueError("entrée non relue : rien n'est écrit")
+    _sauver(dossier_cours, t.replace("\n", nl), verifier)
+    return ident_
+
+
+def resume(dossier_cours: Path) -> dict:
+    """Pour l'écran Cours : glossaire présent, nombre d'entrées, écarts à revoir (avec l'entrée qu'ils citent)."""
+    gl = charger(dossier_cours)
+    if not gl:
+        return {"present": fichier(dossier_cours).is_file(), "termes": 0, "a_revoir": [], "fichier": rel(fichier(dossier_cours))}
+    par = {t["id"]: t for t in gl.termes}
+    ecarts = []
+    for e in a_revoir(dossier_cours):
+        t = par.get(e.get("terme"), {})
+        ecarts.append({**{k: e.get(k) for k in ("id", "terme", "outil", "fichier", "cle", "fr", "en", "date")},
+                       "formes": t.get("fr", []), "admises": t.get("en", []), "interdits": t.get("interdit", []), "note": t.get("note", ""),
+                       "domaine": t.get("domaine", ""), "trouves": gl.analyser(e.get("fr"), e.get("en"))})
+    return {"present": True, "termes": len(gl.termes), "a_revoir": ecarts, "fichier": rel(fichier(dossier_cours))}
+
+
+def reviser(dossier_cours: Path, p: dict) -> dict:
+    """Révision d'un écart (écran Cours) : ``{id, choix, …}`` ; ``choix`` : ``traduction`` (``valeur`` ajoutée aux
+    traductions admises de l'entrée), ``interdit`` (``valeur`` ajoutée aux formes interdites), ``note`` (``valeur``),
+    ``entree`` (``fr``, ``en``, ``note``, ``domaine`` : nouvelle entrée), ``rien``. L'écart est ensuite classé."""
+    e = next((x for x in a_revoir(dossier_cours) if x.get("id") == p.get("id")), None)
+    if not e:
+        raise ValueError("écart inconnu ou déjà classé")
+    choix, v = p.get("choix"), " ".join(str(p.get("valeur") or "").split())
+    if choix == "traduction":
+        ajouter_liste(dossier_cours, e["terme"], "en", v)
+        suite = f"traduction admise ajoutée à {e['terme']} : {v}"
+    elif choix == "interdit":
+        ajouter_liste(dossier_cours, e["terme"], "interdit", v)
+        suite = f"forme interdite ajoutée à {e['terme']} : {v}"
+    elif choix == "note":
+        ajouter_note(dossier_cours, e["terme"], v)
+        suite = f"note ajoutée à {e['terme']} : {v}"
+    elif choix == "entree":
+        decoupe = lambda x: [s for s in re.split(r"\s*[;\n]\s*", str(x or "")) if s.strip()]
+        n = creer_entree(dossier_cours, decoupe(p.get("fr")), decoupe(p.get("en")), str(p.get("note") or ""), str(p.get("domaine") or "commun"))
+        suite = f"entrée créée : {n}"
+    elif choix == "rien":
+        suite = "rien à changer" + (f" ({v})" if v else "")
+    else:
+        raise ValueError("choix inconnu")
+    classer(dossier_cours, e["id"], suite)
+    return {"ok": True, "suite": suite}
