@@ -64,6 +64,7 @@ Licence : GPL v3.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -403,7 +404,16 @@ def construire_pour_cours(a, y: Path) -> int:
         return 1
     der = registre.deja_livre(b, "capsule", nom, paquets, v["label"], emp)     # même contenu que la dernière version ?
     if der:
+        # paquets numérotés pour une version qui n'existera pas : copies de ceux de la version existante, retirés de dist/
+        inutiles = [Path(z) for z in paquets if re.search(r"_" + re.escape(v["label"]) + r"(?![0-9])", Path(z).name)]
+        for z in inutiles:
+            try:
+                z.unlink()
+            except OSError:
+                pass
         print(f"Identique à la version {der['id']} (mêmes paquets et PDF livrés aux étudiants) : rien de rangé")
+        if inutiles:
+            print(f"Paquet(s) {', '.join(z.name for z in inutiles)} retiré(s) de dist/ : identique(s) à ceux de {der['id']}")
         print(f"Version : {der['dossier']}")
         return 0
     d = Path(v["dossier"])
