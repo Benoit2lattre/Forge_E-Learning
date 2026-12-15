@@ -78,44 +78,11 @@ def construire(fiche: Path, profil: str | None = None, auteur: bool = False) -> 
     return generique.construire_generique(fiche, cfg, profil, auteur, style_profil)
 
 
-def empreinte_paquets(paquets: dict) -> str:
-    """Empreinte de ce que reçoivent les étudiants : le contenu des paquets SCORM ({nom: zip}, nom = ``<id>`` pour la
-    version d'origine, ``<id>_en``… pour les versions traduites), fichier par fichier. Une nouvelle version n'est
-    rangée que si cela change : ni une simple réécriture d'un fichier, ni une modification du code de Forge qui ne
-    change pas l'exercice n'en créent."""
-    import hashlib
-    import zipfile
-    h = hashlib.md5()
-    for n in sorted(paquets):
-        with zipfile.ZipFile(paquets[n]) as zf:
-            for i in sorted(zf.infolist(), key=lambda i: i.filename):
-                if not i.is_dir():
-                    data = zf.read(i)
-                    if i.filename.lower().endswith(TEXTES):  # même exercice construit sous Windows (CRLF) ou ailleurs (LF)
-                        data = data.replace(b"\r\n", b"\n")
-                    h.update(f"{n}/{i.filename}|".encode() + hashlib.md5(data).digest())
-    return h.hexdigest()
-
-
-TEXTES = (".html", ".htm", ".xml", ".xsd", ".js", ".css", ".json", ".txt", ".svg", ".md")
-
-
-def empreinte_version(dossier: Path, ident: str) -> str | None:
-    """:func:`empreinte_paquets` des paquets d'une version déjà rangée : une version rangée avant ce calcul se
-    reconnaît ainsi à son contenu."""
-    paquets = {}
-    for z in Path(dossier).glob("*_scorm12.zip"):        # <id>_v3_scorm12.zip → <id> ; <id>_en_v3_scorm12.zip → <id>_en
-        m = re.fullmatch(re.escape(ident) + r"(_[a-z]{2})?_v\d+_scorm12\.zip", z.name)
-        if m:
-            paquets[ident + (m.group(1) or "")] = z
-    return empreinte_paquets(paquets) if paquets else None
-
-
 def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):
     """Avec --cours : copie le paquet SCORM dans l'édition comme une version (``exercices/<id>/v2/<id>_v2_scorm12.zip``),
     avec un paquet par langue traduite (``<id>_en_v2_scorm12.zip``, version traduite refaite ici), inscrite au
-    registre. L'empreinte est celle des exercices construits (:func:`empreinte_paquets`) : une construction qui donne
-    les mêmes exercices, dans toutes les langues, n'en crée pas."""
+    registre. Une construction qui donne les mêmes paquets que la dernière version, dans toutes les langues, n'en crée pas
+    (``registre.deja_livre`` : contenu des paquets, fichier par fichier)."""
     import shutil
     import registre
     import traduction_fiche
@@ -130,14 +97,13 @@ def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):
         if p_l and Path(p_l).is_file():
             paquets[l] = Path(p_l)
     reglages = {"profil": profil or cfg.get("profil")}
-    contenu = empreinte_paquets({ident: paquet, **{f"{ident}_{l}": p_l for l, p_l in paquets.items()}})
-    emp = registre.empreinte(fiche, {**reglages, "paquets": contenu})
+    livres = [paquet, *paquets.values()]
+    emp = registre.empreinte(fiche, {**reglages, "paquets": registre.contenu(livres)})
     b = registre.base(cours)
     v = registre.preparer(b, fiche, None, emp, "exercice", ident)
-    if not v["identique"]:                               # dernière version rangée : même contenu ? (versions d'avant ce calcul)
-        miennes = [x for x in registre.lire(b)["versions"] if registre.genre(x) == "exercice" and registre.nom_source(x) == ident]
-        der = miennes[-1] if miennes else None           # ordre du registre (les dates dépendent de l'horloge du poste)
-        if der and registre.absolu(der["dossier"]).is_dir() and empreinte_version(registre.absolu(der["dossier"]), ident) == contenu:
+    if not v["identique"]:                               # même contenu que la dernière version rangée ?
+        der = registre.deja_livre(b, "exercice", ident, livres, emp=emp)
+        if der:
             v = {"identique": der}
     if v["identique"]:
         print(f"Identique à la version {v['identique']['id']} (mêmes exercices construits, dans toutes les langues) : rien de rangé")

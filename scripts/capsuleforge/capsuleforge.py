@@ -351,7 +351,9 @@ def empreinte_capsule(y: Path, reglages: dict) -> str:
 
 def construire_pour_cours(a, y: Path) -> int:
     """``construire --cours`` : capsule habillée pour l'édition, rangée comme version (``capsules/<nom>/v1/``) et
-    inscrite au registre ; une construction identique (même capsule, mêmes médias, même habillage) n'en crée pas."""
+    inscrite au registre. Une construction identique (même capsule, mêmes médias, même habillage, même code) n'est pas
+    refaite ; une construction qui donne les mêmes paquets et PDF que la dernière version (``registre.deja_livre``)
+    ne crée pas de version."""
     import construire_chapitre
     import habillage as HB
     import registre
@@ -399,6 +401,11 @@ def construire_pour_cours(a, y: Path) -> int:
     if len({v["langue"] for v in pdfs}) > sum(1 for z in paquets if Path(z).suffix.lower() == ".pdf"):
         print("PDF du paquet non écrit : version non rangée (le lecteur et les paquets sont dans dist/)")
         return 1
+    der = registre.deja_livre(b, "capsule", nom, paquets, v["label"], emp)     # même contenu que la dernière version ?
+    if der:
+        print(f"Identique à la version {der['id']} (mêmes paquets et PDF livrés aux étudiants) : rien de rangé")
+        print(f"Version : {der['dossier']}")
+        return 0
     d = Path(v["dossier"])
     d.mkdir(parents=True, exist_ok=True)
     for z in paquets:

@@ -112,8 +112,8 @@ def preparer(b: Path, classeur: Path, seance, emp: str, genre_: str = "quiz", no
     reg = lire(b)
     stem = nom or Path(classeur).stem
     miennes = [v for v in reg["versions"] if nom_source(v) == stem and genre(v) == genre_]
-    for v in miennes:
-        if v.get("empreinte") == emp and absolu(v["dossier"]).is_dir():
+    for v in miennes:                               # empreinte de sa construction, ou d'une construction qui a donné le même contenu
+        if (v.get("empreinte") == emp or emp in (v.get("empreintes") or [])) and absolu(v["dossier"]).is_dir():
             return {"identique": v}
     n = 1 + max([int(v.get("version") or 0) for v in miennes]
                 + [int(m.group(1)) for d in (Path(b) / DOSSIERS[genre_] / stem).glob("*v*") if (m := re.search(r"v(\d+)$", d.name))]
@@ -121,6 +121,81 @@ def preparer(b: Path, classeur: Path, seance, emp: str, genre_: str = "quiz", no
     label = (f"S{int(seance):02d}_" if seance else "") + f"v{n}"
     d = Path(b) / DOSSIERS[genre_] / stem / label
     return {"identique": None, "version": n, "label": label, "dossier": d, "id": f"{stem}/{label}", "nom": stem}
+
+
+# --------------------------------------------------------------------------------------------- contenu livré
+# Une version n'a de sens que si ce que reçoivent les étudiants change. L'empreinte d'entrée (fichier, réglages, code)
+# évite de refaire une construction inutile ; quand elle a changé, on compare après construction le contenu des
+# fichiers livrés (paquets SCORM fichier par fichier, PDF) à celui de la dernière version : s'il est le même, aucune
+# version n'est rangée et l'empreinte d'entrée est retenue sur la version existante. Ce qui ne dépend que de la
+# construction ne compte pas : fins de ligne (Windows ou Linux), numéro de version dans les noms et identifiants,
+# dates et identifiant d'un PDF.
+TEXTES = (".html", ".htm", ".xml", ".xsd", ".js", ".css", ".json", ".txt", ".svg", ".md", ".vtt", ".srt", ".yaml")
+
+
+def _sans_label(t, label: str | None):
+    if not label:
+        return t
+    if isinstance(t, bytes):
+        return re.sub(rb"_" + re.escape(label.encode()) + rb"(?![0-9])", b"", t)
+    return re.sub(r"_" + re.escape(label) + r"(?![0-9])", "", t)
+
+
+def _norme(nom: str, data: bytes, label: str | None) -> bytes:
+    n = nom.lower()
+    if n.endswith(TEXTES):
+        return _sans_label(data.replace(b"\r\n", b"\n"), label)
+    if n.endswith(".pdf"):
+        data = re.sub(rb"/(CreationDate|ModDate) ?\([^)]*\)", b"", data)
+        return re.sub(rb"/ID ?\[ ?<[0-9A-Fa-f]*> ?<[0-9A-Fa-f]*> ?\]", b"", data)
+    return data
+
+
+def contenu(fichiers, label: str | None = None) -> str | None:
+    """Empreinte du contenu livré : chaque fichier (``.zip`` : chaque fichier du zip), normalisé (voir plus haut) ;
+    ``label`` est le numéro de version que portent les noms (``v8``)."""
+    import zipfile
+    h, vus = hashlib.md5(), False
+    for f in sorted((Path(x) for x in fichiers), key=lambda x: _sans_label(x.name, label)):
+        if not f.is_file():
+            continue
+        vus = True
+        nom = _sans_label(f.name, label)
+        if f.suffix.lower() == ".zip":
+            with zipfile.ZipFile(f) as zf:
+                for i in sorted(zf.infolist(), key=lambda i: i.filename):
+                    if not i.is_dir():
+                        h.update(f"{nom}/{_sans_label(i.filename, label)}|".encode()
+                                 + hashlib.md5(_norme(i.filename, zf.read(i), label)).digest())
+        else:
+            h.update(f"{nom}|".encode() + hashlib.md5(_norme(f.name, f.read_bytes(), label)).digest())
+    return h.hexdigest() if vus else None
+
+
+def contenu_version(v: dict) -> str | None:
+    """:func:`contenu` des fichiers rangés d'une version (hors ``version.yaml``)."""
+    d = absolu(v["dossier"])
+    if not d.is_dir():
+        return None
+    return contenu([f for f in d.iterdir() if f.is_file() and f.name != "version.yaml"], d.name)
+
+
+def deja_livre(b: Path, genre_: str, nom: str, fichiers, label: str | None = None, emp: str | None = None) -> dict | None:
+    """Dernière version (ordre du registre) de ``nom`` si elle a le même contenu livré que ``fichiers`` ; l'empreinte
+    d'entrée ``emp`` lui est alors ajoutée (``empreintes``), pour que la prochaine construction identique soit évitée."""
+    miennes = [v for v in lire(b)["versions"] if nom_source(v) == nom and genre(v) == genre_]
+    if not miennes:
+        return None
+    der = miennes[-1]
+    c = contenu(fichiers, label)
+    if not c or contenu_version(der) != c:
+        return None
+    if emp and emp != der.get("empreinte") and emp not in (der.get("empreintes") or []):
+        reg = lire(b)
+        x = next(x for x in reg["versions"] if x.get("id") == der["id"])
+        x["empreintes"] = (x.get("empreintes") or []) + [emp]
+        ecrire(b, reg)
+    return der
 
 
 def enregistrer_exercice(b: Path, v: dict, fiche: Path, reglages: dict, emp: str, cours: str, genre_: str = "exercice"):
