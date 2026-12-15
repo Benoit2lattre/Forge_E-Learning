@@ -108,7 +108,8 @@ const MOTIF = /\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|<[
 let D = null, Q = [], i = 0, minuteur = null;
 
 /* ---------- thème : sombre par défaut si le système l'est ---------- */
-const nuit = () => { let v = null; try { v = localStorage.getItem("qf-theme"); } catch (e) {}
+const nuit = () => { let v = new URLSearchParams(location.search).get("theme");   // ?theme= : thème de l'Atelier
+  try { if (v === "nuit" || v === "jour") localStorage.setItem("qf-theme", v); else v = localStorage.getItem("qf-theme"); } catch (e) {}
   return v ? v === "nuit" : matchMedia("(prefers-color-scheme: dark)").matches; };
 document.documentElement.classList.toggle("nuit", nuit());
 $("b-theme").onclick = () => { const n = !document.documentElement.classList.contains("nuit"); document.documentElement.classList.toggle("nuit", n);

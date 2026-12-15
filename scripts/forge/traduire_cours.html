@@ -55,7 +55,9 @@ a{color:var(--lien);overflow-wrap:anywhere}
 "use strict";
 const $ = id => document.getElementById(id);
 let D = null, attente = {}, minuteur = 0;
-try { if (localStorage.getItem("forge-theme") === "clair") document.body.classList.add("clair"); } catch (e) {}
+{ const t = new URLSearchParams(location.search).get("theme");    // ?theme=nuit|jour : thème de l'Atelier
+  try { if (t) localStorage.setItem("forge-theme", t === "jour" ? "clair" : "sombre"); if (localStorage.getItem("forge-theme") === "clair") document.body.classList.add("clair"); }
+  catch (e) { if (t === "jour") document.body.classList.add("clair"); } }
 $("b-theme").onclick = () => { const c = document.body.classList.toggle("clair"); try { localStorage.setItem("forge-theme", c ? "clair" : "sombre"); } catch (e) {} };
 const message = t => { $("msg").textContent = t; };
 function noter(e) { attente[e.cle] = { cle: e.cle, cible: e.cible, relu: !!e.relu }; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 700); compter(); }

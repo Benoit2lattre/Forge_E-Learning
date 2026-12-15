@@ -173,6 +173,8 @@ dialog.formulaire .bloc[hidden]{display:none}
 /* ---------- apparence : jour, nuit ou celle du système ; logos et icônes « _jour » / « _nuit » suivent ---------- */
 const sombreSysteme = window.matchMedia("(prefers-color-scheme: dark)");
 function themeEffectif(choix) { return choix === "nuit" || (choix !== "jour" && sombreSysteme.matches) ? "nuit" : "jour"; }
+/* écrans ouverts par l'Atelier (relecteurs) : même thème, par l'adresse (?theme=nuit|jour) */
+function avecTheme(url) { return url + (url.includes("?") ? "&" : "?") + "theme=" + (document.documentElement.dataset.theme === "nuit" ? "nuit" : "jour"); }
 function appliquerTheme(choix) {
   const th = themeEffectif(choix); document.documentElement.dataset.theme = th;
   document.querySelectorAll("img[src*='_jour'], img[src*='_nuit']").forEach(majImage);
@@ -525,7 +527,7 @@ async function lancerAvecEcran(action, params) {
   for (let i = 0; i < 60; i++) {
     await new Promise(r => setTimeout(r, 500));
     const d = await api(`/api/tache/${id}?depuis=999999`);
-    if (d.ok && d.liens && d.liens.ouvrir) { if (w) w.location = d.liens.ouvrir; else window.open(d.liens.ouvrir, "_blank"); return; }
+    if (d.ok && d.liens && d.liens.ouvrir) { const u = avecTheme(d.liens.ouvrir); if (w) w.location = u; else window.open(u, "_blank"); return; }
     if (d.ok && d.etat !== "en_cours") break;
   }
   if (w) w.close();
@@ -1188,7 +1190,7 @@ async function journal() {
     t.liens && t.liens.plan ? el("button", { class: "btn second", type: "button", onclick: e => ouvrir(t.liens.plan, e.currentTarget) }, "Plan de séance") : null,
     t.liens && t.liens.dossier ? el("button", { class: "btn second", type: "button", onclick: e => montrer(t.liens.dossier, e.currentTarget) }, "Dossier des sorties") : null,
     t.liens && t.liens.lecteur ? el("button", { class: "btn", type: "button", onclick: () => window.open(t.liens.lecteur, "_blank", "noopener") }, "Ouvrir le lecteur") : null,
-    t.liens && t.liens.ouvrir && t.etat === "en_cours" ? el("button", { class: "btn", type: "button", onclick: () => window.open(t.liens.ouvrir, "_blank") }, "Revenir à l'écran") : null].filter(Boolean));
+    t.liens && t.liens.ouvrir && t.etat === "en_cours" ? el("button", { class: "btn", type: "button", onclick: () => window.open(avecTheme(t.liens.ouvrir), "_blank") }, "Revenir à l'écran") : null].filter(Boolean));
 }
 function deplier() { $("taches").classList.remove("replie"); $("replier").textContent = "Replier ▾"; $("replier").setAttribute("aria-expanded", "true"); }
 $("replier").onclick = () => { const r = $("taches").classList.toggle("replie"); $("replier").textContent = r ? "Déplier ▴" : "Replier ▾"; $("replier").setAttribute("aria-expanded", String(!r)); };
