@@ -355,7 +355,11 @@ def _gestionnaire(seance: SeanceRelecture):
             if chemin in ("/", "/index.html", "/api/chapitre"):
                 seance.page_revenue()
             if chemin in ("/", "/index.html"):
-                return self._envoyer(200, (ICI / getattr(seance, "PAGE", "relecture.html")).read_bytes(), S.TYPES[".html"])
+                page = (ICI / getattr(seance, "PAGE", "relecture.html")).read_bytes()
+                if getattr(seance, "GLOSSAIRE", False):          # relecteur de traduction : bloc du glossaire du cours
+                    import glossaire
+                    page = glossaire.avec_bloc(page)
+                return self._envoyer(200, page, S.TYPES[".html"])
             if chemin == "/api/chapitre":
                 return self._json(seance.lire())
             if chemin.startswith("/media/"):

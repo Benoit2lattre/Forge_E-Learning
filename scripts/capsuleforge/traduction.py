@@ -482,10 +482,15 @@ def _seance_traduction(yaml_chap: Path, langue: str):
 
     class SeanceTraduction(relecture.SeanceRelecture):
         PAGE = "traduction.html"
+        GLOSSAIRE = True
 
         def __init__(self):
             super().__init__(yaml_chap)
             self.langue = langue
+            import glossaire as GL
+            self.GL = GL
+            self.glo = GL.pour_fichier(yaml_chap, langue)           # glossaire du cours (None sans glossaire)
+            self.glo_fichier = GL.rel(yaml_chap)
             self.fichier = yaml_chap.parent / "traductions" / f"{langue}.yaml"
             self.copie_faite = False
 
@@ -498,10 +503,17 @@ def _seance_traduction(yaml_chap: Path, langue: str):
             _, trad = self._lire_fichier()
             ctx = _contextes(chap, self.langue, self.dossier)
             elts = [dict(e, **{"contexte": ctx.get(e["cle"], {"groupe": "", "quoi": e["cle"]})}) for e in trad.get("elements") or []]
+            ecarts = self.GL.compter(self.glo, "capsule", self.glo_fichier,
+                                     [(e["cle"], e.get("source"), e.get("cible")) for e in elts if e.get("cible")])
+            for e in elts:
+                e["glo"] = ecarts.get(e["cle"], 0)                   # écarts au glossaire sans réponse
             return {"ok": True, "titre": F.texte(chap.get("titre")), "dossier": self.dossier.name,
                     "source": trad.get("source"), "langue": self.langue, "elements": elts}
 
         def action(self, nom: str, data: dict) -> dict:
+            r = self.GL.api(self.glo, "capsule", self.glo_fichier, nom, data)
+            if r is not None:                                       # glossaire : termes d'un texte, réponse à un écart
+                return r
             with self.verrou:
                 if nom == "enregistrer":
                     tete, trad = self._lire_fichier()

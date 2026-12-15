@@ -31,6 +31,7 @@ MATHJAX = ICI.parent / "exoforge" / "moteur" / "vendor" / "mathjax-tex-svg-full.
 PAGE = ICI / "traduire.html"
 sys.path.insert(0, str(ICI.parent / "capsuleforge"))
 import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écrans de Forge)
+import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
 
 # colonnes de texte à traduire (en-têtes normalisés) ; réponses, valeurs, codes, étiquettes et images ne se traduisent pas
 TRADUISIBLE = re.compile(r"question|retroaction( generale)?|feedback( general| juste| faux)?|unite|reponse attendue"
@@ -138,6 +139,8 @@ class Seance:
         self.verrou = threading.Lock()
         self.copie = None
         self.depuis = depuis
+        self.glo = GL.pour_fichier(classeur, self.langue)      # None sans glossaire du cours
+        self.glo_fichier = GL.rel(classeur)
 
     # ------------------------------------------------------------------ classeur
     def _ouvrir(self):
@@ -226,6 +229,11 @@ class Seance:
                 out.append({"id": f"{ws.title}:{r}", "onglet": ws.title, "ligne": r, "titre": q.get("titre"), "type": q["type"],
                             "section": section, "relu": bool(c["relu"] and Q.txt(ws.cell(r, c["relu"]).value)),
                             "reponse": _reponse(q), "champs": champs})
+        ecarts = GL.compter(self.glo, "quiz", self.glo_fichier,
+                            [(f"{q['titre']}/{c['cle']}", c["fr"], c["tr"]) for q in out for c in q["champs"] if c["tr"]])
+        for q in out:
+            for c in q["champs"]:
+                c["glo"] = ecarts.get(f"{q['titre']}/{c['cle']}", 0)   # écarts au glossaire sans réponse
         return {"ok": True, "classeur": self.f.name, "langue": self.langue, "questions": out}
 
     def enregistrer(self, data: dict) -> dict:
@@ -280,7 +288,7 @@ def ouvrir(classeur: Path, langue: str = "en", port: int = 8777, navigateur: boo
 
         def get(self, chemin, url):
             if chemin in ("/", "/index.html"):
-                return self._fichier(PAGE)
+                return self._envoyer(200, GL.avec_bloc(PAGE.read_bytes()), "text/html; charset=utf-8")
             if chemin == "/mathjax.js":
                 return self._fichier(MATHJAX, cache=True)
             if chemin == "/api/donnees":
@@ -294,6 +302,9 @@ def ouvrir(classeur: Path, langue: str = "en", port: int = 8777, navigateur: boo
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()
+            r = GL.api(s.glo, "quiz", s.glo_fichier, chemin[5:], d) if chemin.startswith("/api/") else None
+            if r is not None:                                       # glossaire : termes d'un texte, réponse à un écart
+                return self._json(r)
             self._introuvable()
     srv, adresse = SL.demarrer(G, port)
     arret["srv"] = srv

@@ -37,6 +37,7 @@ nav button.ici{background:var(--ici);box-shadow:inset 3px 0 0 var(--sand)}
 nav button .etat{width:12px;height:12px;border-radius:50%;border:2px solid var(--slate);margin-top:3px}
 nav button.relu .etat{background:var(--ok);border-color:var(--ok)}
 nav button.relu{color:var(--texte2)}
+nav button.ecart-glo span:last-child::before{content:"⚑ ";color:#C8741E;font-weight:700}   /* écart au glossaire sans réponse */
 nav button span:last-child{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #zone{flex:1;min-width:0;overflow:auto;padding:14px 20px 30px;display:flex;flex-direction:column;align-items:center}
 .carte{width:100%;max-width:980px;background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:14px 18px}
@@ -124,7 +125,7 @@ const $ = id => document.getElementById(id), son = $("son");
   document.documentElement.classList.toggle("nuit", v ? v === "nuit" : matchMedia("(prefers-color-scheme: dark)").matches); })();
 $("b-theme").onclick = () => { const n = document.documentElement.classList.toggle("nuit");
   try { localStorage.setItem("cf-theme", n ? "nuit" : "jour"); } catch (e) {} };
-let D = null, E = [], i = 0, aEnvoyer = {}, minuteur = 0, finSon = null;
+let D = null, E = [], i = 0, aEnvoyer = {}, minuteur = 0, finSon = null, GLO = null;
 const NOMS = { fr: "français", en: "anglais", es: "espagnol", de: "allemand", it: "italien", pt: "portugais" };
 const media = r => "/media/" + r.split("/").map(encodeURIComponent).join("/");
 function message(t) { $("msg").textContent = t || ""; }
@@ -181,7 +182,7 @@ function envelopper(n) {
   const debut = r.cloneRange(); debut.collapse(true); debut.insertNode(puce(n, false));
   sel.removeAllRanges(); z.normalize(); changer(); message("");
 }
-function changer() { const e = E[i]; e.cible = lireCible(); e.modifie = true; noter(e); liste(); majBalises(); }
+function changer() { const e = E[i]; e.cible = lireCible(); e.modifie = true; noter(e); liste(); majBalises(); if (GLO) GLO.maj(); }
 const visible = e => !$("filtre").checked || !e.relu;
 function progres() {
   const n = E.filter(e => e.relu).length; $("compte").textContent = n + " / " + E.length + " relus"; $("barre").style.width = (E.length ? 100 * n / E.length : 0) + "%";
@@ -193,7 +194,8 @@ function liste() {
     if (e.contexte.groupe !== g) { g = e.contexte.groupe; const h = document.createElement("h2"); h.textContent = g || "—"; z.appendChild(h); }
     const b = document.createElement("button"); b.className = (e.relu ? "relu" : "") + (k === i ? " ici" : "");
     b.innerHTML = "<span class='etat'></span><span></span>"; b.children[1].textContent = sansB(e.cible || e.source);
-    b.title = sansB(e.source); b.onclick = () => aller(k); z.appendChild(b);
+    if (e.glo) b.classList.add("ecart-glo");                 // écart au glossaire sans réponse : ⚑
+    b.title = sansB(e.source) + (e.glo ? "\n⚑ " + e.glo + " écart(s) au glossaire sans réponse" : ""); b.onclick = () => aller(k); z.appendChild(b);
     if (k === i) setTimeout(() => b.scrollIntoView({ block: "nearest" }), 0);
   });
   progres();
@@ -209,6 +211,10 @@ function afficher() {
   $("avant").textContent = voisine(i - 1) ? "… " + voisine(i - 1) : ""; $("apres").textContent = voisine(i + 1) ? voisine(i + 1) + " …" : "";
   rendreSource(e);
   rendreCible(e.cible || ""); $("cible").lang = D.langue; majBalises();
+  if (GLO) GLO.el.remove(); GLO = null;                          // glossaire du cours : termes du texte, écarts
+  if (window.Glossaire && Glossaire.actif) { const k = i;
+    GLO = Glossaire.bloc({ cle: e.cle, source: e.source, cible: () => E[k].cible, compte: n => { if (E[k].glo !== n) { E[k].glo = n; liste(); } } });
+    $("carte").insertBefore(GLO.el, $("apres")); }
   $("b-orig").hidden = !(c.audio && c.debut_s != null); $("b-voix").hidden = !c.voix;
   $("b-voix").textContent = e.modifie ? "▶ Voix (avant correction)" : "▶ Voix";
   $("b-arelire").disabled = !e.relu;

@@ -32,6 +32,7 @@ sys.path.insert(0, str(ICI.parent / "capsuleforge"))
 import chemins  # noqa: E402
 import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écrans de Forge)
 import traduction_fiche as T  # noqa: E402
+import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
 
 PAGE = ICI / "traduire.html"
 MOTEUR = ICI / "moteur" / "exercice.html"
@@ -80,6 +81,8 @@ class Seance:
         self.cfg = yaml.safe_load(fiche.read_text(encoding="utf-8")) or {}
         self.ident = str(self.cfg.get("id") or fiche.stem)
         self.sortie = chemins.SORTIES / "exoforge" / self.ident
+        self.glo = GL.pour_fichier(fiche, langue)               # None sans glossaire du cours
+        self.glo_fichier = GL.rel(fiche)
 
     def construire_fr(self, force: bool = False) -> None:
         """Construit l'exercice (version d'origine) s'il manque ou si la fiche ou le moteur sont plus récents."""
@@ -112,6 +115,11 @@ class Seance:
                 ordre.append(g)
             groupes[g]["champs"].append({"chemin": e["chemin"], "nom": libelle(e["chemin"]), "fr": e.get("source") or "",
                                          "tr": e.get("cible") or "", "relu": bool(e.get("relu"))})
+        ecarts = GL.compter(self.glo, "exercice", self.glo_fichier,
+                            [(c["chemin"], c["fr"], c["tr"]) for g in groupes.values() for c in g["champs"] if c["tr"]])
+        for g in groupes.values():
+            for c in g["champs"]:
+                c["glo"] = ecarts.get(c["chemin"], 0)                # écarts au glossaire sans réponse
         rang = {"debut": -1, "conclusion": 10 ** 6}
         ordre.sort(key=lambda g: rang.get(g, int(g.split("-")[1]) if g.startswith("etape-") else 0))
         return {"ok": True, "fiche": self.fiche.name, "titre": self.cfg.get("titre", ""), "langue": self.langue,
@@ -170,7 +178,7 @@ def ouvrir(fiche: Path, langue: str = "en", port: int = 8778, navigateur: bool =
 
         def get(self, chemin, url):
             if chemin in ("/", "/index.html"):
-                return self._fichier(PAGE)
+                return self._envoyer(200, GL.avec_bloc(PAGE.read_bytes()), "text/html; charset=utf-8")
             if chemin == "/mathjax.js":
                 return self._fichier(MATHJAX, cache=True)
             if chemin == "/api/donnees":
@@ -192,6 +200,9 @@ def ouvrir(fiche: Path, langue: str = "en", port: int = 8778, navigateur: bool =
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()
+            r = GL.api(s.glo, "exercice", s.glo_fichier, chemin[5:], d) if chemin.startswith("/api/") else None
+            if r is not None:                                       # glossaire : termes d'un texte, réponse à un écart
+                return self._json(r)
             self._introuvable()
     srv, adresse = SL.demarrer(G, port)
     arret["srv"] = srv

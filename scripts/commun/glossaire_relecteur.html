@@ -1,0 +1,80 @@
+<!-- Glossaire du cours dans un relecteur de traduction (inséré par scripts/commun/glossaire.py avant </body>).
+     Le relecteur crée un bloc par texte : Glossaire.bloc({cle, source, cible: () => texte}) → {el, maj} ;
+     il appelle maj() quand la traduction change. Les réponses aux écarts sont envoyées à /api/glossaire_decider. -->
+<style>
+.glo{margin:6px 0 2px;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
+.glo[hidden]{display:none}
+.glo .glo-t{opacity:.7;font-size:12px;margin-right:2px}
+.glo .glo-c{border:1px solid rgba(127,127,127,.45);border-radius:12px;padding:0 8px;white-space:nowrap}
+.glo .glo-c.ok{border-color:rgba(92,138,102,.8)}
+.glo .glo-c.ok::after{content:" ✓";color:#5C8A66}
+.glo .glo-c.ecart{border-color:#C8741E;background:rgba(200,116,30,.12)}
+.glo .glo-c.normal{border-style:dashed}
+.glo .glo-c.revoir{border-color:#8A6BB5;background:rgba(138,107,181,.14)}
+.glo .glo-e{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:3px 8px;border-left:3px solid #C8741E;
+  background:rgba(200,116,30,.08);border-radius:0 6px 6px 0}
+.glo .glo-e.normal{border-left-color:rgba(127,127,127,.6);background:transparent;opacity:.8}
+.glo .glo-e.revoir{border-left-color:#8A6BB5;background:rgba(138,107,181,.08)}
+.glo .glo-e b{font-weight:600}
+.glo .glo-e button{font:12px system-ui,sans-serif;border:1px solid rgba(127,127,127,.6);background:transparent;color:inherit;border-radius:5px;padding:1px 8px;cursor:pointer}
+.glo .glo-e button:hover{background:rgba(127,127,127,.15)}
+.glo .glo-n{opacity:.75;font-size:12px}
+.glo-marque{color:#C8741E;font-weight:700;margin-left:4px}
+</style>
+<script>
+"use strict";
+window.Glossaire = (() => {
+  let actif = true, total = 0;
+  const appels = [];                                       // fonctions à prévenir quand le compte d'un texte change
+  async function poster(nom, corps) {
+    const r = await fetch("/api/" + nom, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    return r.json();
+  }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  function bloc(p) {                                       // p : {cle, source, cible: () => texte, compte: n => …}
+    const z = el("div", "glo"); z.hidden = true; let minuteur = 0, dernier = null;
+    function dessiner(termes) {
+      z.textContent = ""; z.hidden = !termes.length; if (!termes.length) return;
+      z.append(el("span", "glo-t", "Glossaire :"));
+      for (const t of termes) {
+        const c = el("span", "glo-c" + (t.reponse === "normal" ? " normal" : t.reponse === "a_revoir" ? " revoir" : t.ecart ? " ecart" : t.ok ? " ok" : ""),
+          t.trouve + " → " + t.admises[0]);
+        c.title = "Traductions admises : " + t.admises.join(", ") + (t.note ? "\n" + t.note : ""); z.append(c);
+      }
+      for (const t of termes.filter(x => x.ecart)) {
+        const e = el("div", "glo-e" + (t.reponse === "normal" ? " normal" : t.reponse === "a_revoir" ? " revoir" : ""));
+        const b = el("b", "", t.trouve); e.append("Écart : ", b, " — ");
+        e.append(t.interdits.length ? "forme à éviter : « " + t.interdits.join(", ") + " »" : "aucune forme admise (" + t.admises.join(", ") + ")");
+        if (t.reponse) {
+          e.append(el("span", "glo-n", t.reponse === "normal" ? "· normal ici" : "· à revoir pour le glossaire"));
+          const a = el("button", "", "Annuler"); a.type = "button"; a.onclick = () => decider(t, "aucune"); e.append(a);
+        } else {
+          const n = el("button", "", "Normal ici"); n.type = "button"; n.title = "Accepté pour ce texte ; ne compte pas pour le glossaire";
+          n.onclick = () => decider(t, "normal");
+          const r = el("button", "", "À revoir pour le glossaire"); r.type = "button"; r.title = "Gardé avec ce texte pour la révision du glossaire (écran Cours de l'Atelier)";
+          r.onclick = () => decider(t, "a_revoir"); e.append(n, r);
+        }
+        z.append(e);
+      }
+    }
+    function appliquer(r) {
+      if (!r || !r.ok) return; if (r.absent) { actif = false; z.hidden = true; return; }
+      dessiner(r.termes || []); total = r.a_revoir || 0;
+      const n = (r.termes || []).filter(t => t.a_repondre).length;
+      if (n !== dernier) { dernier = n; if (p.compte) p.compte(n); appels.forEach(f => f(p.cle, n)); }
+    }
+    async function analyser() {
+      if (!actif) return;
+      try { appliquer(await poster("glossaire", { cle: p.cle, source: p.source, cible: p.cible() || "" })); } catch (e) {}
+    }
+    async function decider(t, decision) {
+      try { appliquer(await poster("glossaire_decider", { cle: p.cle, terme: t.terme, source: p.source, cible: p.cible() || "", decision })); } catch (e) {}
+    }
+    function maj() { clearTimeout(minuteur); minuteur = setTimeout(analyser, 500); }
+    analyser();
+    return { el: z, maj };
+  }
+  const marque = n => { const s = el("span", "glo-marque", n ? "⚑" : ""); s.title = n ? n + " écart(s) au glossaire sans réponse" : ""; return s; };
+  return { bloc, marque, surCompte: f => appels.push(f), get actif() { return actif; }, get aRevoir() { return total; } };
+})();
+</script>

@@ -145,7 +145,8 @@ function nav() {
   const z = $("nav"); z.textContent = "";
   G.forEach((g, k) => { if ($("filtre").checked && relu(g) && k !== i) return;
     const b = document.createElement("button"); b.className = k === i ? "ici" : ""; b.innerHTML = `<span class="pt ${etatG(g)}"></span><span></span>`;
-    b.children[1].textContent = g.nom; b.onclick = () => aller(k); z.appendChild(b); });
+    b.children[1].textContent = g.nom; b.onclick = () => aller(k); z.appendChild(b);
+    const n = g.champs.reduce((s, c) => s + (c.glo || 0), 0); if (n && window.Glossaire) b.children[1].append(Glossaire.marque(n)); });
   const n = G.filter(relu).length; $("progres").textContent = `${n} / ${G.length} étapes relues`;
   majFin();
 }
@@ -175,7 +176,8 @@ function carte() {
     } else {
       const ed = document.createElement("div"); ed.className = "ed"; ed.contentEditable = "true"; ed.spellcheck = true; ed.lang = D.langue;
       const vide = !ch.tr; remplir(ed, ch.tr || ch.fr); if (vide) { ed.classList.add("afaire"); ed.title = "Texte français à remplacer par la traduction"; ch.brouillon = true; }
-      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, d); planifier(); };
+      let glo = null;                                                // glossaire du cours : termes du texte, écarts
+      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, d); planifier(); if (glo) glo.maj(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
           const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) f.appendChild(document.createTextNode(x.nodeValue));
@@ -185,6 +187,9 @@ function carte() {
       ed.ondblclick = ev => { const x = ev.target.closest(".chip"); if (!x || x.classList.contains("html")) return;
         const v = prompt("Code de la formule ou de l'expression :", x.dataset.src); if (v && v !== x.dataset.src) { x.replaceWith(rendre(v)); ed.oninput(); } };
       d.appendChild(ed);
+      if (window.Glossaire && Glossaire.actif) {
+        glo = Glossaire.bloc({ cle: ch.chemin, source: ch.fr, cible: () => ch.brouillon ? "" : ch.tr, compte: n => { if (ch.glo !== n) { ch.glo = n; nav(); } } });
+        d.appendChild(glo.el); }
       const fs = [...new Set((ch.fr.match(MOTIF) || []))].filter(f => !f.startsWith("<"));
       if (fs.length) { const o = document.createElement("div"); o.className = "outils"; o.append("Réinsérer : ");
         for (const f of fs) { const b = document.createElement("button"); b.type = "button"; b.title = "Insérer au curseur"; b.appendChild(rendre(f));

@@ -143,7 +143,8 @@ function nav() {
   Q.forEach((q, k) => { if ($("filtre").checked && q.relu && k !== i) return;
     if (q.section !== sec) { sec = q.section; const h = document.createElement("h2"); h.textContent = sec ? "Section " + sec.replace(/^m\d+-/, "") : "Sans section"; z.appendChild(h); }
     const b = document.createElement("button"); b.className = k === i ? "ici" : ""; b.innerHTML = `<span class="pt ${etatQ(q)}"></span><span></span>`;
-    b.children[1].textContent = `${q.titre} · ${q.onglet}`; b.onclick = () => aller(k); z.appendChild(b); });
+    b.children[1].textContent = `${q.titre} · ${q.onglet}`; b.onclick = () => aller(k); z.appendChild(b);
+    const n = q.champs.reduce((s, c) => s + (c.glo || 0), 0); if (n && window.Glossaire) b.children[1].append(Glossaire.marque(n)); });
   const n = Q.filter(q => q.relu).length; $("progres").textContent = `${n} / ${Q.length} relues`;
   majFin();
 }
@@ -176,7 +177,8 @@ function carte() {
     } else {
       const ed = document.createElement("div"); ed.className = "ed"; ed.contentEditable = "true"; ed.spellcheck = true; ed.lang = D.langue;
       const vide = !ch.tr; remplir(ed, ch.tr || ch.fr); if (vide) { ed.classList.add("afaire"); ed.title = "Texte français à remplacer par la traduction"; }
-      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, cel); apercu(); planifier(); };
+      let glo = null;                                                // glossaire du cours : termes du texte, écarts
+      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, cel); apercu(); planifier(); if (glo) glo.maj(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
           const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) f.appendChild(document.createTextNode(x.nodeValue));
@@ -187,6 +189,9 @@ function carte() {
         const v = prompt("LaTeX de la formule :", x.dataset.src); if (v && v !== x.dataset.src) { x.replaceWith(rendre(v)); ed.oninput(); } };
       if (vide) { ch.brouillon = true; }
       cel.appendChild(ed);
+      if (window.Glossaire && Glossaire.actif) {
+        glo = Glossaire.bloc({ cle: `${q.titre}/${ch.cle}`, source: ch.fr, cible: () => ch.brouillon ? "" : ch.tr, compte: n => { if (ch.glo !== n) { ch.glo = n; nav(); } } });
+        cel.appendChild(glo.el); }
       const fs = [...new Set(formules(ch.fr))].filter(f => !f.startsWith("<"));
       if (fs.length) { const o = document.createElement("div"); o.className = "outils"; o.append("Réinsérer : ");
         for (const f of fs) { const b = document.createElement("button"); b.type = "button"; b.title = "Insérer cette formule au curseur"; b.appendChild(rendre(f));
