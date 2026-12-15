@@ -350,3 +350,65 @@ def phrases(code: str) -> list[str | None]:
 def chips(texte: str) -> list[str]:
     """Expressions ``{=…}`` d'un texte de la fiche, dans l'ordre."""
     return re.findall(r"\{=([^{}]*)\}", str(texte or ""))
+
+
+# ------------------------------------------------------------------------------------------- nombres écrits
+DECIMALE_FR = re.compile(r"(?<=\d),(?=\d)")             # « 0,866 » : en typographie française, toujours un décimal
+
+
+def sans_mot(t: str) -> bool:
+    """Vrai pour une valeur faite de chiffres et de symboles, sans mot ni LaTeX (« √3/2 ≈ 0,866 », « 30° »)."""
+    return not re.search(r"[^\W\d_]", t) and not re.search(r"[\\_{}$^]", t)
+
+
+def nombres(code: str, decimale: str = ".") -> str:
+    """Le code où chaque chaîne sans mot (:func:`sans_mot`) écrit ses nombres décimaux avec ``decimale`` :
+    ``'√3/2 ≈ 0,866'`` → ``'√3/2 ≈ 0.866'``. Les chaînes qui contiennent des mots passent par la traduction."""
+    c = Code(code)
+    out, pos = [], 0
+    for a, b, morceaux in c.lits:
+        if c.code[a] == "`" or len(morceaux) != 1 or morceaux[0][0] != "t":
+            continue
+        t = morceaux[0][1]
+        if sans_mot(t) and DECIMALE_FR.search(t):
+            out += [c.code[pos:a], chaine_js(DECIMALE_FR.sub(decimale, t))]
+            pos = b
+    return "".join(out) + c.code[pos:] if out else code
+
+
+def decimales_fr(code: str) -> list[str]:
+    """Textes des chaînes du code qui écrivent encore un nombre à la française (hors LaTeX ``$…$``)."""
+    c = Code(code)
+    return [m[1] for _, _, morceaux in c.lits for m in morceaux
+            if m[0] == "t" and DECIMALE_FR.search(re.sub(r"\$[^$]*\$", "", m[1]))]
+
+
+ENVELOPPES_NOMBRE = ("Number", "parseFloat", "round")             # fmt(x.toFixed(2)) reste une chaîne : signalé
+
+
+def sans_fmt(code: str) -> list[str]:
+    """Mises en texte d'un nombre par le code sans passer par ``fmt`` : ``x.toFixed(3)``, ``x.toPrecision(4)``. Le
+    navigateur écrit alors toujours un point décimal (« 0.5 » dans un exercice en français). Ne compte pas : un
+    résultat remis en nombre (``Number(x.toPrecision(4))``, ``parseFloat(…)``)."""
+    out = []
+    cache = Code(code)
+    dans_chaine = [(a, b) for a, b, _ in cache.lits]
+    for m in re.finditer(r"\.(toFixed|toPrecision)\s*\(", code):
+        if any(a <= m.start() < b for a, b in dans_chaine):
+            continue
+        prof, k = 0, m.start() - 1                      # parenthèse ouvrante qui contient l'appel
+        while k >= 0:
+            ch = code[k]
+            if ch == ")":
+                prof += 1
+            elif ch == "(":
+                if prof == 0:
+                    break
+                prof -= 1
+            k -= 1
+        avant = code[:k].rstrip() if k >= 0 else ""
+        if k >= 0 and avant.endswith(ENVELOPPES_NOMBRE):
+            continue
+        debut = max(0, m.start() - 30)
+        out.append(" ".join(code[debut:m.end() + 10].split()))
+    return out

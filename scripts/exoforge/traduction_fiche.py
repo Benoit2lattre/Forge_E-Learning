@@ -78,6 +78,11 @@ def textes_fiche(obj, chemin: str = ""):
             c = f"{chemin}/{k}" if chemin else str(k)
             if k in TEXTES_FICHE and isinstance(v, str) and v.strip():
                 yield c, v
+            elif k == "lignes" and isinstance(v, list):    # tableau écrit comme une liste : chaque case
+                for i, ligne in enumerate(v):
+                    for j, x in enumerate(ligne if isinstance(ligne, list) else [ligne]):
+                        if isinstance(x, str) and x.strip():
+                            yield (f"{c}/{i}/{j}" if isinstance(ligne, list) else f"{c}/{i}"), x
             elif k in ("entetes", "options") and isinstance(v, list):
                 for i, x in enumerate(v):
                     if isinstance(x, str) and x.strip():
@@ -116,10 +121,78 @@ def phrases_code(cfg: dict):
     for chemin, texte in chaines(cfg):
         if chemin.startswith("donnees/calculs/"):
             continue
+        if LIGNES.search(chemin):                        # lignes d'un tableau : une expression, comme un calcul
+            for n, t in enumerate(TC.phrases(texte)):
+                if t:
+                    yield f"code/{chemin}/0/{n}", t
+            continue
         for i, e in enumerate(TC.chips(texte)):
             for n, t in enumerate(TC.phrases(e)):
                 if t:
                     yield f"code/{chemin}/{i}/{n}", t
+
+
+#: lignes d'un tableau écrites comme une expression (``tableau.lignes``) : leur résultat s'affiche, comme un calcul
+LIGNES = re.compile(r"(^|/)tableau/lignes$")
+
+#: séparateur décimal de chaque langue (la fiche est écrite à la française : virgule)
+DECIMALE = {"en": "."}
+
+
+def codes_affiches(cfg: dict):
+    """``(chemin, code)`` des expressions dont le résultat s'affiche : calculs, lignes de tableau, ``{=…}`` des
+    textes (``chemin`` d'un ``{=…}`` : ``<chemin du texte>/{=<i>}``)."""
+    for k, code in ((cfg.get("donnees") or {}).get("calculs") or {}).items():
+        if isinstance(code, str):
+            yield f"donnees/calculs/{k}", code
+    for chemin, texte in chaines(cfg):
+        if chemin.startswith("donnees/calculs/"):
+            continue
+        if LIGNES.search(chemin):
+            yield chemin, texte
+            continue
+        for i, e in enumerate(TC.chips(texte)):
+            yield f"{chemin}/{{={i}}}", e
+
+
+def _nombres(cfg: dict, decimale: str) -> int:
+    """Écrit avec ``decimale`` les nombres des valeurs sans mot (:func:`textes_code.sans_mot`) de ce qui s'affiche :
+    chaînes des calculs, des lignes de tableau et des ``{=…}``, textes sans mot (recopiés tels quels : option
+    « 0,5 », case d'un tableau écrit comme une liste). Les textes avec des mots passent par la traduction. Renvoie le nombre de valeurs changées."""
+    n = 0
+    calculs = (cfg.get("donnees") or {}).get("calculs") or {}
+    for k, code in list(calculs.items()):
+        if isinstance(code, str):
+            calculs[k] = TC.nombres(code, decimale)
+            n += calculs[k] != code
+    for chemin, t in list(chaines(cfg)):
+        if chemin.startswith("donnees/calculs/"):
+            continue
+        if LIGNES.search(chemin):
+            t2 = TC.nombres(t, decimale)
+        else:
+            t2 = re.sub(r"\{=([^{}]*)\}", lambda m: "{=" + TC.nombres(m.group(1), decimale) + "}", t)
+        if t2 != t:
+            poser(cfg, chemin, t2)
+            n += 1
+    for chemin, t in list(textes_fiche(cfg)):           # textes sans mot (recopiés sans traduction) : option « 0,5 »,
+        if TC.sans_mot(t) and TC.DECIMALE_FR.search(t):  # case de tableau…
+            poser(cfg, chemin, TC.DECIMALE_FR.sub(decimale, t))
+            n += 1
+    return n
+
+
+def decimales_restantes(cfg: dict) -> list[str]:
+    """Chemins des textes affichés qui écrivent encore un nombre à la française (hors formules) : à corriger dans la
+    traduction (la fiche est en français)."""
+    out = [c for c, t in textes_fiche(cfg) if TC.DECIMALE_FR.search(PROTEGE.sub(" ", t))]
+    out += [c for c, code in codes_affiches(cfg) if TC.decimales_fr(code)]
+    return out
+
+
+def nombres_sans_fmt(cfg: dict) -> list[tuple[str, str]]:
+    """``(chemin, extrait)`` des nombres mis en texte par le code de la fiche sans ``fmt`` (:func:`textes_code.sans_fmt`)."""
+    return [(c, x) for c, code in codes_affiches(cfg) for x in TC.sans_fmt(code)]
 
 
 def lire_chemin(obj, chemin: str):
@@ -256,14 +329,15 @@ def liens_fiche(fiche: Path, langue: str) -> dict:
 
 
 def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None, manquants: list | None = None,
-                  liens: dict | None = None) -> str | None:
+                  liens: dict | None = None, decimales: list | None = None) -> str | None:
     """Renvoie la page construite traduite (textes de la fiche, interface du moteur), ou ``None`` sans traduction.
 
     ``d`` : ``{chemin: élément}`` (``source``, ``cible``). Un texte modifié dans la fiche depuis sa traduction garde
     son texte d'origine (ajouté à ``perimes``). Les phrases du code de la fiche sont réécrites (:mod:`textes_code`) ;
     une phrase sans traduction (ou dont la traduction a perdu une valeur) reste en français (ajoutée à ``manquants``).
     Les sons du commentaire (langue source) sont retirés. ``liens`` : table des liens du cours (adresse d'origine →
-    adresse dans la langue), appliquée à tous les textes.
+    adresse dans la langue), appliquée à tous les textes. Les nombres des valeurs sans mot suivent la langue
+    (:data:`DECIMALE`) ; ``decimales`` reçoit les chemins des textes qui écrivent encore un nombre à la française.
     """
     m = re.search(r'(<script id="config" type="application/json">)(.*?)(</script>)', code, re.S)
     if not m:
@@ -284,6 +358,10 @@ def page_traduite(code: str, d: dict, langue: str, perimes: list | None = None, 
     n += _traduire_code(cfg, origine, d, manquants)
     if not n:
         return None
+    if DECIMALE.get(langue, ",") != ",":
+        _nombres(cfg, DECIMALE[langue])
+        if decimales is not None:
+            decimales.extend(decimales_restantes(cfg))
     if liens:
         for chemin, t in list(chaines(cfg)):
             t2 = _liens_texte(t, liens)
@@ -331,6 +409,13 @@ def _traduire_code(cfg: dict, origine: dict, d: dict, manquants: list | None) ->
         if manquants is not None:
             manquants.extend(f"code/donnees/calculs/{k}/{x}" for x in manques)
     for chemin, src in list(chaines(origine)):
+        if LIGNES.search(chemin):                        # lignes d'un tableau écrites comme une expression
+            tr, manques = _cibles_code(f"code/{chemin}/0", src, d), []
+            poser(cfg, chemin, TC.Code(src).reecrire(tr, manques=manques))
+            n += len(tr)
+            if manquants is not None:
+                manquants.extend(f"code/{chemin}/0/{x}" for x in manques)
+            continue
         if chemin.startswith("donnees/calculs/") or "{=" not in src:
             continue
         sources = TC.chips(src)
@@ -365,8 +450,9 @@ def construire_traduction(fiche: Path, langue: str, sortie_fr: Path) -> Path | N
     d = traductions(fiche, langue)
     perimes: list = []
     manquants: list = []
+    decimales: list = []
     page = page_traduite((sortie_fr / "index.html").read_text(encoding="utf-8"), d, langue, perimes, manquants,
-                         liens_fiche(fiche, langue))
+                         liens_fiche(fiche, langue), decimales)
     if not page:
         print(f"Pas de traduction {langue} pour {fiche.name} (préparez-la avec traduire.py)")
         return None
@@ -393,6 +479,10 @@ def construire_traduction(fiche: Path, langue: str, sortie_fr: Path) -> Path | N
     if manquants:
         print(f"  {len(manquants)} phrase(s) fabriquée(s) par le code de la fiche sans traduction : restées en français "
               f"(à traduire avec traduire.py) : {', '.join(manquants[:4])}{' …' if len(manquants) > 4 else ''}")
+    if decimales:
+        print(f"  {len(decimales)} texte(s) écrivent encore un nombre à la française (0,5 au lieu de "
+              f"{'0' + DECIMALE[langue] + '5'}) : à corriger dans la traduction : "
+              f"{', '.join(decimales[:4])}{' …' if len(decimales) > 4 else ''}")
     if a_relire:
         print(f"  {a_relire} texte(s) de la traduction pas encore relu(s)")
     return paquet

@@ -75,7 +75,18 @@ def construire(fiche: Path, profil: str | None = None, auteur: bool = False) -> 
     if "etapes" not in cfg:
         sys.exit(f"{fiche.name} : la fiche doit contenir « etapes » (l'ancien format du Miner n'est plus pris en charge).")
     import generique
-    return generique.construire_generique(fiche, cfg, profil, auteur, style_profil)
+    paquet = generique.construire_generique(fiche, cfg, profil, auteur, style_profil)
+    try:                                                 # nombres mis en texte par le code sans fmt : point décimal
+        import traduction_fiche
+        sans = traduction_fiche.nombres_sans_fmt(cfg)
+    except Exception:
+        sans = []
+    if sans:
+        print(f"  Attention : {len(sans)} nombre(s) mis en texte par le code sans fmt(…) : le navigateur écrit un point "
+              f"décimal (0.5), dans toutes les langues ; écrire fmt(x) (ou fmt(round(x*1000)/1000) pour 3 décimales) :")
+        for c, x in sans[:5]:
+            print(f"    {c} : {x}")
+    return paquet
 
 
 def ranger_version(fiche: Path, paquet: Path, profil, cours: dict):

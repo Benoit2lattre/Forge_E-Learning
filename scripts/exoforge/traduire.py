@@ -40,7 +40,7 @@ MATHJAX = ICI / "moteur" / "vendor" / "mathjax-tex-svg-full.js"
 NOMS = {"titre": "Titre", "cours": "Cours", "enonce": "Énoncé", "texte": "Texte", "indice": "Indice", "solution": "Solution",
         "explication": "Explication", "retour": "Retour", "retour_juste": "Si juste", "retour_faux": "Si faux",
         "message": "Message", "etiquette": "Étiquette", "alt": "Texte de remplacement", "bouton": "Bouton",
-        "exemple": "Exemple de saisie", "recommencer": "Bouton « recommencer »"}
+        "exemple": "Exemple de saisie", "recommencer": "Bouton « recommencer »", "lignes": "Lignes"}
 
 
 def libelle(chemin: str) -> str:
@@ -63,6 +63,9 @@ def libelle(chemin: str) -> str:
             out.append({"options": "Option", "erreurs": "Erreur", "contenu": "Bloc", "entetes": "En-tête",
                         "formules": "Formule", "lignes": "Ligne"}[k] + f" {int(nxt) + 1}")
             i += 2
+            if k == "lignes" and i < len(p) and p[i].isdigit():          # case d'un tableau écrit comme une liste
+                out[-1] += f", colonne {int(p[i]) + 1}"
+                i += 1
             continue
         out.append({"rappel": "Encadré", "aide": "Rappel de méthode", "tableau": "Tableau", "conclusion": "Conclusion",
                     "donnees": "Données"}.get(k, NOMS.get(k, k)))
