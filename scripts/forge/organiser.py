@@ -147,7 +147,10 @@ def lire(nom: str) -> dict:
     dans_plan = {(e["fichier"], e["sid"]) for p in parties for s in p["sections"] for e in s["elements"] if e["type"] == "diapo"}
     for x in sources:                                   # à taper dans « Diapositives » de l'atelier pour la reprise
         x["a_reprendre"] = liste_diapos([dd["n"] for dd in x["diapos"] if not dd["pas"] and (x["fichier"], dd["sid"]) in dans_plan])
+    appelables = [{"id": p_["id"], "lettre": p_["lettre"], "titre": p_["titre"], "type": p_["type"]}
+                  for p_ in parties if p_["type"] in ("annexe", "exercice")]
     return {"ok": True, "capsule": nom, "titre": _texte(chap.get("titre"), langue), "langue": langue, "version": version(nom),
+            "appelables": appelables,
             "sources": sources, "parties": parties, "media": f"/capsule-media/{nom}/"}
 
 
@@ -173,9 +176,10 @@ def liste_diapos(ns) -> str:
     return ",".join(out)
 
 
-def version(nom: str) -> int:
-    """Version du chapitre (date de modification) : la page voit qu'une reprise ou une relecture l'a changé."""
-    return (C.dossier(nom) / "chapitre.yaml").stat().st_mtime_ns
+def version(nom: str) -> str:
+    """Version du chapitre (date de modification, en texte : un entier de cette taille perd sa précision en
+    JavaScript) : la page voit qu'une reprise ou une relecture l'a changé."""
+    return str((C.dossier(nom) / "chapitre.yaml").stat().st_mtime_ns)
 
 
 def _tirage(ref, d: Path, cache: dict):
@@ -229,7 +233,7 @@ def enregistrer(nom: str, plan: dict) -> dict:
     F, L, _ = _modules()
     d = C.dossier(nom)
     y = d / "chapitre.yaml"
-    if plan.get("version") and int(plan["version"]) != y.stat().st_mtime_ns:
+    if plan.get("version") and str(plan["version"]) != str(y.stat().st_mtime_ns):
         raise ValueError("le chapitre a changé depuis l'ouverture de cette page (reprise, relecture…) : "
                          "« Annuler les modifications » recharge le plan à jour ; refaites ensuite vos changements")
     chap = F.lire(y)
@@ -253,10 +257,34 @@ def enregistrer(nom: str, plan: dict) -> dict:
     vues_sections, vus_elements, a_reprendre, creees = set(), set(), {}, []
     modele = _modele_tirage(chap)
     pris = set(anciennes)
+    nouvelles_parties, renvois = [], {}                 # approfondissements créés dans la page (« cle » provisoire)
+    for pp in plan.get("parties") or []:
+        if pp.get("id") is None and pp.get("cle"):
+            t = " ".join(str(pp.get("titre") or "").split())
+            if not t:
+                raise ValueError("un approfondissement sans titre")
+            pris_p = {x.get("id") for x in chap.get("parties") or []} | {x["id"] for x in nouvelles_parties}
+            ident = C.ident_section(t, pris_p)
+            neuve = {"id": ident, "titre": t, "type": "annexe", "sections": []}
+            nouvelles_parties.append(neuve)
+            par_partie[ident] = neuve
+            renvois[pp["cle"]] = ident
+            pp["id"] = ident
+    for pp in plan.get("parties") or []:
+        for sp in pp.get("sections") or []:
+            sp["annexes"] = [renvois.get(a, a) if isinstance(a, str) else a for a in sp.get("annexes") or []]
+    vues_parties = {pp.get("id") for pp in plan.get("parties") or []}
     for pp in plan.get("parties") or []:
         p = par_partie.get(pp.get("id"))
         if p is None:
             raise ValueError(f"partie inconnue : {pp.get('id')}")
+        if pp.get("titre") and p.get("type") == "annexe":   # titre d'un approfondissement
+            t = " ".join(str(pp["titre"]).split())
+            if isinstance(p.get("titre"), dict):
+                if t != _texte(p["titre"], langue):
+                    p["titre"] = {**p["titre"], langue: t}
+            else:
+                p["titre"] = t
         if p.get("type") == "exercice":
             continue
         nouvelles = []
@@ -323,6 +351,26 @@ def enregistrer(nom: str, plan: dict) -> dict:
                     s.pop(k, None)
             nouvelles.append(F.ordonner(s, F.ORDRE_SECTION))
         p["sections"] = nouvelles
+    retirees_p = [p for p in chap.get("parties") or [] if p.get("type") == "annexe" and p.get("id") not in vues_parties]
+    for p in retirees_p:
+        if p.get("sections") and any(s.get("id") not in vues_sections for s in p["sections"]):
+            raise ValueError(f"l'approfondissement {_texte(p.get('titre'), langue)} a encore des sections : les déplacer avant de le supprimer")
+    if retirees_p:
+        ids_r = {p.get("id") for p in retirees_p}
+        chap["parties"] = [p for p in chap["parties"] if p.get("id") not in ids_r]
+        for p in chap["parties"]:
+            for s in p.get("sections") or []:
+                if s.get("annexes"):
+                    s["annexes"] = [a for a in s["annexes"] if a not in ids_r] or None
+                    if not s["annexes"]:
+                        s.pop("annexes")
+    chap["parties"] = (chap.get("parties") or []) + nouvelles_parties
+    connues_p = {p.get("id") for p in chap["parties"]}
+    for p in chap["parties"]:                           # un appel vers une partie qui n'existe pas : refusé
+        for s in p.get("sections") or []:
+            for a in s.get("annexes") or []:
+                if isinstance(a, str) and a not in connues_p:
+                    raise ValueError(f"la section {_texte(s.get('titre'), langue)} appelle une partie inconnue : {a}")
     perdues = [i for i, s in anciennes.items() if i not in vues_sections
                and not any(p.get("type") == "exercice" and s in (p.get("sections") or []) for p in chap.get("parties") or [])]
     for i in perdues:
@@ -342,7 +390,7 @@ def enregistrer(nom: str, plan: dict) -> dict:
     if a_reprendre:
         msg += " ; à reprendre : " + ", ".join(f"{n} diapositive(s) de {f}" for f, n in a_reprendre.items())
         msg += " (numéros à copier sous chaque diaporama, à gauche)"
-    return {"ok": True, "message": msg, "a_reprendre": a_reprendre}
+    return {"ok": True, "message": msg, "a_reprendre": a_reprendre, "version": str(y.stat().st_mtime_ns)}
 
 
 def ajouter_diaporama(nom: str, chemin: str) -> dict:

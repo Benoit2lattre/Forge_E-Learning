@@ -115,19 +115,29 @@ const cle = x => `${x.fichier}|${x.sid}`;
 let D = null, PLAN = null, sale = false, choisies = new Set(), cible = null;   // cible : {s: section, i: rang}
 let glisse = null;                                                   // ce qu'on fait glisser : {de: "source"|"plan", elements, s, i}
 
-async function charger() {
-  message("Lecture de la capsule et de ses diaporamas…");
-  const d = await api("/api/organiser?capsule=" + encodeURIComponent(CAPSULE));
+/* travail en cours (lecture, enregistrement, ajout ou retrait d'une source) : boutons bloqués, fermeture retenue */
+let occupe = 0;
+async function travail(texte, f) {
+  occupe++; document.body.style.cursor = "progress"; message(texte); etatBoutons();
+  try { return await f(); } finally { occupe--; if (!occupe) document.body.style.cursor = ""; etatBoutons(); }
+}
+function etatBoutons() {
+  $("b-enregistrer").disabled = occupe > 0 || !sale; $("b-annuler").disabled = occupe > 0 || !sale;
+  $("b-fermer").disabled = occupe > 0; $("b-fermer").title = occupe > 0 ? "Attendez la fin du travail en cours" : "Fermer cet onglet (l'atelier reste ouvert dans le sien)";
+  $("etat").textContent = occupe > 0 ? "travail en cours…" : sale ? "modifications non enregistrées" : "";
+}
+async function charger(apres) {
+  const d = await travail("Lecture de la capsule et de ses diaporamas…", () => api("/api/organiser?capsule=" + encodeURIComponent(CAPSULE)));
   if (!d.ok) return message(d.message || "Lecture impossible.", true);
   D = d; PLAN = structuredClone(d.parties); sale = false; choisies.clear(); cible = null;
   $("titre").replaceChildren("Organiser la capsule", el("small", {}, D.titre));
   document.title = `Organiser « ${D.titre} » — AtelierForge`;
-  dessiner(); message("");
+  dessiner(); message(apres || "");
 }
-function marquer() { sale = true; dessiner(); }
+function marquer() { sale = true; message(""); dessiner(); }       // une action nouvelle efface le message de la précédente
 function placees() { const m = new Map(); for (const p of PLAN) for (const s of p.sections) for (const e of s.elements) if (e.type === "diapo") m.set(cle(e), s); return m; }
 function nomsSections() {                                            // noms positionnels (B-S2), recalculés
-  for (const p of PLAN) p.sections.forEach((s, k) => s.nom = `${p.lettre}-S${k + 1}`);
+  for (const p of PLAN) p.sections.forEach((s, k) => s.nom = `${p.lettre || "+"}-S${k + 1}`);
 }
 function duree(s) { let t = 0, inconnu = false; for (const e of s.elements) { if (e.duree_s) t += e.duree_s; else inconnu = true; } return { t, inconnu }; }
 
@@ -206,17 +216,17 @@ async function ajouterDiaporama() {
   const r = await api("/api/parcourir", { titre: "Diaporama à ajouter à la capsule", types: [["Diaporama PowerPoint", "*.pptx"]] });
   if (!r.ok) return message(r.message || "Dialogue impossible.", true);
   if (!r.chemin) return message("");
-  const a = await api("/api/organiser", { action: "ajouter", capsule: CAPSULE, chemin: r.chemin });
+  const a = await travail("Ajout du diaporama…", () => api("/api/organiser", { action: "ajouter", capsule: CAPSULE, chemin: r.chemin }));
   if (!a.ok) return message(a.message, true);
-  await charger(); message(a.message);
+  sale = false; await charger(a.message);
 }
 
 async function retirerDiaporama(fichier) {
   if (sale) return message("Enregistrez (ou annulez) d'abord les modifications du plan.", true);
   if (!confirm(`Retirer « ${fichier} » des sources de la capsule ? Le fichier lui-même n'est pas touché.`)) return;
-  const a = await api("/api/organiser", { action: "retirer", capsule: CAPSULE, fichier });
+  const a = await travail("Retrait de la source…", () => api("/api/organiser", { action: "retirer", capsule: CAPSULE, fichier }));
   if (!a.ok) return message(a.message, true);
-  await charger(); message(a.message);
+  await charger(a.message);
 }
 
 /* ---------- plan ---------- */
@@ -260,6 +270,39 @@ function versSection(s, i) {                                // envoyer la carte 
     t.elements.push(...s.elements.splice(i, 1)); marquer(); message(`Diapositive envoyée à la fin de ${t.nom}.`); };
   return sel;
 }
+function appelable(a) {                                     // partie appelée (approfondissement ou exercice)
+  const x = PLAN.find(p => (p.id || p.cle) === a) || (D.appelables || []).find(p => p.id === a);
+  return x ? { lettre: x.lettre, titre: x.titre, type: x.type } : { titre: String(a), type: "annexe" };
+}
+let nPartie = 0;
+function versPartie(p, k) {                                 // envoyer la section à la fin d'une autre partie
+  const autres = PLAN.filter(x => x.modifiable && x !== p);
+  if (!autres.length) return null;
+  const sel = el("select", { "aria-label": "Envoyer la section dans une autre partie", style: "font-size:12.5px" },
+    el("option", { value: "" }, "vers la partie…"), autres.map((x, i) => el("option", { value: i }, `${x.lettre || "+"} ${x.titre}`)));
+  sel.onchange = () => { if (sel.value === "") return; const t = autres[+sel.value];
+    t.sections.push(...p.sections.splice(k, 1)); marquer(); message(`Section envoyée à la fin de ${t.lettre || "l'approfondissement"} ${t.titre}.`); };
+  return sel;
+}
+function enApprofondissement(p, k) {
+  const s = p.sections[k];
+  const titre = prompt("Titre de l'approfondissement (une partie annexe, que l'étudiant ouvre depuis une section) :", s.titre);
+  if (titre === null || !titre.trim()) return;
+  const appelant = p.sections[k - 1] || p.sections[k + 1];
+  const neuve = { id: null, cle: `nouvelle-${++nPartie}`, titre: titre.trim(), type: "annexe", modifiable: true, lettre: "", sections: [] };
+  neuve.sections.push(...p.sections.splice(k, 1));
+  PLAN.push(neuve);
+  if (appelant) appelant.annexes.push(neuve.cle);
+  marquer();
+  message(appelant ? `Approfondissement créé, appelé depuis ${appelant.nom} (à changer sous chaque section si besoin).`
+    : "Approfondissement créé ; il n'est appelé par aucune section : choisissez « appeler ici un approfondissement… » sous une section.");
+}
+function supprimerPartie(p) {
+  if (!confirm(`Supprimer l'approfondissement « ${p.titre} » ? Les sections qui l'appellent ne l'appelleront plus.`)) return;
+  const cle = p.id || p.cle;
+  for (const x of PLAN.flatMap(q => q.sections)) x.annexes = (x.annexes || []).filter(a => a !== cle);
+  PLAN.splice(PLAN.indexOf(p), 1); marquer();
+}
 function etiquetteDe(s) {                                   // étiquette du tirage qu'aura une nouvelle section
   for (const p of PLAN) for (const x of p.sections) for (const r of x.questions || []) {
     const m = /^cap-(m\d{2})-s\d{2}$/.exec(r.etiquette || ""); if (m) return `cap-${m[1]}-…`; }
@@ -272,7 +315,15 @@ function dessinerPlan() {
     el("p", { class: "aide" }, "Faites glisser une diapositive pour la déplacer ; « ✂ » commence une nouvelle section à cette diapositive (là où le propos change) ; « Réunir » met deux sections ensemble. Les durées sont données pour information. Rien n'est écrit avant « Enregistrer »."));
   const toutes = PLAN.flatMap(p => p.sections);
   for (const p of PLAN) {
-    const zp = el("div", { class: "partie" + (p.modifiable ? "" : " fixe") }, el("h3", {}, `${p.lettre} · ${p.titre}` + (p.modifiable ? "" : " (exercice)")));
+    const zp = el("div", { class: "partie" + (p.modifiable ? "" : " fixe") });
+    if (p.type === "annexe") {
+      const t = el("input", { type: "text", value: p.titre, "aria-label": "Titre de l'approfondissement", style: "font-size:15px;font-weight:600;padding:2px 6px;border:1px solid var(--bord);border-radius:5px;background:var(--fond);min-width:280px" });
+      t.onchange = () => { p.titre = t.value; marquer(); };
+      const appels = PLAN.flatMap(x => x.sections).filter(x => (x.annexes || []).includes(p.id || p.cle));
+      zp.append(el("h3", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, `${p.lettre || "+"} · approfondissement`, t,
+        el("span", { class: "duree" }, appels.length ? "appelé par " + appels.map(x => x.nom).join(", ") : "appelé par aucune section"),
+        !p.sections.length ? el("button", { type: "button", title: "Supprimer cet approfondissement vide (et ses appels)", onclick: () => supprimerPartie(p) }, "Supprimer") : null));
+    } else zp.append(el("h3", {}, `${p.lettre} · ${p.titre}` + (p.modifiable ? "" : " (exercice)")));
     if (!p.modifiable) { z.append(zp); continue; }
     p.sections.forEach((s, k) => {
       const { t, inconnu } = duree(s);
@@ -283,7 +334,9 @@ function dessinerPlan() {
       zs.append(el("div", { class: "tete" }, el("span", { class: "nom" }, s.nom), titre,
         el("span", { class: "duree" + (t > 360 ? " long" : "") }, (inconnu ? "≥ " : "") + minsec(t) + (t > 360 ? " (plus de 6 min)" : "")),
         p.sections[k + 1] ? el("button", { type: "button", title: "Réunir avec la section suivante", onclick: () => reunir(p, k) }, "Réunir avec la suivante") : null,
-        vide && !s.questions.length && !s.annexes.length ? el("button", { type: "button", onclick: () => { p.sections.splice(k, 1); marquer(); } }, "Supprimer la section") : null));
+        vide && !s.questions.length && !s.annexes.length ? el("button", { type: "button", onclick: () => { p.sections.splice(k, 1); marquer(); } }, "Supprimer la section") : null,
+        versPartie(p, k),
+        p.type !== "annexe" ? el("button", { type: "button", title: "Faire de cette section un approfondissement (annexe), appelé depuis la section qui la précède", onclick: () => enApprofondissement(p, k) }, "→ approfondissement") : null));
       const versListe = (quoi, k) => { const sel = el("select", { "aria-label": "Déplacer vers" }, el("option", { value: "" }, "déplacer vers…"),
         toutes.filter(x => x !== s).map(x => el("option", { value: x.id || x.titre }, `${x.nom} ${x.titre}`)));
         sel.onchange = () => sel.value && deplacerAccomp(s, quoi, k, sel.value); return sel; };
@@ -297,7 +350,13 @@ function dessinerPlan() {
           inf ? el("ul", { style: "margin:2px 0 4px 18px;padding:0" }, inf.questions.map(q => el("li", {}, `${q.titre} (${q.type}) : ${q.texte}`))) : null);
         acc.append(el("div", {}, det, versListe("questions", k)));
       });
-      s.annexes.forEach((a, k) => acc.append(el("div", {}, `Exercice : ${typeof a === "string" ? a : (a.id || a.titre || "exercice")} `, versListe("annexes", k))));
+      s.annexes.forEach((a, k) => { const x = appelable(a);
+        acc.append(el("div", {}, `${x.type === "exercice" ? "Exercice" : "Approfondissement"} appelé ici : ${x.lettre ? x.lettre + " " : ""}${x.titre} `, versListe("annexes", k),
+          el("button", { type: "button", style: "font-size:12px;padding:0 6px", title: "Ne plus l'appeler depuis cette section", onclick: () => { s.annexes.splice(k, 1); marquer(); } }, "ne plus appeler"))); });
+      const libres = PLAN.filter(x => x.type === "annexe" && !(s.annexes || []).includes(x.id || x.cle));
+      if (libres.length) { const sel = el("select", { "aria-label": "Appeler un approfondissement depuis cette section", style: "font-size:12px" },
+          el("option", { value: "" }, "appeler ici un approfondissement…"), libres.map(x => el("option", { value: x.id || x.cle }, `${x.lettre || "+"} ${x.titre}`)));
+        sel.onchange = () => { if (sel.value) { s.annexes.push(sel.value); marquer(); } }; acc.append(el("div", {}, sel)); }
       if (!s.id && !s.questions.length && etiquetteDe(s)) acc.append(el("div", {}, `Nouvelle section : à l'enregistrement, elle reçoit son identifiant et un tirage sur les questions étiquetées ${etiquetteDe(s).replace("…", "<son identifiant>")}.`));
       if (acc.childNodes.length) zs.append(acc);
       const cartes = el("div", { class: "cartes" });
@@ -330,24 +389,23 @@ function dessinerPlan() {
 }
 function dessiner() {
   dessinerSources(); dessinerPlan();
-  $("etat").textContent = sale ? "modifications non enregistrées" : "";
-  $("b-enregistrer").disabled = !sale; $("b-annuler").disabled = !sale;
+  etatBoutons();
 }
 $("b-annuler").onclick = () => { if (confirm("Revenir au plan enregistré ?")) charger(); };
 $("b-enregistrer").onclick = async () => {
-  const plan = { version: D.version, parties: PLAN.map(p => ({ id: p.id, sections: p.sections.map(s => ({ id: s.id, titre: s.titre, questions: s.questions, annexes: s.annexes,
+  const plan = { version: D.version, parties: PLAN.map(p => ({ id: p.id, cle: p.cle, titre: p.titre, type: p.type, sections: p.sections.map(s => ({ id: s.id, titre: s.titre, questions: s.questions, annexes: s.annexes,
     elements: s.elements.map(e => e.type === "diapo" ? { type: "diapo", fichier: e.fichier, sid: e.sid, n: e.n } : { type: "autre", pas: e.pas }) })) })) };
-  const r = await api("/api/organiser", { action: "enregistrer", capsule: CAPSULE, plan });
+  const r = await travail("Enregistrement du plan…", () => api("/api/organiser", { action: "enregistrer", capsule: CAPSULE, plan }));
   if (!r.ok) return message(r.message, true);
-  await charger();
-  message(r.message + (Object.keys(r.a_reprendre || {}).length ? " — dans l'écran Capsules, « Reprendre le diaporama » remplit les diapositives à reprendre." : ""));
+  sale = false; if (r.version) D.version = r.version;               // enregistré : rien n'est plus en attente
+  await charger(r.message + (Object.keys(r.a_reprendre || {}).length ? " — dans l'écran Capsules, « Reprendre le diaporama » remplit les diapositives à reprendre." : ""));
 };
-window.addEventListener("beforeunload", ev => { if (sale) { ev.preventDefault(); ev.returnValue = ""; } });
-$("b-fermer").onclick = () => { if (sale && !confirm("Le plan a des modifications non enregistrées. Fermer quand même ?")) return;
+window.addEventListener("beforeunload", ev => { if (sale || occupe) { ev.preventDefault(); ev.returnValue = ""; } });
+$("b-fermer").onclick = () => { if (occupe) return; if (sale && !confirm("Le plan a des modifications non enregistrées. Fermer quand même ?")) return;
   sale = false; window.close(); setTimeout(() => message("Fermez cet onglet du navigateur (il n'a pas été ouvert par l'atelier)."), 300); };
 /* retour sur l'onglet après une reprise ou une relecture : plan relu s'il n'y a rien en cours, sinon prévenir */
 async function verifierVersion() {
-  if (!D || document.hidden) return;
+  if (!D || document.hidden || occupe) return;
   const r = await api("/api/organiser?capsule=" + encodeURIComponent(CAPSULE) + "&version=1").catch(() => null);
   if (!r || !r.ok || r.version === D.version) return;
   if (!sale) { await charger(); message("Le chapitre a changé (reprise ou relecture) : plan relu."); }
