@@ -1472,6 +1472,8 @@ def gestionnaire(at: Atelier):
                         return self._json(ORG.enregistrer(p.get("capsule") or "", p.get("plan") or {}))
                     if p.get("action") == "ajouter":
                         return self._json(ORG.ajouter_diaporama(p.get("capsule") or "", p.get("chemin") or ""))
+                    if p.get("action") == "retirer":
+                        return self._json(ORG.retirer_diaporama(p.get("capsule") or "", p.get("fichier") or ""))
                     raise ValueError("action inconnue")
                 if chemin == "/api/registre":
                     return self._json(at.registre_modifier(p))

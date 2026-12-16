@@ -4,6 +4,9 @@ Page ``/organiser?capsule=<nom>`` de l'atelier (``organiser.html``). À gauche, 
 diapositives (vignette si la diapositive est déjà reprise, sinon titre et début des notes) ; à droite, le plan. On y
 ajoute un diaporama, on insère, déplace ou retire des diapositives, on coupe une section là où le propos change, on
 réunit deux sections, on en crée, on renomme, on déplace les questions et les exercices d'une section à l'autre.
+On retire aussi un diaporama qui ne fournit plus rien au plan. Chaque tirage de questions de fin de section
+montre les questions qu'il trouve dans la banque ; une section nouvelle reçoit un tirage sur l'étiquette
+``cap-mxx-<son identifiant>``.
 
 L'ordre de la capsule est celui du plan : les diaporamas servent de réservoir. Une section peut prendre ses
 diapositives dans plusieurs diaporamas (``source.extraits`` de ``pptx_lire``). Enregistrer n'écrit que
@@ -93,7 +96,7 @@ def lire(nom: str) -> dict:
     par_cle = {(q["source"].get("fichier"), q["source"].get("sid")): q for q in tous
                if (q.get("source") or {}).get("type") == "pptx"}
     N = F.noms(chap)
-    sources, lus = [], {}
+    sources, lus, cache = [], {}, {}
     for e in chap["diaporamas"]:
         f = e["fichier"]
         chemin = _chemin_diaporama(d, chap, f)
@@ -137,11 +140,48 @@ def lire(nom: str) -> dict:
                                      or (q.get("source") or {}).get("type") or "pas", "notes": _court(_texte(q.get("narration"), langue)),
                                      "duree_s": q.get("duree_s"), "image": _image(d, q)})
             secs.append({"id": s.get("id"), "nom": N[("section", p.get("id"), s.get("id"))], "titre": _texte(s.get("titre"), langue),
-                         "questions": s.get("questions") or [], "annexes": s.get("annexes") or [], "elements": elements})
+                         "questions": [_tirage(r, d, cache) for r in s.get("questions") or []],
+                         "annexes": s.get("annexes") or [], "elements": elements})
         parties.append({"id": p.get("id"), "lettre": N[("partie", p.get("id"))], "titre": _texte(p.get("titre"), langue),
                         "type": p.get("type") or "tronc", "modifiable": modifiable, "sections": secs})
     return {"ok": True, "capsule": nom, "titre": _texte(chap.get("titre"), langue), "langue": langue,
             "sources": sources, "parties": parties, "media": f"/capsule-media/{nom}/"}
+
+
+def _tirage(ref, d: Path, cache: dict):
+    """Un tirage de questions de fin de section, avec ce qu'il trouve dans la banque (clé ``_infos``, pour la page)."""
+    if not isinstance(ref, dict) or not ref.get("banque"):
+        return ref
+    import construire_chapitre as CC
+    banque = CC._banque(ref["banque"], d, cache)
+    if banque is None:
+        return {**ref, "_infos": {"banque": False, "questions": []}}
+    if ref.get("id"):
+        qs = [q for q in banque if q.get("titre") == ref["id"]]
+    elif ref.get("etiquette"):
+        qs = [q for q in banque if ref["etiquette"] in (q.get("tags") or [])]
+    else:
+        qs = list(banque)
+    return {**ref, "_infos": {"banque": True, "questions": [{"titre": q.get("titre"), "type": q.get("type"),
+                                                             "texte": _court(_texte(q.get("question"), "fr"), 110)} for q in qs]}}
+
+
+def _propre(refs) -> list:
+    return [{k: v for k, v in r.items() if k != "_infos"} if isinstance(r, dict) else r for r in refs or []]
+
+
+CAP = re.compile(r"cap-(m\d{2})-s\d{2}")
+
+
+def _modele_tirage(chap: dict) -> dict | None:
+    """Le tirage type de la capsule (banque, module, nombre), pris dans ses sections : sert aux sections nouvelles."""
+    for p in chap.get("parties") or []:
+        for s in p.get("sections") or []:
+            for r in s.get("questions") or []:
+                m = CAP.fullmatch(str((r or {}).get("etiquette") or ""))
+                if m and r.get("banque"):
+                    return {"banque": r["banque"], "module": m.group(1), "nombre": r.get("nombre") or 3}
+    return None
 
 
 def _nouvel_id(pris: set) -> str:
@@ -168,7 +208,8 @@ def enregistrer(nom: str, plan: dict) -> dict:
     autres = {q.get("id"): q for q in tous if (q.get("source") or {}).get("type") != "pptx"}
     connus = {x["fichier"] for x in chap["diaporamas"]}
     par_partie = {p.get("id"): p for p in chap.get("parties") or []}
-    vues_sections, vus_elements, a_reprendre = set(), set(), {}
+    vues_sections, vus_elements, a_reprendre, creees = set(), set(), {}, []
+    modele = _modele_tirage(chap)
     pris = set(anciennes)
     for pp in plan.get("parties") or []:
         p = par_partie.get(pp.get("id"))
@@ -186,6 +227,10 @@ def enregistrer(nom: str, plan: dict) -> dict:
             else:
                 sid_sec = _nouvel_id(pris)
                 s = {"id": sid_sec}
+                creees.append(sid_sec)
+                if modele and not sp.get("questions"):     # tirage prévu, sur l'étiquette de la nouvelle section
+                    sp["questions"] = [{"banque": modele["banque"], "etiquette": f"cap-{modele['module']}-{sid_sec}",
+                                        "nombre": modele["nombre"]}]
             vues_sections.add(sid_sec)
             titre = " ".join(str(sp.get("titre") or "").split())
             if not titre:
@@ -228,7 +273,7 @@ def enregistrer(nom: str, plan: dict) -> dict:
                 s.pop("pas", None)
             for k in ("questions", "annexes"):
                 if sp.get(k):
-                    s[k] = sp[k]
+                    s[k] = _propre(sp[k]) if k == "questions" else sp[k]
                 else:
                     s.pop(k, None)
             nouvelles.append(F.ordonner(s, F.ORDRE_SECTION))
@@ -246,6 +291,9 @@ def enregistrer(nom: str, plan: dict) -> dict:
     msg = f"Plan enregistré : {len(vues_sections)} section(s)"
     if retirees:
         msg += f" ; {retirees} diapositive(s) retirée(s) du plan (leurs pas sont dans la copie du chapitre, sauvegardes/)"
+    for i in creees:
+        if modele:
+            msg += f" ; nouvelle section {i} : ses questions de fin de section sont celles étiquetées cap-{modele['module']}-{i} (et {modele['module']}-{i})"
     if a_reprendre:
         msg += " ; à reprendre : " + ", ".join(f"{n} diapositive(s) de {f}" for f, n in a_reprendre.items())
     return {"ok": True, "message": msg, "a_reprendre": a_reprendre}
@@ -265,6 +313,27 @@ def ajouter_diaporama(nom: str, chemin: str) -> dict:
     connus[f.name] = str(f)
     C.garder_reglage("diaporamas", connus)
     return {"ok": True, "message": f"« {r['fichier']} » ajouté ({r['diapos']} diapositives) : glissez ses diapositives dans le plan."}
+
+
+def retirer_diaporama(nom: str, fichier: str) -> dict:
+    """Retire un diaporama des sources de la capsule, s'il ne fournit plus aucune diapositive au plan."""
+    F, L, _ = _modules()
+    d = C.dossier(nom)
+    y = d / "chapitre.yaml"
+    chap = F.lire(y)
+    L.diaporamas(chap)
+    if not any(x["fichier"] == fichier for x in chap["diaporamas"]):
+        raise ValueError(f"« {fichier} » n'est pas une source de la capsule")
+    for p in chap.get("parties") or []:
+        for s in p.get("sections") or []:
+            if any(e.get("fichier") == fichier for e in L.extraits(s)):
+                raise ValueError(f"« {fichier} » fournit encore des diapositives au plan ({_texte(s.get('titre'), 'fr')}) : "
+                                 "retirez-les du plan et enregistrez d'abord")
+    chap["diaporamas"] = [x for x in chap["diaporamas"] if x["fichier"] != fichier]
+    (d / "sauvegardes").mkdir(exist_ok=True)
+    shutil.copy2(y, d / "sauvegardes" / f"chapitre_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
+    F.ecrire(chap, y)
+    return {"ok": True, "message": f"« {fichier} » n'est plus une source de la capsule (le fichier lui-même n'est pas touché)."}
 
 
 def media(nom: str, rel: str) -> Path | None:

@@ -54,7 +54,9 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text
 .section .tete input{flex:1;min-width:200px;padding:3px 6px;border:1px solid var(--bord);border-radius:5px;background:var(--fond)}
 .section .duree{font-size:12.5px;color:var(--texte2)}
 .section .duree.long{color:var(--alerte)}
-.section .accomp{font-size:12.5px;color:var(--texte2);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.section .accomp{font-size:12.5px;color:var(--texte2);display:grid;gap:3px;margin:4px 0}
+.section .accomp summary{cursor:pointer}
+.section .accomp details{display:inline-block;margin-right:6px}
 .section .accomp select{font-size:12px;padding:1px 4px}
 .section .cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:6px;min-height:36px;padding:2px;border-radius:6px}
 .section .cartes.survol{background:var(--accent2)}
@@ -148,6 +150,10 @@ function dessinerSources() {
   for (const src of D.sources) {
     const libres = src.diapos.filter(x => !pl.has(cle({ fichier: src.fichier, sid: x.sid }))).length;
     const det = el("details", { class: "deck", open: true }, el("summary", {}, `${src.fichier} · ${src.diapos.length} diapositives` + (src.trouve ? ` · ${libres} hors du plan` : " · fichier introuvable")));
+    const utilisee = [...pl.keys()].some(k => k.startsWith(src.fichier + "|"));
+    det.append(el("div", { class: "ajout", style: "padding:6px 6px 0" }, el("button", { type: "button",
+      title: utilisee ? "Ce diaporama fournit encore des diapositives au plan : retirez-les d'abord" : "Le diaporama n'est plus une source de la capsule ; le fichier n'est pas touché",
+      disabled: utilisee, onclick: () => retirerDiaporama(src.fichier) }, "Retirer cette source")));
     const liste = el("div", { class: "liste" });
     if (!src.trouve) liste.append(el("p", { class: "aide" }, "Fichier introuvable : « Changer de fichier » dans l'écran Capsules, ou remettez-le à sa place."));
     for (const x of src.diapos) {
@@ -160,7 +166,7 @@ function dessinerSources() {
       v.onclick = () => { if (ou) return message(`Cette diapositive est déjà dans ${ou.nom} : déplacez-la dans le plan.`);
         choisies.has(cle(e)) ? choisies.delete(cle(e)) : choisies.add(cle(e)); dessiner(); };
       v.ondragstart = ev => { if (ou) { ev.preventDefault(); return; }
-        const sel = choisies.has(cle(e)) ? choisiesElements() : [e]; glisse = { de: "source", elements: sel }; ev.dataTransfer.effectAllowed = "copy"; };
+        const sel = choisies.has(cle(e)) ? choisiesElements() : [e]; glisse = { de: "source", elements: sel }; ev.dataTransfer.effectAllowed = "copy"; ev.dataTransfer.setData("text/plain", "diapositive"); };
       liste.append(v);
     }
     det.append(liste); z.append(det);
@@ -179,6 +185,14 @@ async function ajouterDiaporama() {
   if (!r.ok) return message(r.message || "Dialogue impossible.", true);
   if (!r.chemin) return message("");
   const a = await api("/api/organiser", { action: "ajouter", capsule: CAPSULE, chemin: r.chemin });
+  if (!a.ok) return message(a.message, true);
+  await charger(); message(a.message);
+}
+
+async function retirerDiaporama(fichier) {
+  if (sale) return message("Enregistrez (ou annulez) d'abord les modifications du plan.", true);
+  if (!confirm(`Retirer « ${fichier} » des sources de la capsule ? Le fichier lui-même n'est pas touché.`)) return;
+  const a = await api("/api/organiser", { action: "retirer", capsule: CAPSULE, fichier });
   if (!a.ok) return message(a.message, true);
   await charger(); message(a.message);
 }
@@ -211,9 +225,23 @@ function reunir(p, k) {
   a.elements.push(...b.elements); a.questions = a.questions.concat(b.questions); a.annexes = a.annexes.concat(b.annexes);
   p.sections.splice(k + 1, 1); marquer();
 }
-function deplacerAccomp(s, quoi, cibleId) {
-  const tout = PLAN.flatMap(p => p.sections), t = tout.find(x => (x.id || x.titre) === cibleId); if (!t || t === s) return;
-  t[quoi] = t[quoi].concat(s[quoi]); s[quoi] = []; marquer();
+function deplacerAccomp(s, quoi, k, cibleId) {             // un seul tirage ou un seul exercice
+  const t = PLAN.flatMap(p => p.sections).find(x => (x.id || x.titre) === cibleId); if (!t || t === s) return;
+  t[quoi] = t[quoi].concat(s[quoi].splice(k, 1)); marquer();
+}
+function versSection(s, i) {                                // envoyer la carte à la fin d'une autre section
+  const sel = el("select", { "aria-label": "Envoyer à la fin d'une autre section", style: "font-size:11.5px;max-width:150px" },
+    el("option", { value: "" }, "vers la section…"),
+    PLAN.filter(p => p.modifiable).flatMap(p => p.sections).filter(x => x !== s).map((x, k) => el("option", { value: k }, `${x.nom} ${x.titre}`)));
+  sel.onchange = () => { if (sel.value === "") return;
+    const t = PLAN.filter(p => p.modifiable).flatMap(p => p.sections).filter(x => x !== s)[+sel.value];
+    t.elements.push(...s.elements.splice(i, 1)); marquer(); message(`Diapositive envoyée à la fin de ${t.nom}.`); };
+  return sel;
+}
+function etiquetteDe(s) {                                   // étiquette du tirage qu'aura une nouvelle section
+  for (const p of PLAN) for (const x of p.sections) for (const r of x.questions || []) {
+    const m = /^cap-(m\d{2})-s\d{2}$/.exec(r.etiquette || ""); if (m) return `cap-${m[1]}-…`; }
+  return null;
 }
 function dessinerPlan() {
   nomsSections();
@@ -234,14 +262,22 @@ function dessinerPlan() {
         el("span", { class: "duree" + (t > 360 ? " long" : "") }, (inconnu ? "≥ " : "") + minsec(t) + (t > 360 ? " (plus de 6 min)" : "")),
         p.sections[k + 1] ? el("button", { type: "button", title: "Réunir avec la section suivante", onclick: () => reunir(p, k) }, "Réunir avec la suivante") : null,
         vide && !s.questions.length && !s.annexes.length ? el("button", { type: "button", onclick: () => { p.sections.splice(k, 1); marquer(); } }, "Supprimer la section") : null));
-      if (s.questions.length || s.annexes.length) {
-        const versListe = quoi => { const sel = el("select", { "aria-label": "Déplacer vers" }, el("option", { value: "" }, "déplacer vers…"),
-          toutes.filter(x => x !== s).map(x => el("option", { value: x.id || x.titre }, `${x.nom} ${x.titre}`)));
-          sel.onchange = () => sel.value && deplacerAccomp(s, quoi, sel.value); return sel; };
-        zs.append(el("div", { class: "accomp" },
-          s.questions.length ? el("span", {}, `Questions de fin de section : ${s.questions.reduce((a, q) => a + (+q.nombre || 1), 0)} `, versListe("questions")) : null,
-          s.annexes.length ? el("span", {}, `Exercices : ${s.annexes.length} `, versListe("annexes")) : null));
-      }
+      const versListe = (quoi, k) => { const sel = el("select", { "aria-label": "Déplacer vers" }, el("option", { value: "" }, "déplacer vers…"),
+        toutes.filter(x => x !== s).map(x => el("option", { value: x.id || x.titre }, `${x.nom} ${x.titre}`)));
+        sel.onchange = () => sel.value && deplacerAccomp(s, quoi, k, sel.value); return sel; };
+      const acc = el("div", { class: "accomp" });
+      s.questions.forEach((r, k) => {
+        const inf = r._infos, n = inf ? inf.questions.length : null;
+        const quoi = r.etiquette ? `étiquette ${r.etiquette}` : r.id ? `question ${r.id}` : "toute la banque";
+        const det = el("details", {}, el("summary", {}, `Questions de fin de section : ${r.nombre || 1} tirée(s) parmi `,
+          n === null ? "?" : el("b", { style: n < (r.nombre || 1) ? "color:var(--alerte)" : null }, String(n)), ` (${quoi}) `),
+          inf && !inf.banque ? el("div", {}, "banque introuvable : " + r.banque) : null,
+          inf ? el("ul", { style: "margin:2px 0 4px 18px;padding:0" }, inf.questions.map(q => el("li", {}, `${q.titre} (${q.type}) : ${q.texte}`))) : null);
+        acc.append(el("div", {}, det, versListe("questions", k)));
+      });
+      s.annexes.forEach((a, k) => acc.append(el("div", {}, `Exercice : ${typeof a === "string" ? a : (a.id || a.titre || "exercice")} `, versListe("annexes", k))));
+      if (!s.id && !s.questions.length && etiquetteDe(s)) acc.append(el("div", {}, `Nouvelle section : à l'enregistrement, elle reçoit son identifiant et un tirage sur les questions étiquetées ${etiquetteDe(s).replace("…", "<son identifiant>")}.`));
+      if (acc.childNodes.length) zs.append(acc);
       const cartes = el("div", { class: "cartes" });
       cartes.ondragover = ev => { ev.preventDefault(); cartes.classList.add("survol"); };
       cartes.ondragleave = () => cartes.classList.remove("survol");
@@ -250,7 +286,7 @@ function dessinerPlan() {
       s.elements.forEach((e, i) => {
         const v = vignette(e, { badges: e.type === "diapo" && !e.pas ? el("span", { class: "badge nouvelle" }, "à reprendre") : null });
         if (cible && cible.s === s && cible.i === i) v.classList.add("cible");
-        v.ondragstart = ev => { glisse = { de: "plan", s, i }; ev.dataTransfer.effectAllowed = "move"; ev.stopPropagation(); };
+        v.ondragstart = ev => { glisse = { de: "plan", s, i }; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", "diapositive"); ev.stopPropagation(); };
         v.ondragover = ev => { ev.preventDefault(); ev.stopPropagation(); };
         v.ondrop = ev => { ev.stopPropagation(); deposer(s, i, ev); };
         v.append(el("div", { class: "outils" },
@@ -258,7 +294,8 @@ function dessinerPlan() {
           el("button", { type: "button", title: "Reculer", disabled: i === s.elements.length - 1, onclick: () => { s.elements.splice(i + 1, 0, ...s.elements.splice(i, 1)); marquer(); } }, "▶"),
           i > 0 ? el("button", { type: "button", title: "Commencer une nouvelle section à cette diapositive", onclick: () => couper(p, s, i) }, "✂ nouvelle section ici") : null,
           el("button", { type: "button", title: "Insérer avant cette diapositive les diapositives choisies à gauche", disabled: !choisies.size, onclick: () => inserer(s, i) }, "insérer avant"),
-          e.type === "diapo" ? el("button", { type: "button", title: "Retirer du plan (la diapositive reste dans son diaporama)", onclick: () => { s.elements.splice(i, 1); marquer(); } }, "retirer") : null));
+          e.type === "diapo" ? el("button", { type: "button", title: "Retirer du plan (la diapositive reste dans son diaporama)", onclick: () => { s.elements.splice(i, 1); marquer(); } }, "retirer") : null,
+          versSection(s, i)));
         cartes.append(v);
       });
       zs.append(cartes, el("div", { class: "inserer" }, el("button", { type: "button", disabled: !choisies.size, onclick: () => inserer(s, s.elements.length) }, `Insérer ici les diapositives choisies (${choisies.size})`)));
