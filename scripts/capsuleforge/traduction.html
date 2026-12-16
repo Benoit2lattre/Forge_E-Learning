@@ -270,7 +270,8 @@ addEventListener("pagehide", () => { const lot = Object.values(aEnvoyer);
   if (!D.ok) { message("Erreur : " + D.message); return; }
   E = D.elements.map(e => Object.assign(e, { cible: e.cible || "" }));
   $("titre").innerHTML = ""; $("titre").append(D.titre || D.dossier); const sm = document.createElement("small");
-  sm.textContent = "traduction " + (NOMS[D.source] || D.source) + " → " + (NOMS[D.langue] || D.langue); $("titre").appendChild(sm);
+  sm.textContent = "traduction " + (NOMS[D.source] || D.source) + " → " + (NOMS[D.langue] || D.langue)
+    + ((D.portee || []).length ? " · sections " + D.portee.join(", ") : ""); $("titre").appendChild(sm);
   $("l-cible").textContent = "Traduction (" + (NOMS[D.langue] || D.langue) + ")"; $("source").lang = D.source;
   const k = E.findIndex(e => !e.relu); if (k < 0) { $("filtre").checked = false; aller(0); } else aller(k);
 })();

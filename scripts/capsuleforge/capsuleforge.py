@@ -593,12 +593,17 @@ def cmd_traduire(a):
     y = trouver_chapitre(a.chapitre)
     if not y.is_file():
         raise SystemExit(f"Pas de chapitre : {y}")
+    sections = [x for x in re.split(r"[,;\s]+", a.sections or "") if x] or None
     if a.relire:
-        traduction.relire_traduction(y, a.langue, port=a.port, navigateur=not a.sans_navigateur, moteur=a.moteur)
+        traduction.relire_traduction(y, a.langue, port=a.port, navigateur=not a.sans_navigateur, moteur=a.moteur,
+                                     sections=sections)
     elif a.importer:
         traduction.importer(y, a.langue)
+    elif a.estimer:
+        import json
+        print(json.dumps(traduction.preparer(y, a.langue, moteur=a.moteur, sections=sections, estimer=True)))
     else:
-        traduction.preparer(y, a.langue, moteur=a.moteur)
+        traduction.preparer(y, a.langue, moteur=a.moteur, sections=sections)
 
 
 def cmd_video(a):
@@ -914,6 +919,8 @@ def main(argv=None):
     tl.add_argument("--moteur", default="aucun", choices=["aucun", "argos", "deepl"], help="pré-remplissage des cibles vides (défaut : aucun)")
     tl.add_argument("--importer", action="store_true", help="recopier les traductions dans chapitre.yaml")
     tl.add_argument("--relire", action="store_true", help="écran de relecture (navigateur) : Fait / Zap, enregistrement continu, import")
+    tl.add_argument("--sections", help="parties ou sections (identifiants, séparés par des virgules) : le moteur et la relecture s'y limitent")
+    tl.add_argument("--estimer", action="store_true", help="dire seulement combien de textes et de caractères le moteur traduirait")
     tl.add_argument("--port", type=int, default=8776); tl.add_argument("--sans-navigateur", action="store_true")
     vd = sp.add_parser("video", help="importer une vidéo (écran, ActivePresenter, clip) dans une section"); vd.add_argument("fichier")
     vd.add_argument("--chapitre", required=True); vd.add_argument("--section", required=True, help="partie/section (ou id de section unique)")

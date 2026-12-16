@@ -393,7 +393,51 @@ def noter_version(dossier: Path, v: dict, src: str, paquet: bool | None = None) 
     return vs
 
 
+def empreinte_lecteur(sortie: Path) -> str | None:
+    """Empreinte de ce que montre le lecteur construit : ``lecteur.json`` et ses images (nom et taille).
+
+    Un PDF est périmé si le lecteur dont il vient a changé de contenu ; une reconstruction à l'identique ne le
+    périme pas (la date des fichiers n'entre pas en compte)."""
+    import hashlib
+    sortie = Path(sortie)
+    j = sortie / "lecteur.json"
+    if not j.is_file():
+        return None
+    h = hashlib.sha256(j.read_bytes())
+    im = sortie / "images"
+    if im.is_dir():
+        for f in sorted(im.rglob("*")):
+            if f.is_file():
+                h.update(f"{f.relative_to(im).as_posix()}:{f.stat().st_size}\n".encode())
+    return h.hexdigest()[:16]
+
+
+def origine(pdf: Path) -> Path:
+    """Fichier qui note de quel lecteur vient un PDF (``<pdf>.json`` : ``{"lecteur": empreinte}``)."""
+    return Path(pdf).with_suffix(".json")
+
+
+def perime(pdf: Path) -> bool:
+    """Le PDF vient-il d'un lecteur dont le contenu a changé depuis ? (sans fichier d'origine : comparaison des dates)."""
+    import json
+    pdf = Path(pdf)
+    sortie = pdf.parent.parent
+    o = origine(pdf)
+    if o.is_file():
+        try:
+            return json.loads(o.read_text(encoding="utf-8")).get("lecteur") != empreinte_lecteur(sortie)
+        except (OSError, ValueError):
+            pass
+    i = sortie / "index.html"
+    return i.is_file() and i.stat().st_mtime > pdf.stat().st_mtime + 1
+
+
 def faire(donnees: dict, sortie: Path, nom: str, v: dict, journal=print) -> Path | None:
-    """Fait la version ``v`` du PDF à partir des données du lecteur ; renvoie son chemin, ou ``None``."""
+    """Fait la version ``v`` du PDF à partir des données du lecteur ; renvoie son chemin, ou ``None``.
+    Note à côté l'empreinte du lecteur dont il vient (``perime``)."""
+    import json
     f = fichier(v, nom)
-    return ecrire(donnees, sortie, Path(f).stem, v["langue"], CONTENU_PDF[v["contenu"]], v["notes"], journal, dossier="pdf")
+    pdf = ecrire(donnees, sortie, Path(f).stem, v["langue"], CONTENU_PDF[v["contenu"]], v["notes"], journal, dossier="pdf")
+    if pdf:
+        origine(pdf).write_text(json.dumps({"lecteur": empreinte_lecteur(sortie)}), encoding="utf-8")
+    return pdf

@@ -727,9 +727,18 @@ class Atelier:
         if moteur not in ("aucun", "argos", "deepl"):
             raise ValueError("moteur de traduction inconnu")
         argv = C.argv_base(PY, "traduire") + [str(d), "--langue", langue, "--moteur", moteur]
+        secs = C.sections_valides(d, p.get("sections"))
+        portee = f" (sections {', '.join(secs)})" if secs else ""
+        if secs:
+            argv += ["--sections", ",".join(secs)]
         if p.get("mode") == "importer":
-            return self._tache_cap(d, f"Importer la traduction ({langue}) dans « {t} »", argv + ["--importer"])
-        return self._tache_cap(d, f"Relire la traduction ({langue}) de « {t} »", argv + ["--relire", "--sans-navigateur"])
+            return self._tache_cap(d, f"Importer la traduction ({langue}) dans « {t} »", argv[:argv.index("--moteur")] + ["--importer"])
+        if p.get("mode") == "traduire":                 # moteur seul, en arrière-plan, par lots (reprend où il s'était arrêté)
+            if moteur == "aucun":
+                raise ValueError("choisissez un moteur pour traduire")
+            return self._tache_cap(d, f"Traduire ({langue}, {moteur}) « {t} »{portee}", argv)
+        argv[argv.index("--moteur") + 1] = "aucun"      # relire : sans moteur, utilisable à tout moment
+        return self._tache_cap(d, f"Relire la traduction ({langue}) de « {t} »{portee}", argv + ["--relire", "--sans-navigateur"])
 
     def a_cap_voix(self, p: dict) -> Tache:
         d, t = self._cap(p)
@@ -1422,6 +1431,14 @@ def gestionnaire(at: Atelier):
                 try:
                     return self._json(at.cours_detail(chemin[11:]))
                 except ValueError as e:
+                    return self._json({"ok": False, "message": str(e)})
+            if chemin == "/api/capsule-traduction":         # ce que « Traduire » ferait (avant de lancer)
+                from urllib.parse import unquote
+                q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)
+                try:
+                    secs = [x for x in unquote(q.get("sections") or "").split(",") if x]
+                    return self._json({"ok": True, **C.estimer_traduction(unquote(q.get("capsule") or ""), q.get("langue") or "", secs)})
+                except (ValueError, SystemExit) as e:
                     return self._json({"ok": False, "message": str(e)})
             if chemin.startswith("/api/capsule/"):
                 try:

@@ -106,6 +106,14 @@ def _date(f: Path):
     return f.stat().st_mtime if f.is_file() else None
 
 
+def estimer_traduction(nom: str, langue: str, sections=None) -> dict:
+    """Ce que le moteur traduirait : ``{textes, caracteres, vides, total}`` (rien n'est écrit)."""
+    F()
+    import traduction
+    return traduction.preparer(dossier(nom) / "chapitre.yaml", langue_valide(langue), "argos",
+                               sections=sections_valides(dossier(nom), sections) or None, estimer=True)
+
+
 def lecteurs(nom: str) -> list[dict]:
     """Lecteurs construits de la capsule, le plus récent d'abord : capsule nue (``dist/capsuleforge/<nom>``) et
     éditions habillées pour un cours (``<nom>_<édition>``, ex. ``mmc_m01_tenseurs_mmc``)."""
@@ -290,8 +298,7 @@ def pdfs(d: Path, nom: str, source: str) -> list[dict]:
                         or f.parent.parent.name.startswith(nom + "_")), key=lambda f: f.stat().st_mtime)
         f = faits[-1] if faits else None
         out.append(dict(v, cle=cle, chemin=chemins_rel(f) if f else None, date=f.stat().st_mtime if f else None,
-                        perime=bool(f) and (f.parent.parent / "index.html").is_file()
-                        and (f.parent.parent / "index.html").stat().st_mtime > f.stat().st_mtime + 1))
+                        perime=bool(f) and pdf_capsule.perime(f)))   # contenu du lecteur changé depuis
     return out
 
 

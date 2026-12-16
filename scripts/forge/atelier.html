@@ -365,7 +365,7 @@ async function detailCapsule(zone, nom) {
   const nbSec = sections.length;
   const portee = () => COCHEES.size ? [...COCHEES] : [];
   const libPortee = el("span", { class: "sous" });
-  const majPortee = () => libPortee.textContent = typo(COCHEES.size ? `Transcrire et voix : ${COCHEES.size} section(s) cochée(s)` : "Transcrire et voix : toutes les sections (cochez des sections dans le tableau pour en choisir)");
+  const majPortee = () => libPortee.textContent = typo(COCHEES.size ? `Transcrire, traduire et voix : ${COCHEES.size} section(s) cochée(s)` : "Transcrire, traduire et voix : toutes les sections (cochez des sections dans le tableau pour en choisir)");
   majPortee();
   /* résumé */
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -401,9 +401,12 @@ async function detailCapsule(zone, nom) {
   selLangue.addEventListener("change", majTrad); majTrad();
   const traduction = el("div", { class: "carte" }, el("div", { class: "nom" }, "3. Traduction"),
     el("label", {}, "Langue ", selLangue), etatTrad,
-    el("label", {}, "Pré-remplir ", choix("moteur_trad", [["aucun", "non (à la main)"], ["argos", "Argos (hors ligne)"], ["deepl", "DeepL (clé)"]], "aucun")),
-    el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: () => lancerAvecEcran("capsule.traduire", { capsule: nom, langue: selLangue.value, moteur: opt("moteur_trad", "aucun") }) }, "Relire la traduction"),
-      el("button", { class: "btn second", type: "button", onclick: () => lancer("capsule.traduire", { langue: selLangue.value, moteur: "aucun", mode: "importer" }) }, "Importer dans la capsule")));
+    el("p", { class: "sous" }, typo("Traduire : le moteur remplit les textes encore vides (nouveaux ou modifiés), dans les sections cochées ou partout ; une traduction interrompue reprend où elle s'était arrêtée. Relire : à tout moment, même sur une traduction partielle.")),
+    el("label", {}, "Moteur ", choix("moteur_trad2", [["argos", "Argos (hors ligne, gratuit)"], ["deepl", "DeepL (clé, quota de caractères)"]], "argos")),
+    el("div", { class: "actions" },
+      el("button", { class: "btn second", type: "button", title: "Annonce d'abord combien de textes et de caractères seront traduits", onclick: () => traduireCapsule(nom, selLangue.value, portee()) }, "Traduire"),
+      el("button", { class: "btn", type: "button", onclick: () => lancerAvecEcran("capsule.traduire", { capsule: nom, langue: selLangue.value, mode: "relire", sections: portee() }) }, "Relire la traduction"),
+      el("button", { class: "btn second", type: "button", onclick: () => lancer("capsule.traduire", { langue: selLangue.value, mode: "importer" }) }, "Importer dans la capsule")));
   const selVoixL = choix("langue_voix", [[d.langue, (d.noms_langues[d.langue] || d.langue) + " (diapositives sans enregistrement)"], ...d.autres.map(l => [l, d.noms_langues[l] || l])], d.autres[0] || d.langue);
   const selMoteur = choix("moteur_voix", [["piper", "Piper (sur cet ordinateur)"], ["edge", "Edge (en ligne)"]], "piper");
   const selVoix = el("select", { "aria-label": "Voix" });
@@ -534,6 +537,18 @@ async function lancerTache(action, params) {
   CHOISIE = r.id; deplier(); rafraichir(); return r.id;
 }
 /* écran ouvert dans un onglet (relecture, traduction) : l'onglet est ouvert au clic, puis reçoit son adresse */
+async function traduireCapsule(nom, langue, sections) {     // annoncer ce qui sera traduit, puis lancer
+  const moteur = opt("moteur_trad2", "argos");
+  const q = `/api/capsule-traduction?capsule=${encodeURIComponent(nom)}&langue=${encodeURIComponent(langue)}&sections=${encodeURIComponent(sections.join(","))}`;
+  const e = await api(q);
+  if (!e.ok) return alert(e.message || "Estimation impossible.");
+  const ou = sections.length ? `dans ${sections.length} section(s) cochée(s)` : "dans tout le chapitre";
+  if (!e.textes) return alert(typo(`Rien à traduire ${ou} : tous les textes ont déjà une traduction` + (e.vides ? ` (${e.vides} texte(s) vide(s) ailleurs dans le chapitre).` : ".")));
+  const nb = n => n.toLocaleString("fr-FR");
+  if (!confirm(typo(`Traduire ${nb(e.textes)} texte(s), ${nb(e.caracteres)} caractères, ${ou}, avec ${moteur === "deepl" ? "DeepL (décomptés de votre quota)" : "Argos"} ?`
+    + (e.vides > e.textes ? `\n${nb(e.vides - e.textes)} autre(s) texte(s) vide(s) hors de cette portée.` : "")))) return;
+  lancerTache("capsule.traduire", { capsule: nom, langue, moteur, mode: "traduire", sections });
+}
 async function lancerAvecEcran(action, params) {
   const w = window.open("about:blank", "_blank");
   if (w) w.document.write("<p style='font:16px sans-serif;padding:30px'>Ouverture de l'écran…</p>");

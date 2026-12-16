@@ -4,6 +4,10 @@
    écrit ou complète ``<chapitre>/traductions/<langue>.yaml`` : un élément par texte à traduire (clé, source, cible,
    relu). Le moteur pré-remplit les cibles vides ; « aucun » les laisse vides (traduction à la main, par un
    collègue ou par un assistant d'IA). Une cible déjà écrite n'est jamais remplacée.
+   ``--sections a,b`` limite le moteur à ces parties ou sections (les autres cibles vides restent vides) ;
+   ``--estimer`` dit seulement combien de textes (et de caractères) le moteur aurait à traduire. Le moteur
+   travaille par lots et le fichier est écrit après chaque lot : une traduction interrompue reprend où elle
+   s'était arrêtée. ``--relire`` ouvre l'écran de relecture (sans moteur), limité aux mêmes sections.
 2. ``capsuleforge traduire <chapitre> --langue en --importer``
    recopie les cibles dans ``chapitre.yaml`` : le texte devient ``{fr: …, en: …}``. Une cible dont la source a changé
    depuis (phrase corrigée dans la relecture) est signalée et laissée de côté.
@@ -215,6 +219,31 @@ def elements_exercices(chap: dict, dossier: Path, langue: str | None = None):
                 yield f"exercice/{ident}/{chemin}", texte, {"groupe": f"Exercice « {titre} »", "quoi": chemin.replace("/", " › ")}
 
 
+def portees(chap: dict, dossier: Path, langue: str | None = None) -> dict:
+    """Renvoie ``{clé: {partie, section}}`` pour les textes qui appartiennent à une partie ou à une section ;
+    les textes du chapitre entier (titre, parcours) n'y sont pas."""
+    out = {}
+    for p in chap.get("parties") or []:
+        out[f"partie/{p.get('id')}/titre"] = {p.get("id")}
+        for s in p.get("sections") or []:
+            ids = {p.get("id"), s.get("id")}
+            un = {"parties": [dict(p, sections=[s])]}
+            for cle, _, _ in elements(un):
+                if not cle.startswith(("chapitre/", "partie/")):
+                    out[cle] = ids
+            if s.get("questions"):
+                for cle, _, _ in elements_questions(un, dossier, langue):
+                    out.setdefault(cle, set()).update(ids)      # question posée par plusieurs sections : chacune
+        for cle, _, _ in elements_exercices({"parties": [p]}, dossier, langue):
+            out.setdefault(cle, set()).add(p.get("id"))
+    return out
+
+
+def dans_portee(cle: str, sections, carte: dict) -> bool:
+    """Le texte ``cle`` est-il dans la portée (``sections`` : identifiants de parties ou de sections ; vide : tout) ?"""
+    return not sections or bool(carte.get(cle, set()) & set(sections))
+
+
 def _pas_de(cle: str) -> str | None:
     return cle.split("/")[1] if cle.startswith(("pas/", "objet/", "diapo/")) else None
 
@@ -296,11 +325,15 @@ def _traduire(textes: list[str], src: str, cible: str, moteur: str) -> list[str]
 
 # --------------------------------------------------------------------------- les deux temps
 
-def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print) -> Path:
+def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print, sections=None, estimer: bool = False,
+             lot: int = 20):
     """Écrit ou complète ``traductions/<langue>.yaml`` et renvoie son chemin.
 
     Les cibles existantes sont gardées (retrouvées par clé, ou par texte source si la phrase a été découpée) ;
-    le moteur ne remplit que les cibles vides. L'ancien fichier est d'abord copié en ``.yaml.bak`` horodaté.
+    le moteur ne remplit que les cibles vides, et seulement dans ``sections`` (parties ou sections) si elles sont
+    données. Il travaille par lots de ``lot`` textes, le fichier étant écrit après chaque lot : une traduction
+    interrompue reprend où elle s'était arrêtée. L'ancien fichier est d'abord copié en ``.yaml.bak`` horodaté.
+    Avec ``estimer``, rien n'est écrit : renvoie ``{textes, caracteres, vides, total}`` (ce que le moteur traduirait).
     """
     chap = F.lire(yaml_chap)
     src = (chap.get("langues") or {}).get("source") or "fr"
@@ -347,26 +380,48 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print)
         if e and e.get("moteur") and x["cible"]:
             x["moteur"] = e["moteur"]
         elts.append(x)
-    vides = [x for x in elts if not x["cible"]]
+    carte = portees(chap, yaml_chap.parent, langue) if sections else {}
+    vides = [x for x in elts if not x["cible"] and dans_portee(x["cle"], sections, carte)]
+    if estimer:
+        return {"textes": len(vides), "caracteres": sum(len(x["source"]) for x in vides),
+                "vides": sum(1 for x in elts if not x["cible"]), "total": len(elts)}
+    copie = [False]
+
+    def ecrire():                                          # après chaque lot : rien de perdu si la tâche s'arrête
+        fichier.parent.mkdir(exist_ok=True)
+        nouveau = tete_ + yaml.dump({"source": src, "langue": langue, "elements": elts}, allow_unicode=True, sort_keys=False, width=110)
+        if fichier.is_file() and fichier.read_text(encoding="utf-8") == nouveau:
+            return False
+        if fichier.is_file() and not copie[0]:
+            shutil.copy2(fichier, fichier.with_name(f"{langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
+            copie[0] = True
+        fichier.write_text(nouveau, encoding="utf-8")
+        return True
+
+    tete_ = (f"# Traduction {src} → {langue} du chapitre « {F.texte(chap.get('titre'), src)} ».\n"
+             f"# Remplir « cible » (ou corriger celle du moteur), passer « relu » à true, puis :\n"
+             f"#   capsuleforge traduire {yaml_chap.parent.name} --langue {langue} --importer\n")
     if vides and moteur != "aucun":
-        journal(f"  {len(vides)} texte(s) à traduire par {moteur}…")
-        for x, t in zip(vides, _traduire([x["source"] for x in vides], src, langue, moteur)):
-            x["cible"], x["moteur"], x["relu"] = t, moteur, False
+        journal(f"  {len(vides)} texte(s) à traduire par {moteur} ({sum(len(x['source']) for x in vides)} caractères)"
+                + (f", sections {', '.join(sections)}" if sections else "") + "…")
+        fait = 0
+        for i in range(0, len(vides), lot):
+            paquet = vides[i:i + lot]
+            for x, t in zip(paquet, _traduire([x["source"] for x in paquet], src, langue, moteur)):
+                x["cible"], x["moteur"], x["relu"] = t, moteur, False
+            fait += len(paquet)
+            ecrire()
+            journal(f"  traduits : {fait}/{len(vides)}")
+    elif moteur != "aucun":
+        journal("  rien à traduire" + (f" dans les sections {', '.join(sections)}" if sections else "")
+                + " : toutes les cibles sont remplies")
     fichier.parent.mkdir(exist_ok=True)
     tete_ = (f"# Traduction {src} → {langue} du chapitre « {F.texte(chap.get('titre'), src)} ».\n"
              f"# Remplir « cible » (ou corriger celle du moteur), passer « relu » à true, puis :\n"
              f"#   capsuleforge traduire {yaml_chap.parent.name} --langue {langue} --importer\n")
-    nouveau = tete_ + yaml.dump({"source": src, "langue": langue, "elements": elts}, allow_unicode=True, sort_keys=False, width=110)
-    if fichier.is_file() and fichier.read_text(encoding="utf-8") == nouveau:
+    if not ecrire() and not copie[0]:
         journal(f"  {fichier} : {len(elts)} texte(s), inchangé")      # rien ne change : fichier (et sa date) intact
         return fichier
-    if fichier.is_file():
-        shutil.copy2(fichier, fichier.with_name(f"{langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
-    tete = (f"# Traduction {src} → {langue} du chapitre « {F.texte(chap.get('titre'), src)} ».\n"
-            f"# Remplir « cible » (ou corriger celle du moteur), passer « relu » à true, puis :\n"
-            f"#   capsuleforge traduire {yaml_chap.parent.name} --langue {langue} --importer\n")
-    corps = {"source": src, "langue": langue, "elements": elts}
-    fichier.write_text(tete + yaml.dump(corps, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
     n = sum(1 for x in elts if x["cible"])
     journal(f"  {fichier} : {len(elts)} texte(s), {n} traduit(s), {sum(1 for x in elts if x['relu'])} relu(s)")
     if any(balises_revues):
@@ -476,7 +531,7 @@ def _contextes(chap: dict, langue: str, dossier: Path | None = None) -> dict:
     return ctx
 
 
-def _seance_traduction(yaml_chap: Path, langue: str):
+def _seance_traduction(yaml_chap: Path, langue: str, sections=None):
     """Renvoie la séance de l'écran de relecture des traductions (actions « enregistrer » et « importer »)."""
     import relecture
 
@@ -503,12 +558,16 @@ def _seance_traduction(yaml_chap: Path, langue: str):
             _, trad = self._lire_fichier()
             ctx = _contextes(chap, self.langue, self.dossier)
             elts = [dict(e, **{"contexte": ctx.get(e["cle"], {"groupe": "", "quoi": e["cle"]})}) for e in trad.get("elements") or []]
+            if sections:                                             # relecture limitée aux sections choisies
+                carte = portees(chap, self.dossier, self.langue)
+                elts = [e for e in elts if dans_portee(e["cle"], sections, carte)]
             ecarts = self.GL.compter(self.glo, "capsule", self.glo_fichier,
                                      [(e["cle"], e.get("source"), e.get("cible")) for e in elts if e.get("cible")])
             for e in elts:
                 e["glo"] = ecarts.get(e["cle"], 0)                   # écarts au glossaire sans réponse
             return {"ok": True, "titre": F.texte(chap.get("titre")), "dossier": self.dossier.name,
-                    "source": trad.get("source"), "langue": self.langue, "elements": elts}
+                    "source": trad.get("source"), "langue": self.langue, "elements": elts,
+                    "portee": [F.noms(chap).get(k) for k in _cles_sections(chap, sections)] if sections else []}
 
         def action(self, nom: str, data: dict) -> dict:
             r = self.GL.api(self.glo, "capsule", self.glo_fichier, nom, data)
@@ -544,7 +603,18 @@ def _seance_traduction(yaml_chap: Path, langue: str):
     return SeanceTraduction()
 
 
-def relire_traduction(yaml_chap: Path, langue: str, port: int = 8776, navigateur: bool = True, moteur: str = "aucun"):
+def _cles_sections(chap: dict, ids) -> list:
+    """Clés de ``format_chapitre.noms`` des parties et sections choisies, dans l'ordre du chapitre."""
+    out = []
+    for p in chap.get("parties") or []:
+        if p.get("id") in ids:
+            out.append(("partie", p.get("id")))
+        out += [("section", p.get("id"), s.get("id")) for s in p.get("sections") or [] if s.get("id") in ids]
+    return out
+
+
+def relire_traduction(yaml_chap: Path, langue: str, port: int = 8776, navigateur: bool = True, moteur: str = "aucun",
+                      sections=None):
     """Prépare (ou met à jour) ``traductions/<langue>.yaml`` puis ouvre l'écran de relecture des traductions.
 
     ``moteur`` pré-remplit les cibles vides (« argos », « deepl ») ; « aucun » les laisse vides.
@@ -553,8 +623,8 @@ def relire_traduction(yaml_chap: Path, langue: str, port: int = 8776, navigateur
     """
     import relecture
     import serveur_local
-    preparer(yaml_chap, langue, moteur)
-    srv, adresse = relecture.demarrer(yaml_chap, port, seance=_seance_traduction(yaml_chap, langue))
+    preparer(yaml_chap, langue, moteur, sections=sections)
+    srv, adresse = relecture.demarrer(yaml_chap, port, seance=_seance_traduction(yaml_chap, langue, sections))
     print(f"Relecture de la traduction {langue} de « {yaml_chap.parent.name} » : {adresse}")
     print("Laisser cette fenêtre ouverte. Elle se libère quand la page est fermée (ou bouton « Quitter », ou Ctrl+C).")
     serveur_local.servir(srv, adresse, navigateur)
