@@ -106,6 +106,23 @@ def _date(f: Path):
     return f.stat().st_mtime if f.is_file() else None
 
 
+def _voix_capsule(chap: dict, langues) -> dict:
+    """Voix retenue par la capsule pour chaque langue (``voix.reglage`` : capsule, sinon celle de ses pas)."""
+    try:
+        import voix as V
+    except Exception:
+        return {}
+    return {l: V.reglage(chap, l) for l in langues}
+
+
+def prevoir_voix(nom: str, langue: str, moteur: str, voix: str, vitesse: float, sections=None, refaire: bool = False) -> dict:
+    """Ce que « Faire la voix » ferait (rien n'est fait) : pas refaits et pourquoi, inchangés, voix actuelle."""
+    import voix as V
+    d = dossier(nom)
+    return V.voix_chapitre(d / "chapitre.yaml", langue_valide(langue), moteur=moteur, nom=(voix or "").replace(" (à télécharger)", "") or None,
+                           vitesse=float(vitesse or 1.0), sections=set(sections_valides(d, sections)) or None, refaire=refaire, prevoir=True)
+
+
 def estimer_traduction(nom: str, langue: str, sections=None) -> dict:
     """Ce que le moteur traduirait : ``{textes, caracteres, vides, total}`` (rien n'est écrit)."""
     F()
@@ -223,7 +240,7 @@ def detail(nom: str) -> dict:
             "texte_diapositives": chap.get("texte_diapositives", True) is not False,
             "construit": (lecteurs(nom) or [{}])[0].get("construit"),   # le plus récent (nu ou édition)
             "lecteur": (lecteurs(nom) or [{}])[0].get("lecteur"), "lecteurs": lecteurs(nom),
-            "paquets": paquets(nom), "voix": voix_disponibles(), "pdfs": pdfs(d, nom, source),
+            "paquets": paquets(nom), "voix": voix_disponibles(), "voix_capsule": _voix_capsule(chap, [source] + autres), "pdfs": pdfs(d, nom, source),
             "lecteur_json": any(SORTIES.glob(f"{nom}*/lecteur.json")),
             "cameo": dict({"position": "bas-droite", "taille": 0.22, "forme": "rond"}, **(chap.get("cameo") or {}),
                           pas=sum(1 for p in chap.get("parties") or [] for s in p.get("sections") or []

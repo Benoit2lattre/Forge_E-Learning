@@ -32,7 +32,7 @@ QUESTIONS = ("aucune", "proposees", "obligatoires")
 MOTS_PAR_MINUTE = 150
 DUREE_MAX_SECTION_S = 360
 
-ORDRE_CHAPITRE = ["format", "titre", "langues", "ecran", "vue", "source", "reglages", "calage", "masques", "parcours",
+ORDRE_CHAPITRE = ["format", "titre", "langues", "ecran", "vue", "source", "reglages", "calage", "voix", "masques", "parcours",
                   "variantes", "parties", "image_finale"]
 ORDRE_PARTIE = ["id", "titre", "type", "place", "prerequis", "parcours", "variantes", "exercice", "sections"]
 ORDRE_SECTION = ["id", "titre", "objectif", "source", "narration", "audio", "arret", "ouverture", "questions",

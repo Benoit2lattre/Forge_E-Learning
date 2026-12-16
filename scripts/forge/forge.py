@@ -1432,6 +1432,17 @@ def gestionnaire(at: Atelier):
                     return self._json(at.cours_detail(chemin[11:]))
                 except ValueError as e:
                     return self._json({"ok": False, "message": str(e)})
+            if chemin == "/api/capsule-voix":                # ce que « Faire la voix » ferait (avant de lancer)
+                from urllib.parse import unquote
+                q = {k: unquote(v) for k, v in (x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)}
+                try:
+                    if (q.get("moteur") or "piper") not in ("piper", "edge"):
+                        raise ValueError("moteur de voix inconnu")
+                    return self._json({"ok": True, **C.prevoir_voix(q.get("capsule") or "", q.get("langue") or "", q.get("moteur") or "piper",
+                                                                     q.get("voix") or "", float(q.get("vitesse") or 1),
+                                                                     [x for x in (q.get("sections") or "").split(",") if x], q.get("refaire") == "1")})
+                except (ValueError, SystemExit) as e:
+                    return self._json({"ok": False, "message": str(e)})
             if chemin == "/api/capsule-traduction":         # ce que « Traduire » ferait (avant de lancer)
                 from urllib.parse import unquote
                 q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)

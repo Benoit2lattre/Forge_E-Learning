@@ -12,7 +12,9 @@ Ces réponses vivent dans ``glossaire_ecarts.yaml``, à côté du glossaire.
 
 Recherche :
 
-- formes françaises : majuscules, pluriel (-s, -x sur chaque mot), élision (l', d'), trait d'union ou espace ;
+- formes françaises : majuscules, pluriel (-s, -x sur chaque mot), féminin (-e, -es ; -eux → -euse, -if → -ive,
+  -el → -elle, -en → -enne, -on → -onne, -er → -ère, -et → -ette), élision (l', d'), trait d'union ou espace :
+  une entrée s'écrit au masculin singulier (« contracté » trouve « contractée », « contractés ») ;
 - traductions admises : majuscules, pluriel (-s, -es) ; une forme interdite est cherchée telle quelle ;
 - **l'expression la plus longue l'emporte** : dans « optimisation sous contraintes » (si elle a son entrée), l'entrée
   « contrainte » ne s'applique pas ; une forme interdite comprise dans une traduction admise d'un autre terme du
@@ -69,9 +71,23 @@ def normal(t) -> str:
     return re.sub(r"\$\$.*?\$\$|\$[^$\n]*\$|\\\(.*?\\\)|\{=[^{}]*\}|</?\d+>|<[^>]+>", " ", t, flags=re.S)
 
 
-def _motif(forme: str, pluriel: str) -> re.Pattern:
+FEMININS = (("eux", "euse"), ("if", "ive"), ("el", "elle"), ("en", "enne"), ("on", "onne"), ("er", "ère"), ("et", "ette"))
+
+
+def _mot(m: str, pluriel: str, feminin: bool) -> str:
+    """Motif d'un mot : tel quel, au pluriel, et (français) au féminin."""
+    if not re.fullmatch(r"[^\W\d_]{3,}", m):
+        return re.escape(m)
+    if not feminin:
+        return re.escape(m) + pluriel
+    alts = [re.escape(m) + "(?:e?(?:s|x)?)"]
+    alts += [re.escape(m[:-len(a)]) + b + "s?" for a, b in FEMININS if m.lower().endswith(a) and len(m) > len(a) + 1]
+    return "(?:" + "|".join(alts) + ")"
+
+
+def _motif(forme: str, pluriel: str, feminin: bool = False) -> re.Pattern:
     mots = str(forme).replace("’", "'").split()
-    parts = [re.escape(m) + (pluriel if re.fullmatch(r"[^\W\d_]{3,}", m) else "") for m in mots]
+    parts = [_mot(m, pluriel, feminin) for m in mots]
     return re.compile(r"(?<!\w)" + r"[\s\-]+".join(parts) + r"(?!\w)", re.I)
 
 
@@ -92,7 +108,7 @@ class Glossaire:
             e = {"id": str(t["id"]), "fr": _liste(t.get("fr")), "en": _liste(t.get("en")), "interdit": _liste(t.get("interdit")),
                  "note": str(t.get("note") or ""), "domaine": str(t.get("domaine") or ""),
                  "controle": str(t.get("controle", "oui")).lower() not in ("non", "false", "no", "0")}
-            e["_fr"] = [_motif(f, "(?:s|x)?") for f in e["fr"]]
+            e["_fr"] = [_motif(f, "(?:s|x)?", feminin=True) for f in e["fr"]]
             e["_en"] = [_motif(f, "(?:s|es)?") for f in e["en"]]
             e["_int"] = [_motif(f, "") for f in e["interdit"]]
             self.termes.append(e)

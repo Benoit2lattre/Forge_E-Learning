@@ -408,17 +408,41 @@ async function detailCapsule(zone, nom) {
       el("button", { class: "btn", type: "button", onclick: () => lancerAvecEcran("capsule.traduire", { capsule: nom, langue: selLangue.value, mode: "relire", sections: portee() }) }, "Relire la traduction"),
       el("button", { class: "btn second", type: "button", onclick: () => lancer("capsule.traduire", { langue: selLangue.value, mode: "importer" }) }, "Importer dans la capsule")));
   const selVoixL = choix("langue_voix", [[d.langue, (d.noms_langues[d.langue] || d.langue) + " (diapositives sans enregistrement)"], ...d.autres.map(l => [l, d.noms_langues[l] || l])], d.autres[0] || d.langue);
-  const selMoteur = choix("moteur_voix", [["piper", "Piper (sur cet ordinateur)"], ["edge", "Edge (en ligne)"]], "piper");
+  /* voix : celle de la capsule pour la langue choisie (notée dans le chapitre), pas un réglage de l'atelier */
+  const selMoteur = el("select", { "aria-label": "Moteur" }, el("option", { value: "piper" }, "Piper (sur cet ordinateur)"), el("option", { value: "edge" }, "Edge (en ligne)"));
   const selVoix = el("select", { "aria-label": "Voix" });
-  const majVoix = () => { const l = selVoixL.value.split("-")[0], liste = (d.voix[selMoteur.value] || {})[l] || [];
-    selVoix.replaceChildren(el("option", { value: "" }, "voix par défaut"), ...liste.map(v => el("option", { value: v }, v))); selVoix.value = opt("voix_" + selMoteur.value + "_" + l, ""); if (selVoix.selectedIndex < 0) selVoix.selectedIndex = 0; };
-  selVoix.onchange = () => garder("voix_" + selMoteur.value + "_" + selVoixL.value.split("-")[0], selVoix.value);
-  selVoixL.addEventListener("change", majVoix); selMoteur.addEventListener("change", majVoix); majVoix();
+  const selVitesse = el("select", { "aria-label": "Vitesse" }, [["0.9", "0,9"], ["1", "normale"], ["1.1", "1,1"], ["1.2", "1,2"]].map(([v, l]) => el("option", { value: v }, l)));
+  const voixCapsule = el("p", { class: "sous" });
+  const nomVitesse = v => ({ "0.9": "0,9", "1": "normale", "1.1": "1,1", "1.2": "1,2" })[String(+v)] || String(v).replace(".", ",");
+  const listeVoix = (garde) => { const l = selVoixL.value.split("-")[0], liste = [...((d.voix[selMoteur.value] || {})[l] || [])];
+    if (garde && !liste.includes(garde) && !liste.includes(garde + " (à télécharger)")) liste.unshift(garde);
+    selVoix.replaceChildren(el("option", { value: "" }, "voix par défaut du moteur"), ...liste.map(v => el("option", { value: v.replace(" (à télécharger)", "") }, v))); };
+  const majVoix = () => { const r = (d.voix_capsule || {})[selVoixL.value];
+    if (r && r.origine !== "defaut") {
+      selMoteur.value = r.moteur || "piper"; listeVoix(r.nom); selVoix.value = r.nom;
+      if (![...selVitesse.options].some(o => o.value === String(+r.vitesse))) selVitesse.append(el("option", { value: String(+r.vitesse) }, nomVitesse(r.vitesse)));
+      selVitesse.value = String(+r.vitesse);
+      voixCapsule.textContent = typo(`Voix de la capsule : ${r.nom} (${r.moteur === "edge" ? "Edge" : "Piper"}), vitesse ${nomVitesse(r.vitesse)}.`);
+    } else { listeVoix(""); selVoix.value = ""; selVitesse.value = "1"; voixCapsule.textContent = "Pas encore de voix dans cette langue : voix par défaut du moteur."; } };
+  selVoixL.addEventListener("change", majVoix); selMoteur.addEventListener("change", () => listeVoix(selVoix.value)); majVoix();
+  const faireVoix = async () => {
+    const p = { langue: selVoixL.value, moteur: selMoteur.value, voix: selVoix.value, vitesse: selVitesse.value, refaire: opt("refaire_voix", false), sections: portee() };
+    const q = new URLSearchParams({ capsule: nom, langue: p.langue, moteur: p.moteur, voix: p.voix, vitesse: p.vitesse, sections: p.sections.join(","), refaire: p.refaire ? "1" : "" });
+    const e = await api("/api/capsule-voix?" + q);
+    if (!e.ok) return alert(e.message || "Prévision impossible.");
+    const ou = p.sections.length ? `dans ${p.sections.length} section(s) cochée(s)` : "dans tout le chapitre";
+    if (!e.refaits) return alert(typo(`Rien à refaire ${ou} : les ${e.inchanges} pas ont déjà cette voix et ce texte` + (e.manque ? ` (${e.manque} pas sans traduction complète).` : ".")));
+    const pourquoi = Object.entries(e.raisons).map(([r, n]) => `${n} : ${r}`).join(" ; ");
+    const change = e.reglage && e.reglage.origine !== "defaut" && (e.reglage.nom !== e.voulu.nom || +e.reglage.vitesse !== +e.voulu.vitesse);
+    if (!confirm(typo((change ? `ATTENTION : la voix de la capsule change, ${e.reglage.nom} (vitesse ${nomVitesse(e.reglage.vitesse)}) → ${e.voulu.nom} (vitesse ${nomVitesse(e.voulu.vitesse)}).\n\n` : "")
+      + `Faire la voix (${p.langue}, ${e.voulu.nom}) ${ou} : ${e.refaits} pas refait(s) (${pourquoi}), ${e.inchanges} inchangé(s).` + (e.manque ? `\n${e.manque} pas sans traduction complète (non faits).` : "") + "\n\nLancer ?"))) return;
+    lancer("capsule.voix", p);
+  };
   const voix = el("div", { class: "carte" }, el("div", { class: "nom" }, "4. Voix de synthèse"),
-    el("label", {}, "Langue ", selVoixL), el("label", {}, "Moteur ", selMoteur), el("label", {}, "Voix ", selVoix),
-    el("label", {}, "Vitesse ", choix("vitesse", [["0.9", "0,9"], ["1", "normale"], ["1.1", "1,1"], ["1.2", "1,2"]], "1")),
-    caseA("refaire_voix", "refaire même si le texte n'a pas changé"),
-    el("button", { class: "btn", type: "button", onclick: () => lancer("capsule.voix", { langue: selVoixL.value, moteur: selMoteur.value, voix: selVoix.value, vitesse: opt("vitesse", "1"), refaire: opt("refaire_voix", false), sections: portee() }) }, "Faire la voix"));
+    el("label", {}, "Langue ", selVoixL), voixCapsule, el("label", {}, "Moteur ", selMoteur), el("label", {}, "Voix ", selVoix),
+    el("label", {}, "Vitesse ", selVitesse),
+    caseA("refaire_voix", "refaire tous les pas, même inchangés"),
+    el("button", { class: "btn", type: "button", title: "Annonce d'abord combien de pas seront refaits et pourquoi", onclick: faireVoix }, "Faire la voix"));
   const CONTENUS_PDF = [["texte", "diapositives et texte dit"], ["texte,diapo", "texte dit et texte des diapositives"], ["diapo", "texte des diapositives"], ["diapos", "diapositives seules"]];
   const NOTES_PDF = [["aucune", "pas de place"], ["marge", "en marge"], ["dessous", "sous chaque diapositive"]];
   const libPdf = v => `${d.noms_langues[v.langue] || v.langue} · ${(CONTENUS_PDF.find(c => c[0] === v.contenu) || [0, v.contenu])[1]}` + (v.notes !== "aucune" ? ` · notes ${(NOTES_PDF.find(c => c[0] === v.notes) || [0, v.notes])[1]}` : "");

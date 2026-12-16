@@ -47,7 +47,7 @@ Une entrée est une **notion**, pas un mot : une ligne par entrée, de préfér
 
 ## Ce que cherchent les relecteurs
 
-- **Formes françaises** : sans tenir compte des majuscules ; le pluriel est reconnu sur chaque mot (« valeurs propres » pour « valeur propre ») ; l'élision aussi (« l'indice ») ; un trait d'union vaut une espace. Les verbes ne sont pas conjugués : on liste les formes voulues (« tient en une ligne », « tenir en une ligne »).
+- **Formes françaises** : sans tenir compte des majuscules ; le pluriel est reconnu sur chaque mot (« valeurs propres » pour « valeur propre ») ; le féminin aussi (« contractée » pour « contracté », « matérielle » pour « matériel », « première » pour « premier ») : une entrée s'écrit donc au masculin singulier ; l'élision aussi (« l'indice ») ; un trait d'union vaut une espace. Les verbes ne sont pas conjugués : on liste les formes voulues (« tient en une ligne », « tenir en une ligne »).
 - **Traductions admises** : sans tenir compte des majuscules, pluriel reconnu (*matrix* ne donne pas *matrices* : l'écrire). Il suffit qu'une forme admise soit présente dans la traduction.
 - **Formes interdites** : cherchées telles quelles, sans pluriel automatique.
 - **Ignorés** : les formules (`$…$`), les expressions de tirage `{=…}` et les balises (`<1>`, `<b>`).
