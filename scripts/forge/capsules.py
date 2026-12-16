@@ -98,12 +98,27 @@ def liste() -> list[dict]:
         except Exception:
             c = {}
         out.append({"nom": d.name, "titre": texte(c.get("titre")) or d.name, "dossier": chemins_rel(d),
-                    "ancienne": not ch.is_file(), "construit": _date(SORTIES / d.name / "index.html")})
+                    "ancienne": not ch.is_file(), "construit": (lecteurs(d.name) or [{}])[0].get("construit")})
     return out
 
 
 def _date(f: Path):
     return f.stat().st_mtime if f.is_file() else None
+
+
+def lecteurs(nom: str) -> list[dict]:
+    """Lecteurs construits de la capsule, le plus récent d'abord : capsule nue (``dist/capsuleforge/<nom>``) et
+    éditions habillées pour un cours (``<nom>_<édition>``, ex. ``mmc_m01_tenseurs_mmc``)."""
+    if not SORTIES.is_dir():
+        return []
+    autres = {d.name for d in dossiers_capsules()} - {nom}      # mmc_m01 ne prend pas les lecteurs de mmc_m01_tenseurs
+    out = []
+    for x in [SORTIES / nom] + sorted(SORTIES.glob(f"{nom}_*")):
+        f = x / "index.html"
+        if x.is_dir() and f.is_file() and x.name not in autres:
+            out.append({"edition": x.name[len(nom) + 1:] or None, "lecteur": f"/dist/capsuleforge/{x.name}/index.html",
+                        "construit": f.stat().st_mtime})
+    return sorted(out, key=lambda x: -x["construit"])
 
 
 # ------------------------------------------------------------------------------------------------ détail
@@ -198,8 +213,8 @@ def detail(nom: str) -> dict:
             "diaporamas": [{"fichier": f, "sections": secs, "chemin": _diaporama(f, connus)} for f, secs in diaporamas.items()],
             "video_pptx": ((chap.get("powerpoint") or {}).get("video")) or "fine",
             "texte_diapositives": chap.get("texte_diapositives", True) is not False,
-            "construit": _date(SORTIES / nom / "index.html"),
-            "lecteur": f"/dist/capsuleforge/{nom}/index.html" if (SORTIES / nom / "index.html").is_file() else None,
+            "construit": (lecteurs(nom) or [{}])[0].get("construit"),   # le plus récent (nu ou édition)
+            "lecteur": (lecteurs(nom) or [{}])[0].get("lecteur"), "lecteurs": lecteurs(nom),
             "paquets": paquets(nom), "voix": voix_disponibles(), "pdfs": pdfs(d, nom, source),
             "lecteur_json": any(SORTIES.glob(f"{nom}*/lecteur.json")),
             "cameo": dict({"position": "bas-droite", "taille": 0.22, "forme": "rond"}, **(chap.get("cameo") or {}),

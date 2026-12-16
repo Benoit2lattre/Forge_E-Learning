@@ -346,11 +346,15 @@ async function detailCapsule(zone, nom) {
   if (!d.ok) return zone.replaceChildren(el("div", { class: "vide" }, d.message || "Lecture impossible."));
   const lancer = (action, params) => lancerTache(action, { capsule: nom, ...params });
   const haut = el("div", { class: "barre" },
-    el("button", { class: "btn second", type: "button", disabled: !d.lecteur, onclick: () => window.open(d.lecteur, "_blank", "noopener") }, "Ouvrir le lecteur"),
+    el("button", { class: "btn second", type: "button", disabled: !d.lecteur, title: "Le lecteur construit le plus récemment (capsule seule ou édition d'un cours)",
+      onclick: () => window.open(d.lecteur, "_blank", "noopener") }, "Ouvrir le lecteur"),
     el("button", { class: "btn second", type: "button", onclick: e => montrer("data/capsuleforge/" + nom, e.currentTarget) }, "Dossier de la capsule"),
     el("button", { class: "btn second", type: "button", title: "Sources (diaporamas) et plan de la capsule : ajouter un diaporama, insérer, déplacer, couper ou réunir des sections",
       onclick: () => window.open(avecTheme(`/organiser?capsule=${encodeURIComponent(nom)}&j=${encodeURIComponent(JETON)}`), "_blank") }, "Organiser la capsule"),
-    el("span", { class: "sous" }, d.construit ? "Lecteur construit " + quand(d.construit) : "Lecteur pas encore construit"));
+    el("span", { class: "sous" }, d.construit ? "Lecteur construit " + quand(d.construit) + ((d.lecteurs || [])[0] && d.lecteurs[0].edition ? ` (édition ${d.lecteurs[0].edition})` : " (capsule seule)") : "Lecteur pas encore construit"),
+    (d.lecteurs || []).length > 1 ? (() => { const s = el("select", { "aria-label": "Ouvrir un autre lecteur construit" },
+      el("option", { value: "" }, "autres lecteurs…"), d.lecteurs.slice(1).map(x => el("option", { value: x.lecteur }, `${x.edition ? "édition " + x.edition : "capsule seule"}, ${quand(x.construit)}`)));
+      s.onchange = () => { if (s.value) window.open(s.value, "_blank", "noopener"); s.value = ""; }; return s; })() : null);
   if (d.ancienne) return zone.replaceChildren(haut, el("div", { class: "carte etroite" },
     el("div", { class: "nom" }, "Didacticiel enregistré pour l'ancien lecteur"),
     el("p", {}, `${d.etapes} étape(s), ${d.pas} pas. La mise à jour le reprend dans le lecteur actuel (parties, sections, sous-titres, traduction, paquets SCORM) ; le fichier d'origine est gardé.`),
