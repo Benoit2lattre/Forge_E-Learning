@@ -76,6 +76,7 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text
   <button id="b-annuler" title="Revenir au plan enregistré">Annuler les modifications</button>
   <button id="b-enregistrer" class="principal" title="Écrire le plan dans chapitre.yaml (copie de l'ancien dans sauvegardes/)">Enregistrer</button>
   <button id="b-theme" title="Thème clair ou sombre">◐</button>
+  <button id="b-fermer" title="Fermer cet onglet (l'atelier reste ouvert dans le sien)">Fermer</button>
 </header>
 <main>
   <section id="sources" aria-label="Sources de la capsule"></section>
@@ -140,6 +141,16 @@ function vignette(x, opts = {}) {
   return v;
 }
 
+/* ---------- état des diapositives du plan ---------- */
+const ETATS = { a_reprendre: ["à reprendre", "Pas encore reprise du diaporama : « Reprendre le diaporama » avec son numéro"],
+  sans_texte: ["sans texte", "Reprise, mais sans commentaire dans PowerPoint : écrire le commentaire, puis la reprendre"],
+  a_relire: ["à relire", "Reprise, pas encore marquée « Relu » dans la relecture"] };
+function badgeEtat(e) {
+  if (e.type !== "diapo" || !ETATS[e.etat || (e.pas ? "" : "a_reprendre")]) return null;
+  const [t, aide] = ETATS[e.etat || "a_reprendre"];
+  return el("span", { class: "badge nouvelle", title: aide }, t);
+}
+
 /* ---------- sources ---------- */
 function dessinerSources() {
   const z = $("sources"), pl = placees();
@@ -154,13 +165,22 @@ function dessinerSources() {
     det.append(el("div", { class: "ajout", style: "padding:6px 6px 0" }, el("button", { type: "button",
       title: utilisee ? "Ce diaporama fournit encore des diapositives au plan : retirez-les d'abord" : "Le diaporama n'est plus une source de la capsule ; le fichier n'est pas touché",
       disabled: utilisee, onclick: () => retirerDiaporama(src.fichier) }, "Retirer cette source")));
+    if (src.a_reprendre) {                                    // à copier dans « Diapositives » de l'atelier
+      const champ = el("input", { type: "text", readonly: true, value: src.a_reprendre, size: Math.max(4, src.a_reprendre.length),
+        "aria-label": "Diapositives à reprendre", style: "padding:2px 6px;border:1px solid var(--alerte);border-radius:5px;background:var(--fond)" });
+      champ.onfocus = () => champ.select();
+      det.append(el("div", { class: "ajout", style: "padding:6px 6px 0;align-items:center" }, "À reprendre : ", champ,
+        el("button", { type: "button", title: "Copier, puis coller dans « Diapositives » de l'écran Capsules (carte Sources)",
+          onclick: async () => { try { await navigator.clipboard.writeText(src.a_reprendre); message(`« ${src.a_reprendre} » copié : collez-le dans « Diapositives » (écran Capsules, carte Sources) et reprenez ${src.fichier}.`); }
+                                 catch (e) { champ.focus(); message("Copie impossible ici : le texte est sélectionné, faites Ctrl+C."); } } }, "Copier")));
+    }
     const liste = el("div", { class: "liste" });
     if (!src.trouve) liste.append(el("p", { class: "aide" }, "Fichier introuvable : « Changer de fichier » dans l'écran Capsules, ou remettez-le à sa place."));
     for (const x of src.diapos) {
-      const e = { type: "diapo", fichier: src.fichier, sid: x.sid, n: x.n, titre: x.titre, notes: x.notes, duree_s: x.duree_s, estimee: x.estimee, image: x.image, pas: x.pas, marques: x.marques };
+      const e = { type: "diapo", fichier: src.fichier, sid: x.sid, n: x.n, titre: x.titre, notes: x.notes, duree_s: x.duree_s, estimee: x.estimee, image: x.image, pas: x.pas, marques: x.marques, etat: x.etat };
       const ou = pl.get(cle(e));
       const v = vignette(e, { badges: [ou ? el("span", { class: "badge" }, "dans " + ou.nom) : el("span", { class: "badge libre" }, "hors du plan"),
-        x.nouvelle ? el("span", { class: "badge nouvelle" }, "nouvelle") : null] });
+        x.nouvelle ? el("span", { class: "badge nouvelle" }, "nouvelle") : null, ou ? badgeEtat(e) : null] });
       if (ou) v.classList.add("prise");
       if (choisies.has(cle(e))) v.classList.add("sel");
       v.onclick = () => { if (ou) return message(`Cette diapositive est déjà dans ${ou.nom} : déplacez-la dans le plan.`);
@@ -175,7 +195,7 @@ function dessinerSources() {
 function choisiesElements() {
   const out = [];
   for (const src of D.sources) for (const x of src.diapos) { const k = `${src.fichier}|${x.sid}`;
-    if (choisies.has(k)) out.push({ type: "diapo", fichier: src.fichier, sid: x.sid, n: x.n, titre: x.titre, notes: x.notes, duree_s: x.duree_s, estimee: x.estimee, image: x.image, pas: x.pas, marques: x.marques }); }
+    if (choisies.has(k)) out.push({ type: "diapo", fichier: src.fichier, sid: x.sid, n: x.n, titre: x.titre, notes: x.notes, duree_s: x.duree_s, estimee: x.estimee, image: x.image, pas: x.pas, marques: x.marques, etat: x.etat }); }
   return out;
 }
 async function ajouterDiaporama() {
@@ -284,7 +304,7 @@ function dessinerPlan() {
       cartes.ondrop = ev => deposer(s, s.elements.length, ev);
       if (vide) cartes.append(el("div", { class: "vide" }, "Section vide : glissez-y des diapositives, ou choisissez-les à gauche puis « Insérer ici »."));
       s.elements.forEach((e, i) => {
-        const v = vignette(e, { badges: e.type === "diapo" && !e.pas ? el("span", { class: "badge nouvelle" }, "à reprendre") : null });
+        const v = vignette(e, { badges: badgeEtat(e) });
         if (cible && cible.s === s && cible.i === i) v.classList.add("cible");
         v.ondragstart = ev => { glisse = { de: "plan", s, i }; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", "diapositive"); ev.stopPropagation(); };
         v.ondragover = ev => { ev.preventDefault(); ev.stopPropagation(); };
@@ -313,7 +333,7 @@ function dessiner() {
 }
 $("b-annuler").onclick = () => { if (confirm("Revenir au plan enregistré ?")) charger(); };
 $("b-enregistrer").onclick = async () => {
-  const plan = { parties: PLAN.map(p => ({ id: p.id, sections: p.sections.map(s => ({ id: s.id, titre: s.titre, questions: s.questions, annexes: s.annexes,
+  const plan = { version: D.version, parties: PLAN.map(p => ({ id: p.id, sections: p.sections.map(s => ({ id: s.id, titre: s.titre, questions: s.questions, annexes: s.annexes,
     elements: s.elements.map(e => e.type === "diapo" ? { type: "diapo", fichier: e.fichier, sid: e.sid, n: e.n } : { type: "autre", pas: e.pas }) })) })) };
   const r = await api("/api/organiser", { action: "enregistrer", capsule: CAPSULE, plan });
   if (!r.ok) return message(r.message, true);
@@ -321,6 +341,18 @@ $("b-enregistrer").onclick = async () => {
   message(r.message + (Object.keys(r.a_reprendre || {}).length ? " — dans l'écran Capsules, « Reprendre le diaporama » remplit les diapositives à reprendre." : ""));
 };
 window.addEventListener("beforeunload", ev => { if (sale) { ev.preventDefault(); ev.returnValue = ""; } });
+$("b-fermer").onclick = () => { if (sale && !confirm("Le plan a des modifications non enregistrées. Fermer quand même ?")) return;
+  sale = false; window.close(); setTimeout(() => message("Fermez cet onglet du navigateur (il n'a pas été ouvert par l'atelier)."), 300); };
+/* retour sur l'onglet après une reprise ou une relecture : plan relu s'il n'y a rien en cours, sinon prévenir */
+async function verifierVersion() {
+  if (!D || document.hidden) return;
+  const r = await api("/api/organiser?capsule=" + encodeURIComponent(CAPSULE) + "&version=1").catch(() => null);
+  if (!r || !r.ok || r.version === D.version) return;
+  if (!sale) { await charger(); message("Le chapitre a changé (reprise ou relecture) : plan relu."); }
+  else message("Le chapitre a changé depuis l'ouverture (reprise ou relecture) : enregistrer serait refusé. « Annuler les modifications » recharge le plan à jour.", true);
+}
+document.addEventListener("visibilitychange", verifierVersion);
+window.addEventListener("focus", verifierVersion);
 charger();
 </script>
 </body>

@@ -1402,6 +1402,8 @@ def gestionnaire(at: Atelier):
                 from urllib.parse import unquote
                 q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)
                 try:
+                    if q.get("version"):                      # la page vérifie seulement si le chapitre a changé
+                        return self._json({"ok": True, "version": ORG.version(unquote(q.get("capsule") or ""))})
                     return self._json(ORG.lire(unquote(q.get("capsule") or "")))
                 except (ValueError, SystemExit) as e:
                     return self._json({"ok": False, "message": str(e)})

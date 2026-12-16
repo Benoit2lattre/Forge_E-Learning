@@ -114,7 +114,7 @@ def lire(nom: str) -> dict:
                     "duree_s": (q or {}).get("duree_s") or dd.get("audio_s") or dd.get("duree_s")
                     or (round(mots * 60 / MOTS_PAR_MINUTE, 1) if mots else None),
                     "estimee": not ((q or {}).get("duree_s") or dd.get("audio_s") or dd.get("duree_s")),
-                    "image": _image(d, q) if q else None, "pas": (q or {}).get("id"),
+                    "image": _image(d, q) if q else None, "pas": (q or {}).get("id"), "etat": _etat(q),
                     "nouvelle": dd["n"] in rap["nouvelles"]})
         sources.append(x)
     parties = []
@@ -132,7 +132,7 @@ def lire(nom: str) -> dict:
                                      "titre": rq["titre"], "marques": rq["marques"],
                                      "notes": _court(_texte((q or {}).get("narration"), langue) or dd.get("notes")),
                                      "duree_s": (q or {}).get("duree_s") or dd.get("audio_s") or dd.get("duree_s"),
-                                     "image": _image(d, q) if q else None, "pas": (q or {}).get("id"),
+                                     "image": _image(d, q) if q else None, "pas": (q or {}).get("id"), "etat": _etat(q),
                                      "absente": bool(lus.get(ex["fichier"])) and sid not in lus[ex["fichier"]]})
             for q in s.get("pas") or []:
                 if (q.get("source") or {}).get("type") != "pptx":
@@ -144,8 +144,38 @@ def lire(nom: str) -> dict:
                          "annexes": s.get("annexes") or [], "elements": elements})
         parties.append({"id": p.get("id"), "lettre": N[("partie", p.get("id"))], "titre": _texte(p.get("titre"), langue),
                         "type": p.get("type") or "tronc", "modifiable": modifiable, "sections": secs})
-    return {"ok": True, "capsule": nom, "titre": _texte(chap.get("titre"), langue), "langue": langue,
+    dans_plan = {(e["fichier"], e["sid"]) for p in parties for s in p["sections"] for e in s["elements"] if e["type"] == "diapo"}
+    for x in sources:                                   # à taper dans « Diapositives » de l'atelier pour la reprise
+        x["a_reprendre"] = liste_diapos([dd["n"] for dd in x["diapos"] if not dd["pas"] and (x["fichier"], dd["sid"]) in dans_plan])
+    return {"ok": True, "capsule": nom, "titre": _texte(chap.get("titre"), langue), "langue": langue, "version": version(nom),
             "sources": sources, "parties": parties, "media": f"/capsule-media/{nom}/"}
+
+
+def _etat(q: dict | None) -> str:
+    """État d'une diapositive du plan : à reprendre (pas de pas), sans texte, à relire, relue."""
+    if not q:
+        return "a_reprendre"
+    if not q.get("phrases") and not q.get("narration"):
+        return "sans_texte"
+    return "relue" if (q.get("source") or {}).get("relu") else "a_relire"
+
+
+def liste_diapos(ns) -> str:
+    """« 3,5,9-12 » : la forme du champ « Diapositives » de l'atelier."""
+    v = sorted(set(int(n) for n in ns))
+    out, i = [], 0
+    while i < len(v):
+        j = i
+        while j + 1 < len(v) and v[j + 1] == v[j] + 1:
+            j += 1
+        out.append(str(v[i]) if i == j else f"{v[i]}-{v[j]}")
+        i = j + 1
+    return ",".join(out)
+
+
+def version(nom: str) -> int:
+    """Version du chapitre (date de modification) : la page voit qu'une reprise ou une relecture l'a changé."""
+    return (C.dossier(nom) / "chapitre.yaml").stat().st_mtime_ns
 
 
 def _tirage(ref, d: Path, cache: dict):
@@ -199,6 +229,9 @@ def enregistrer(nom: str, plan: dict) -> dict:
     F, L, _ = _modules()
     d = C.dossier(nom)
     y = d / "chapitre.yaml"
+    if plan.get("version") and int(plan["version"]) != y.stat().st_mtime_ns:
+        raise ValueError("le chapitre a changé depuis l'ouverture de cette page (reprise, relecture…) : "
+                         "« Annuler les modifications » recharge le plan à jour ; refaites ensuite vos changements")
     chap = F.lire(y)
     langue = (chap.get("langues") or {}).get("source") or "fr"
     L.diaporamas(chap)
@@ -299,6 +332,7 @@ def enregistrer(nom: str, plan: dict) -> dict:
             msg += f" ; nouvelle section {i} : ses questions de fin de section sont celles étiquetées cap-{modele['module']}-{i} (et {modele['module']}-{i})"
     if a_reprendre:
         msg += " ; à reprendre : " + ", ".join(f"{n} diapositive(s) de {f}" for f, n in a_reprendre.items())
+        msg += " (numéros à copier sous chaque diaporama, à gauche)"
     return {"ok": True, "message": msg, "a_reprendre": a_reprendre}
 
 
