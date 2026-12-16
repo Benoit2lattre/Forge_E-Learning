@@ -665,10 +665,10 @@ class Atelier:
             argv += ["--video", p["video"]]
         if p.get("sans_images"):
             argv.append("--sans-images")
-        diapos = re.sub(r"\s+", "", p.get("diapos") or "")
+        diapos = ",".join(x for x in re.split(r"[,;\s]+", p.get("diapos") or "") if x)   # « 3;5 9 » comme « 3,5,9 » (comme pptx_lire.plage)
         if diapos:
             if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", diapos):
-                raise ValueError("diapositives : un numéro, une plage ou une liste (ex. 4, 6-12, 3,5,9)")
+                raise ValueError("diapositives : un numéro, une plage ou une liste (ex. 4, 6-12, 3,5,9 ou 3;5;9)")
             argv += ["--diapos", diapos]
         quoi = f" (diapositives {diapos})" if diapos else ""
         return self._tache_cap(d, f"Reprendre « {f.name} »{quoi} dans « {t} »", argv)

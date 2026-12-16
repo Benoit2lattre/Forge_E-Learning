@@ -373,7 +373,7 @@ async function detailCapsule(zone, nom) {
     d.erreurs.length || d.avertissements.length ? el("details", { class: "remarques" }, el("summary", {}, `${pl(d.erreurs.length, "erreur")}, ${pl(d.avertissements.length, "point")} à revoir`),
       el("ul", {}, d.erreurs.map(e => el("li", { class: "erreur" }, e)), d.avertissements.map(a => el("li", {}, a)))) : el("span", { class: "pastille p-ok" }, "✓ aucune remarque"));
   /* étapes */
-  const diaposR = el("input", { type: "text", size: "10", placeholder: "toutes", title: "Diapositives à reprendre : 4, 6-12 ou 3,5,9 ; vide : toutes. Le texte relu, les objets ajoutés et les instants réglés sont gardés." });
+  const diaposR = el("input", { type: "text", size: "10", placeholder: "toutes", title: "Diapositives à reprendre : 4, 6-12, 3,5,9 ou 3;5;9 (numéros actuels du diaporama) ; vide : toutes. Le texte relu, les objets ajoutés et les instants réglés sont gardés." });
   const sources = el("div", { class: "carte" }, el("div", { class: "nom" }, "1. Sources"),
     d.diaporamas.length ? d.diaporamas.map(x => el("div", { class: "diaporama" }, el("b", {}, x.fichier), el("span", { class: "sous" }, `${pl(x.sections.length, "section")} : ${x.sections.join(", ")}` + (x.chemin ? "" : " · fichier à retrouver")),
       el("button", { class: "btn", type: "button", onclick: () => reprendre(nom, x, diaposR.value) }, "Reprendre le diaporama"),

@@ -1520,7 +1520,8 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
                                                       (chap.get("langues") or {}).get("source") or "fr")
             nouveaux.append(F.ordonner(q, F.ORDRE_PAS))
         sec["pas"] = nouveaux + autres
-        sec["source"]["duree_s"] = duree_diapos(nouveaux, chap) or sec["source"].get("duree_s")
+        d_tot = duree_diapos(nouveaux, chap)
+        sec["source"]["duree_s"] = d_tot or sec["source"].get("duree_s")
         print(f"  {N[('section', partie.get('id'), sec.get('id'))]} {F.texte(sec.get('titre'))} : {len(nouveaux)} pas, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('type') == 'apparition')} apparitions, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('origine') == 'pptx')} annotations, {F.minsec(d_tot)}")
