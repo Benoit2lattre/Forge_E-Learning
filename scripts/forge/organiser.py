@@ -261,7 +261,10 @@ def enregistrer(nom: str, plan: dict) -> dict:
             for e in ex:
                 if notes.get(e["fichier"]):
                     e["chemin"] = notes[e["fichier"]]
-            src = {k: v for k, v in (s.get("source") or {}).items() if k not in ("duree_s",)}   # durée : recalculée
+            src = {k: v for k, v in (s.get("source") or {}).items() if k not in ("duree_s",)}
+            diapos = [q for q in pas if (q.get("source") or {}).get("type") == "pptx"]
+            if diapos and len(diapos) == len(ex):          # durée recalculée comme à la reprise (toutes les diapositives reprises)
+                src["duree_s"] = L.duree_diapos(diapos, chap)
             s["source"] = src
             L.poser_extraits(s, ex)
             if not s["source"].get("extraits"):

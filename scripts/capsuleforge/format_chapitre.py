@@ -220,7 +220,7 @@ def duree_pas_s(p: dict, depuis, largeur: float) -> tuple[float, list | None]:
     """
     g = (p.get("gestes") or [None])[0]
     bulle = next((o for o in p.get("objets") or [] if o.get("type") == "bulle"), None)
-    lettres = len((bulle or {}).get("texte", "").replace("**", "")) if bulle else 0
+    lettres = len(texte((bulle or {}).get("texte"), None).replace("**", "")) if bulle else 0   # texte traduit : langue source
     t_bulle = min(5.0, max(1.8, 0.9 + 0.045 * lettres)) if bulle else 0.6
     if p.get("duree_s"):
         fin = (g.get("arrivee") or g.get("point")) if g and g.get("type") not in ("touche", "saisie") else depuis

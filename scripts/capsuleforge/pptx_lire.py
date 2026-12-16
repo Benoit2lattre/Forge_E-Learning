@@ -968,6 +968,22 @@ def masque_chapitre(chap: dict) -> str:
 # chacun, les diapositives vues à la dernière lecture (``vues``) : une diapositive ajoutée ensuite est signalée.
 # L'ancienne forme (``source: {fichier, diapos, sids, chemin}``, un seul diaporama par section) est lue et convertie.
 
+def duree_diapos(pas: list, chap: dict) -> float:
+    """Durée des pas venus d'un diaporama : la leur (minutage ou voix), sinon estimée d'après leurs phrases.
+    C'est la durée de section notée à la reprise (``source.duree_s``) ; l'écran « Organiser la capsule » la recalcule
+    de la même façon quand il recompose une section."""
+    import calage as CAL
+    reg = CAL.reglages(chap)
+    tot = 0.0
+    for q in pas:
+        if q.get("duree_s"):
+            tot += float(q["duree_s"])
+        else:
+            t = CAL.temps(q, chap)
+            tot += t[-1][1] + float(reg["pause_s"]) if t else 0
+    return round(tot, 1)
+
+
 def extraits(sec: dict) -> list[dict]:
     """Extraits de diaporamas d'une section (ancienne forme convertie, sans modifier la section)."""
     src = sec.get("source") or {}
@@ -1504,13 +1520,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
                                                       (chap.get("langues") or {}).get("source") or "fr")
             nouveaux.append(F.ordonner(q, F.ORDRE_PAS))
         sec["pas"] = nouveaux + autres
-        def _d(q):                                      # sans son : durée estimée d'après les phrases
-            if q.get("duree_s"):
-                return q["duree_s"]
-            t = CAL.temps(q, chap)
-            return t[-1][1] + float(reg["pause_s"]) if t else 0
-        d_tot = sum(_d(q) for q in nouveaux)
-        sec["source"]["duree_s"] = round(d_tot, 1) or sec["source"].get("duree_s")
+        sec["source"]["duree_s"] = duree_diapos(nouveaux, chap) or sec["source"].get("duree_s")
         print(f"  {N[('section', partie.get('id'), sec.get('id'))]} {F.texte(sec.get('titre'))} : {len(nouveaux)} pas, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('type') == 'apparition')} apparitions, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('origine') == 'pptx')} annotations, {F.minsec(d_tot)}")
