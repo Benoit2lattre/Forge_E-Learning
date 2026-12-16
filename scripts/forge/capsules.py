@@ -123,6 +123,13 @@ def prevoir_voix(nom: str, langue: str, moteur: str, voix: str, vitesse: float, 
                            vitesse=float(vitesse or 1.0), sections=set(sections_valides(d, sections)) or None, refaire=refaire, prevoir=True)
 
 
+def prevoir_retour_voix(nom: str, langue: str, sections=None) -> dict:
+    """Ce que « Revenir à la voix précédente » ferait : ``{revenus, voix: {nom: nombre}, sans}``."""
+    import voix as V
+    d = dossier(nom)
+    return V.revenir(d / "chapitre.yaml", langue_valide(langue), sections=set(sections_valides(d, sections)) or None, prevoir=True)
+
+
 def estimer_traduction(nom: str, langue: str, sections=None) -> dict:
     """Ce que le moteur traduirait : ``{textes, caracteres, vides, total}`` (rien n'est écrit)."""
     F()
@@ -235,7 +242,7 @@ def detail(nom: str) -> dict:
     return {"nom": nom, "titre": texte(chap.get("titre")) or nom, "ancienne": False, "aussi_ancienne": (d / "capsule.yaml").is_file(),
             "langue": source, "autres": autres, "noms_langues": LANGUES, "duree_s": total_s,
             "parties": parties, "erreurs": err, "avertissements": av, "traductions": trad,
-            "diaporamas": [{"fichier": f, "sections": secs, "chemin": _diaporama(f, connus)} for f, secs in diaporamas.items()],
+            "diaporamas": [{"fichier": f, "sections": secs, "chemin": _diaporama(f, connus, d, chap)} for f, secs in diaporamas.items()],
             "video_pptx": ((chap.get("powerpoint") or {}).get("video")) or "fine",
             "texte_diapositives": chap.get("texte_diapositives", True) is not False,
             "construit": (lecteurs(nom) or [{}])[0].get("construit"),   # le plus récent (nu ou édition)
@@ -259,11 +266,20 @@ def _plage(diapos) -> str:
     return ", ".join(morceaux)
 
 
-def _diaporama(nom_fichier: str, connus: dict) -> str | None:
-    """Chemin d'un diaporama : retenu par l'atelier, à côté du chapitre, ou cherché dans e_learning (voisin du dépôt)."""
+def _diaporama(nom_fichier: str, connus: dict, d: Path | None = None, chap: dict | None = None) -> str | None:
+    """Chemin d'un diaporama : retenu par l'atelier, noté dans le chapitre (``diaporamas[].chemin``), à côté du
+    chapitre, ou cherché dans e_learning (voisin du dépôt)."""
     c = connus.get(nom_fichier)
     if c and Path(c).is_file():
         return c
+    if d is not None and chap is not None:
+        try:
+            import pptx_edition as PE
+            t = PE.trouver(d, nom_fichier, PE.chemins_diaporamas(chap).get(nom_fichier))
+            if t:
+                return str(t)
+        except Exception:
+            pass
     for base, prof in ((DOSSIER, 3), (chemins.RACINE.parent / "e_learning", 4)):
         trouve = _chercher(base, nom_fichier, prof)
         if trouve:

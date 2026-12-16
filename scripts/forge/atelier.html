@@ -443,11 +443,22 @@ async function detailCapsule(zone, nom) {
       + `Faire la voix (${p.langue}, ${e.voulu.nom}) ${ou} : ${e.refaits} pas refait(s) (${pourquoi}), ${e.inchanges} inchangé(s).` + (e.manque ? `\n${e.manque} pas sans traduction complète (non faits).` : "") + "\n\nLancer ?"))) return;
     lancer("capsule.voix", p);
   };
+  const revenirVoix = async () => {
+    const sections = portee(), langue = selVoixL.value;
+    const e = await api("/api/capsule-voix?" + new URLSearchParams({ capsule: nom, langue, sections: sections.join(","), revenir: "1" }));
+    if (!e.ok) return alert(e.message || "Prévision impossible.");
+    const ou = sections.length ? `dans ${sections.length} section(s) cochée(s)` : "dans tout le chapitre";
+    if (!e.revenus) return alert(typo(`Aucun pas ${ou} n'a de voix précédente gardée (${e.sans} pas) : elle n'existe qu'après un passage fait avec cette version, et seulement si le texte n'a pas changé depuis.`));
+    const vers = Object.entries(e.voix).map(([v, n]) => `${v} : ${n} pas`).join(", ");
+    if (!confirm(typo(`Revenir à la voix précédente (${langue}) ${ou} : ${e.revenus} pas (${vers})` + (e.sans ? `, ${e.sans} sans voix précédente (inchangés)` : "") + ".\nRecommencer rétablira la voix actuelle.\n\nLancer ?"))) return;
+    lancer("capsule.voix", { langue, mode: "revenir", sections });
+  };
   const voix = el("div", { class: "carte" }, el("div", { class: "nom" }, "4. Voix de synthèse"),
     el("label", {}, "Langue ", selVoixL), voixCapsule, el("label", {}, "Moteur ", selMoteur), el("label", {}, "Voix ", selVoix),
     el("label", {}, "Vitesse ", selVitesse),
     caseA("refaire_voix", "refaire tous les pas, même inchangés"),
-    el("button", { class: "btn", type: "button", title: "Annonce d'abord combien de pas seront refaits et pourquoi", onclick: faireVoix }, "Faire la voix"));
+    el("div", { class: "actions" }, el("button", { class: "btn", type: "button", title: "Annonce d'abord combien de pas seront refaits et pourquoi", onclick: faireVoix }, "Faire la voix"),
+      el("button", { class: "btn second", type: "button", title: "Remet chaque pas sur la voix qu'il avait avant le dernier passage (son gardé) ; recommencer rétablit la voix actuelle", onclick: revenirVoix }, "Voix précédente")));
   const CONTENUS_PDF = [["texte", "diapositives et texte dit"], ["texte,diapo", "texte dit et texte des diapositives"], ["diapo", "texte des diapositives"], ["diapos", "diapositives seules"]];
   const NOTES_PDF = [["aucune", "pas de place"], ["marge", "en marge"], ["dessous", "sous chaque diapositive"]];
   const libPdf = v => `${d.noms_langues[v.langue] || v.langue} · ${(CONTENUS_PDF.find(c => c[0] === v.contenu) || [0, v.contenu])[1]}` + (v.notes !== "aucune" ? ` · notes ${(NOTES_PDF.find(c => c[0] === v.notes) || [0, v.notes])[1]}` : "");

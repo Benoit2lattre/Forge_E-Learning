@@ -77,7 +77,7 @@ import assemblage as A  # noqa: E402
 import format_chapitre as F  # noqa: E402
 import shutil  # noqa: E402
 
-VERSION = "0.9"
+VERSION = "0.10"
 DOSSIER = chemins.DATA / "capsuleforge"
 COMMANDES = ["enregistrer", "editer", "construire", "traduire", "voix", "video", "filmer", "convertir", "plan", "pptx", "transcrire", "relire", "verifier", "assembler", "approj", "assistant"]
 
@@ -733,8 +733,11 @@ def cmd_voix(a):
     y = trouver_chapitre(a.chapitre)
     if not y.is_file():
         raise SystemExit(f"Pas de chapitre : {y}")
-    voix.voix_chapitre(y, a.langue, moteur=a.moteur, nom=a.voix, vitesse=a.vitesse,
-                       sections=set(a.sections.split(",")) if a.sections else None, refaire=a.refaire)
+    secs = set(a.sections.split(",")) if a.sections else None
+    if a.revenir:
+        voix.revenir(y, a.langue, sections=secs)
+        return
+    voix.voix_chapitre(y, a.langue, moteur=a.moteur, nom=a.voix, vitesse=a.vitesse, sections=secs, refaire=a.refaire)
 
 
 def cmd_relire(a):
@@ -949,7 +952,8 @@ def main(argv=None):
     vx.add_argument("--voix", help="nom de la voix (défaut selon la langue, ex. en_GB-alan-medium, fr_FR-tom-medium)")
     vx.add_argument("--vitesse", type=float, default=1.0, help="1.0 = normale ; 1.1 = plus rapide")
     vx.add_argument("--sections", help="identifiants de parties ou de sections, séparés par des virgules")
-    vx.add_argument("--refaire", action="store_true", help="refaire même si le texte n'a pas changé")
+    vx.add_argument("--refaire", action="store_true", help="refaire tous les pas, même inchangés")
+    vx.add_argument("--revenir", action="store_true", help="remettre chaque pas sur sa voix précédente (gardée au dernier passage)")
     v = sp.add_parser("verifier", help="contrôler une capsule"); v.add_argument("capsule")
     s = sp.add_parser("assembler", help="refaire le YAML depuis le journal"); s.add_argument("capsule"); s.add_argument("--titre")
     ap = sp.add_parser("approj", help="reprendre un projet ActivePresenter"); ap.add_argument("projet")

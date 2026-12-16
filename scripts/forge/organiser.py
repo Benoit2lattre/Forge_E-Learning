@@ -235,6 +235,15 @@ def enregistrer(nom: str, plan: dict) -> dict:
     chap = F.lire(y)
     langue = (chap.get("langues") or {}).get("source") or "fr"
     L.diaporamas(chap)
+    for e in chap["diaporamas"]:                       # identifiants des diapositives, comme la page les a lus
+        ch = _chemin_diaporama(d, chap, e["fichier"])    # (capsule jamais reprise depuis : notés maintenant)
+        if ch:
+            L.relier(chap, e["fichier"], L.lire(ch))
+    sans_sid = sorted({(q.get("source") or {}).get("fichier") for p in chap.get("parties") or [] for s in p.get("sections") or []
+                       for q in s.get("pas") or [] if (q.get("source") or {}).get("type") == "pptx" and not (q.get("source") or {}).get("sid")})
+    if sans_sid:
+        raise ValueError("diaporama introuvable, ses diapositives ne peuvent pas être suivies : " + ", ".join(map(str, sans_sid))
+                         + " (remettez-le à sa place, ou « Changer de fichier » dans l'écran Capsules)")
     anciennes = {s.get("id"): s for p in chap.get("parties") or [] for s in p.get("sections") or []}
     tous = [q for s in anciennes.values() for q in s.get("pas") or []]
     par_cle = {(q["source"].get("fichier"), q["source"].get("sid")): q for q in tous if (q.get("source") or {}).get("type") == "pptx"}

@@ -57,7 +57,7 @@ import profil_cours as PC          # noqa: E402
 import glossaire as GL             # noqa: E402  (glossaire du cours, écarts relevés en relecture)
 import serveur_local as S         # noqa: E402
 
-VERSION = "0.5"
+VERSION = "0.6"
 RACINE = chemins.RACINE
 PY = sys.executable
 PORT = 8770
@@ -747,6 +747,10 @@ class Atelier:
         if moteur not in ("piper", "edge"):
             raise ValueError("moteur de voix inconnu")
         argv = C.argv_base(PY, "voix") + [str(d), "--langue", langue, "--moteur", moteur]
+        if p.get("mode") == "revenir":                  # voix précédente de chaque pas
+            secs = C.sections_valides(d, p.get("sections"))
+            return self._tache_cap(d, f"Voix précédente ({langue}) de « {t} »",
+                                   argv + ["--revenir"] + (["--sections", ",".join(secs)] if secs else []))
         nom = (p.get("voix") or "").replace(" (à télécharger)", "")
         if nom:
             if not re.fullmatch(r"[A-Za-z0-9_.-]+(:[A-Za-z0-9_-]+)?", nom):
@@ -1436,6 +1440,9 @@ def gestionnaire(at: Atelier):
                 from urllib.parse import unquote
                 q = {k: unquote(v) for k, v in (x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)}
                 try:
+                    if q.get("revenir") == "1":
+                        return self._json({"ok": True, **C.prevoir_retour_voix(q.get("capsule") or "", q.get("langue") or "",
+                                                                               [x for x in (q.get("sections") or "").split(",") if x])})
                     if (q.get("moteur") or "piper") not in ("piper", "edge"):
                         raise ValueError("moteur de voix inconnu")
                     return self._json({"ok": True, **C.prevoir_voix(q.get("capsule") or "", q.get("langue") or "", q.get("moteur") or "piper",

@@ -416,7 +416,10 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
                 rel = f"audio/voix/{q['id']}.{langue}.{emp}.wav"           # nom propre à ce son (empreinte)
                 S.ecrire_wav(dossier / rel, a, taux)
                 duree = round(len(a) / taux, 2)
+                avant_pas = _etat_voix(q, langue, src)              # gardé pour « revenir à la voix précédente »
                 if langue == src:
+                    if avant_pas:
+                        source["voix_precedente"] = avant_pas
                     q["audio"], q["duree_s"] = rel, duree
                     for ph, (d, f) in zip(q["phrases"], temps):
                         ph["debut_s"], ph["fin_s"] = d, f
@@ -428,6 +431,8 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
                     q.setdefault("voix", {})[langue] = {"audio": rel, "duree_s": duree, "phrases": temps, "moteur": moteur,
                                                          "nom": nom or moteur, "vitesse": vitesse, "empreinte": emp,
                                                          "date": time.strftime("%Y-%m-%d")}
+                    if avant_pas:
+                        q["voix"][langue]["precedente"] = avant_pas
                 if retenir:
                     chap.setdefault("voix", {})[langue] = {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse}
                 ecrire()                                        # après chaque pas : une tâche arrêtée ne laisse rien de faux
@@ -446,6 +451,102 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
         chap.setdefault("voix", {})[langue] = voulu
         ecrire()
     journal(f"  {n} pas synthétisé(s) en {langue} ({moteur}{' · ' + nom if nom else ''}, vitesse {vitesse:g})")
+    return n
+
+
+def _texte_pas(q: dict, langue: str, src: str) -> str:
+    """Empreinte du texte dit d'un pas dans une langue (une voix précédente ne revient que sur le même texte)."""
+    if langue == src:
+        t = [F.texte(ph.get("texte"), src) for ph in q.get("phrases") or []]
+    else:
+        t = _textes(q, langue) or []
+    return hashlib.sha1("\n".join(" ".join(str(x or "").split()) for x in t).encode("utf-8")).hexdigest()[:12]
+
+
+def _etat_voix(q: dict, langue: str, src: str) -> dict | None:
+    """Voix actuelle d'un pas dans une langue (son, durée, instants des phrases, voix, empreinte, texte), ou ``None``."""
+    e = _etat_voix_(q, langue, src)
+    if e:
+        e["texte"] = _texte_pas(q, langue, src)
+    return e
+
+
+def _etat_voix_(q: dict, langue: str, src: str) -> dict | None:
+    if langue == src:
+        x = q.get("source") or {}
+        if x.get("voix") != "synthese" or not q.get("audio"):
+            return None
+        return {"audio": q["audio"], "duree_s": q.get("duree_s"),
+                "phrases": [[ph.get("debut_s"), ph.get("fin_s")] for ph in q.get("phrases") or []],
+                "moteur": x.get("voix_moteur"), "nom": x.get("voix_nom"), "vitesse": x.get("voix_vitesse"),
+                "empreinte": x.get("voix_empreinte")}
+    v = (q.get("voix") or {}).get(langue) or {}
+    if not v.get("audio"):
+        return None
+    return {k: v.get(k) for k in ("audio", "duree_s", "phrases", "moteur", "nom", "vitesse", "empreinte", "date")}
+
+
+def revenir(yaml_chap: Path, langue: str, sections: set | None = None, journal=print, prevoir: bool = False):
+    """Remet chaque pas (dans ``sections``, ou partout) sur sa voix précédente, gardée au dernier passage : son,
+    durée, instants des phrases (les objets accrochés suivent), voix et empreinte. La voix actuelle devient à son
+    tour la précédente : revenir deux fois rétablit la voix d'avant. Un pas sans voix précédente, ou dont le son
+    précédent n'existe plus, ne change pas. Renvoie le nombre de pas remis ; avec ``prevoir`` :
+    ``{revenus, voix: {nom: nombre}, sans}`` sans rien changer."""
+    chap = F.lire(yaml_chap)
+    dossier = yaml_chap.parent
+    src = (chap.get("langues") or {}).get("source") or "fr"
+    n, sans, voix_ = 0, 0, {}
+    copie = [False]
+    for p in chap.get("parties") or []:
+        for s in p.get("sections") or []:
+            if sections and p.get("id") not in sections and s.get("id") not in sections:
+                continue
+            for q in s.get("pas") or []:
+                if q.get("ecarte"):
+                    continue
+                actuel = _etat_voix(q, langue, src)
+                prec = ((q.get("source") or {}).get("voix_precedente") if langue == src
+                        else ((q.get("voix") or {}).get(langue) or {}).get("precedente"))
+                if not actuel:
+                    continue
+                if not prec or not prec.get("audio") or not (dossier / prec["audio"]).is_file() \
+                        or prec.get("texte") != _texte_pas(q, langue, src):
+                    sans += 1                                   # rien de gardé, ou texte changé depuis
+                    continue
+                voix_[prec.get("nom") or "?"] = voix_.get(prec.get("nom") or "?", 0) + 1
+                if prevoir:
+                    continue
+                if langue == src:
+                    x = q["source"]
+                    q["audio"], q["duree_s"] = prec["audio"], prec.get("duree_s")
+                    for ph, (d, f) in zip(q["phrases"], prec.get("phrases") or []):
+                        ph["debut_s"], ph["fin_s"] = d, f
+                    CAL.appliquer_pas(q, chap)
+                    x.update({"voix_moteur": prec.get("moteur"), "voix_nom": prec.get("nom"),
+                              "voix_empreinte": prec.get("empreinte"), "voix_precedente": actuel})
+                    if prec.get("vitesse") is not None:
+                        x["voix_vitesse"] = prec["vitesse"]
+                    else:
+                        x.pop("voix_vitesse", None)
+                else:
+                    q["voix"][langue] = {k: v for k, v in prec.items() if v is not None}
+                    q["voix"][langue]["precedente"] = actuel
+                if not copie[0]:
+                    (dossier / "sauvegardes").mkdir(exist_ok=True)
+                    shutil.copy2(yaml_chap, dossier / "sauvegardes" / f"chapitre_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
+                    copie[0] = True
+                F.ecrire(chap, yaml_chap)                       # après chaque pas, comme la synthèse
+                n += 1
+                journal(f"  {q.get('id')} ({langue}) : {actuel.get('nom')} → {prec.get('nom')}")
+    if prevoir:
+        return {"revenus": sum(voix_.values()), "voix": voix_, "sans": sans}
+    if n and not sections:                                       # tout le chapitre : la voix de la capsule suit
+        chap.setdefault("voix", {}).pop(langue, None)
+        r = reglage(chap, langue)
+        if r["origine"] == "pas":
+            chap["voix"][langue] = {"moteur": r["moteur"], "nom": r["nom"], "vitesse": r["vitesse"]}
+        F.ecrire(chap, yaml_chap)
+    journal(f"  {n} pas revenu(s) à leur voix précédente en {langue}" + (f" ; {sans} sans voix précédente" if sans else ""))
     return n
 
 
