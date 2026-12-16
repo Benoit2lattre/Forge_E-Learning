@@ -142,9 +142,13 @@ def detail(nom: str) -> dict:
             pas = [q for q in s.get("pas") or [] if not q.get("ecarte")]
             src = s.get("source") or {}
             types = sorted({GENRES.get((q.get("source") or {}).get("type"), "didacticiel" if q.get("gestes") else "diapositive") for q in pas})
-            if src.get("fichier"):
-                diaporamas.setdefault(src["fichier"], []).append(N[("section", p.get("id"), s.get("id"))])
-            attendus = len(src.get("diapos") or []) if src.get("fichier") else 0
+            import pptx_lire
+            ex = pptx_lire.extraits(s)                  # diapositives prises dans un ou plusieurs diaporamas
+            for e in ex:
+                secs_d = diaporamas.setdefault(e["fichier"], [])
+                if N[("section", p.get("id"), s.get("id"))] not in secs_d:
+                    secs_d.append(N[("section", p.get("id"), s.get("id"))])
+            attendus = sum(len(e.get("diapos") or []) for e in ex)
             repris = sum(1 for q in pas if (q.get("source") or {}).get("type") == "pptx")
             images = sum(1 for q in pas if q.get("fond") and (d / q["fond"]).is_file())
             avec_son = [q for q in pas if q.get("audio")]
@@ -175,6 +179,9 @@ def detail(nom: str) -> dict:
         exercices = [texte((e or {}).get("titre")) or (e or {}).get("fiche") for e in (ex if isinstance(ex, list) else [ex] if ex else [])]
         parties.append({"id": p.get("id"), "nom": N[("partie", p.get("id"))], "titre": texte(p.get("titre")),
                         "type": p.get("type", "tronc"), "sections": sections, "exercices": exercices})
+    for x in chap.get("diaporamas") or []:              # diaporamas de la capsule dont aucune diapositive n'est prise
+        if isinstance(x, dict) and x.get("fichier"):
+            diaporamas.setdefault(x["fichier"], [])
     err, av = Fm.verifier(chap, d)
     trad = {}
     for l in autres:

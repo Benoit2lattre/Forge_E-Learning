@@ -370,7 +370,9 @@ async function detailCapsule(zone, nom) {
   const diaposR = el("input", { type: "text", size: "10", placeholder: "toutes", title: "Diapositives à reprendre : 4, 6-12 ou 3,5,9 ; vide : toutes. Le texte relu, les objets ajoutés et les instants réglés sont gardés." });
   const sources = el("div", { class: "carte" }, el("div", { class: "nom" }, "1. Sources"),
     d.diaporamas.length ? d.diaporamas.map(x => el("div", { class: "diaporama" }, el("b", {}, x.fichier), el("span", { class: "sous" }, `${pl(x.sections.length, "section")} : ${x.sections.join(", ")}` + (x.chemin ? "" : " · fichier à retrouver")),
-      el("button", { class: "btn", type: "button", onclick: () => reprendre(nom, x, diaposR.value) }, "Reprendre le diaporama"))) : el("p", {}, "Aucun diaporama cité par les sections."),
+      el("button", { class: "btn", type: "button", onclick: () => reprendre(nom, x, diaposR.value) }, "Reprendre le diaporama"),
+      el("button", { class: "btn second", type: "button", title: "Une autre version du même diaporama (copie enregistrée sous un autre nom, puis modifiée) : la capsule y retrouve ses diapositives ; reprendre ensuite le nouveau fichier",
+        onclick: () => changerDiaporama(nom, x) }, "Changer de fichier…"))) : el("p", {}, "Aucun diaporama cité par les sections."),
     el("label", { title: diaposR.title }, "Diapositives ", diaposR),
     caseA("sans_images", "sans images (sans PowerPoint)"),
     el("label", { title: "Taille des vidéos insérées dans les diapositives (retenue pour la capsule)" }, "Vidéos insérées ",
@@ -538,6 +540,13 @@ async function lancerAvecEcran(action, params) {
     if (d.ok && d.etat !== "en_cours") break;
   }
   if (w) w.close();
+}
+async function changerDiaporama(nom, x) {
+  message(`Choisissez la nouvelle version de « ${x.fichier} » dans la fenêtre qui s'ouvre (elle peut être derrière le navigateur).`);
+  const r = await api("/api/parcourir", { titre: "Nouvelle version de " + x.fichier, types: [["Diaporama PowerPoint", "*.pptx"]] });
+  if (!r.ok) return message(r.message || "Dialogue impossible.", true);
+  if (!r.chemin) return;
+  lancerTache("capsule.diaporama", { capsule: nom, chemin: r.chemin, ancien: x.fichier });
 }
 async function reprendre(nom, x, diapos = "") {
   let chemin = x.chemin;

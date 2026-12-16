@@ -960,43 +960,111 @@ def masque_chapitre(chap: dict) -> str:
     return "garder" if m in ("garder", "garde", "montrer") else "nu"
 
 
+# ------------------------------------------------------------------------------------------ diaporamas d'une capsule
+# Une section prend ses diapositives dans un ou plusieurs diaporamas : ``source.extraits``, liste ordonnée
+# d'extraits ``{fichier, diapos, sids, chemin}`` (numéros actuels, identifiants fixes, chemin relatif au chapitre).
+# L'ordre de la capsule est celui des extraits, pas celui des diaporamas, qui servent de réservoir. Le chapitre tient
+# aussi la liste de ses diaporamas (``diaporamas``, même ceux dont aucune diapositive n'est encore prise) et, pour
+# chacun, les diapositives vues à la dernière lecture (``vues``) : une diapositive ajoutée ensuite est signalée.
+# L'ancienne forme (``source: {fichier, diapos, sids, chemin}``, un seul diaporama par section) est lue et convertie.
+
+def extraits(sec: dict) -> list[dict]:
+    """Extraits de diaporamas d'une section (ancienne forme convertie, sans modifier la section)."""
+    src = sec.get("source") or {}
+    if isinstance(src.get("extraits"), list):
+        return src["extraits"]
+    if src.get("fichier") and str(src["fichier"]).lower().endswith(".pptx"):
+        e = {"fichier": src["fichier"], "diapos": list(src.get("diapos") or [])}
+        for k in ("sids", "chemin"):
+            if src.get(k):
+                e[k] = list(src[k]) if k == "sids" else src[k]
+        return [e]
+    return []
+
+
+def poser_extraits(sec: dict, ex: list[dict]) -> None:
+    """Écrit les extraits d'une section (forme ``extraits``) : extraits vides retirés, voisins du même fichier réunis."""
+    src = sec.setdefault("source", {})
+    if src.get("fichier") and str(src["fichier"]).lower().endswith(".pptx"):
+        for k in ("fichier", "diapos", "sids", "chemin"):
+            src.pop(k, None)
+    out = []
+    for e in ex:
+        if not e.get("diapos"):
+            continue
+        if out and out[-1]["fichier"] == e["fichier"] and out[-1].get("chemin") == e.get("chemin"):
+            out[-1]["diapos"] = list(out[-1]["diapos"]) + list(e["diapos"])
+            out[-1]["sids"] = list(out[-1].get("sids") or []) + list(e.get("sids") or [])
+        else:
+            out.append({k: (list(v) if isinstance(v, list) else v) for k, v in e.items()})
+    src["extraits"] = out
+
+
+def diaporamas(chap: dict) -> list[dict]:
+    """Diaporamas de la capsule (``diaporamas`` du chapitre, complété de ceux que citent les sections ; ancien
+    ``powerpoint.vues`` repris) ; modifie ``chap`` en place et renvoie la liste ``[{fichier, chemin?, vues?}]``."""
+    liste = chap.setdefault("diaporamas", [])
+    par = {d["fichier"]: d for d in liste if isinstance(d, dict) and d.get("fichier")}
+    for p in chap.get("parties") or []:
+        for sec in p.get("sections") or []:
+            for e in extraits(sec):
+                if e["fichier"] not in par:
+                    par[e["fichier"]] = {"fichier": e["fichier"]}
+                    liste.append(par[e["fichier"]])
+                if e.get("chemin") and not par[e["fichier"]].get("chemin"):
+                    par[e["fichier"]]["chemin"] = e["chemin"]
+    anciennes = (chap.get("powerpoint") or {}).pop("vues", None) or {}
+    for f, v in anciennes.items():
+        if f in par and not par[f].get("vues"):
+            par[f]["vues"] = v
+    return liste
+
+
 def relier(chap: dict, fichier: str, lu: dict) -> dict:
     """Rattache le chapitre au diaporama ``fichier`` tel qu'il est maintenant, par l'identifiant fixe de chaque
     diapositive (``sid`` : PowerPoint le garde quand on insère, supprime ou déplace des diapositives ; seul le numéro
     change). Modifie ``chap`` en place :
 
-    - ``source.diapos`` de chaque section (numéros actuels) et ``source.sids`` (identifiants, dans le même ordre) ;
+    - les extraits de ``fichier`` dans chaque section : numéros actuels (``diapos``) et identifiants (``sids``) ;
     - ``source.diapo`` de chaque pas (numéro actuel, ``None`` si la diapositive a disparu) et ``source.sid`` ;
 
     et nomme chaque diapositive de ``lu`` (``nom``) : le pas qui la montre garde son identifiant (``d16``), ses images,
     sa voix, ses réglages et ses traductions ; une diapositive qui n'a pas encore de pas reçoit un nom libre (``d16``,
     sinon ``d16a``…). Un chapitre sans identifiants (repris avant) est rattaché par les numéros, qui sont alors notés.
-    Renvoie ``{deplacees: [(ancien, nouveau)], disparues: [(section, ancien)], nouvelles: [numéros], amorce: bool}`` ;
-    ``nouvelles`` : diapositives ajoutées au diaporama depuis la dernière reprise, dans aucune section."""
+    Renvoie ``{deplacees: [(ancien, nouveau)], disparues: [(section, ancien)], nouvelles: [numéros], libres: [numéros],
+    amorce: bool}`` ; ``nouvelles`` : diapositives ajoutées au diaporama depuis la dernière lecture et dans aucune
+    section ; ``libres`` : toutes celles qui ne sont dans aucune section."""
     par_sid = {d["sid"]: d for d in lu["diapos"]}
     par_n = {d["n"]: d for d in lu["diapos"]}
-    rap = {"deplacees": [], "disparues": [], "nouvelles": [], "amorce": False}
+    rap = {"deplacees": [], "disparues": [], "nouvelles": [], "libres": [], "amorce": False}
+    diaporamas(chap)
     tous = [q for p in chap.get("parties") or [] for sec in p.get("sections") or [] for q in sec.get("pas") or []]
+    dans = set()
     for p in chap.get("parties") or []:
         for sec in p.get("sections") or []:
-            src = sec.get("source") or {}
-            if src.get("fichier") != fichier:
+            ex = extraits(sec)
+            if not any(e["fichier"] == fichier for e in ex):
                 continue
-            diapos, sids = list(src.get("diapos") or []), src.get("sids")
-            if not sids or len(sids) != len(diapos):          # amorce : les numéros de la dernière reprise
-                sids = [par_n[x]["sid"] if x in par_n else None for x in diapos]
-                rap["amorce"] = True
-            nd, ns = [], []
-            for x, sid in zip(diapos, sids):
-                d = par_sid.get(sid)
-                if d is None:
-                    rap["disparues"].append((sec.get("id"), x))
+            for e in ex:
+                if e["fichier"] != fichier:
                     continue
-                if d["n"] != x:
-                    rap["deplacees"].append((x, d["n"]))
-                nd.append(d["n"])
-                ns.append(sid)
-            src["diapos"], src["sids"] = nd, ns
+                diapos, sids = list(e.get("diapos") or []), e.get("sids")
+                if not sids or len(sids) != len(diapos):      # amorce : les numéros de la dernière reprise
+                    sids = [par_n[x]["sid"] if x in par_n else None for x in diapos]
+                    rap["amorce"] = True
+                nd, ns = [], []
+                for x, sid in zip(diapos, sids):
+                    d = par_sid.get(sid)
+                    if d is None:
+                        rap["disparues"].append((sec.get("id"), x))
+                        continue
+                    if d["n"] != x:
+                        rap["deplacees"].append((x, d["n"]))
+                    nd.append(d["n"])
+                    ns.append(sid)
+                e["diapos"], e["sids"] = nd, ns
+                dans |= set(ns)
+            poser_extraits(sec, ex)
     for q in tous:
         sq = q.get("source") or {}
         if sq.get("type") != "pptx" or sq.get("fichier") != fichier:
@@ -1020,12 +1088,126 @@ def relier(chap: dict, fichier: str, lu: dict) -> dict:
             nom, k = base + "abcdefghijklmnopqrstuvwxyz"[k % 26] * (k // 26 + 1), k + 1
         d["nom"] = nom
         pris.add(nom)
-    vues = ((chap.get("powerpoint") or {}).get("vues") or {}).get(fichier)
+    entree = next((x for x in chap["diaporamas"] if x.get("fichier") == fichier), None)
+    vues = (entree or {}).get("vues")
+    rap["libres"] = [d["n"] for d in lu["diapos"] if d["sid"] not in dans]
     if vues:
-        dans = {sid for p in chap.get("parties") or [] for sec in p.get("sections") or []
-                if (sec.get("source") or {}).get("fichier") == fichier for sid in sec["source"].get("sids") or []}
         rap["nouvelles"] = [d["n"] for d in lu["diapos"] if d["sid"] not in vues and d["sid"] not in dans]
     return rap
+
+
+def noter_vues(chap: dict, fichier: str, lu: dict, chemin: str | None = None) -> None:
+    """Note les diapositives vues dans ``fichier`` (et son chemin) dans la liste des diaporamas de la capsule."""
+    liste = diaporamas(chap)
+    e = next((x for x in liste if x.get("fichier") == fichier), None)
+    if e is None:
+        e = {"fichier": fichier}
+        liste.append(e)
+    if chemin and chemin != fichier:
+        e["chemin"] = chemin
+    e["vues"] = sorted(d["sid"] for d in lu["diapos"])
+
+
+def chemin_relatif(fichier: Path, y: Path) -> str | None:
+    import os
+    try:
+        return Path(os.path.relpath(Path(fichier).resolve(), Path(y).parent.resolve())).as_posix()
+    except ValueError:                                  # autre lecteur (Windows) : pas de chemin relatif
+        return None
+
+
+def changer_diaporama(y: Path, nouveau: Path, ancien: str | None = None, forcer: bool = False) -> dict:
+    """Fait pointer la capsule ``y`` vers un autre fichier du même diaporama (``Plan_v5.pptx`` après ``Plan_v4.pptx`` :
+    copie enregistrée sous un autre nom, puis modifiée). Les diapositives sont retrouvées par leur identifiant fixe
+    (une copie le garde) : extraits et pas passent au nouveau fichier avec leurs numéros actuels ; rien n'est repris
+    (images, texte), c'est le rôle de la reprise qui suit, où les diapositives ajoutées sont signalées.
+
+    ``ancien`` : nom du diaporama remplacé (le seul de la capsule si ``None``). Refuse si moins de la moitié des
+    diapositives que la capsule prend dans l'ancien sont dans le nouveau fichier (autre diaporama ?), sauf ``forcer``.
+    Écrit une copie de l'ancien chapitre dans ``sauvegardes/`` et le nouveau ``chapitre.yaml`` ; renvoie le rapport
+    de :func:`relier` complété de ``trouvees``, ``total``, ``ancien``."""
+    import shutil
+    import time
+    import format_chapitre as F
+    y, nouveau = Path(y), Path(nouveau)
+    chap = F.lire(y)
+    noms = [d["fichier"] for d in diaporamas(chap)]
+    if ancien is None:
+        if len(noms) != 1:
+            raise SystemExit(f"Plusieurs diaporamas dans la capsule ({', '.join(noms)}) : dire lequel est remplacé.")
+        ancien = noms[0]
+    if ancien not in noms:
+        raise SystemExit(f"La capsule ne cite pas « {ancien} ».")
+    if nouveau.name == ancien:
+        raise SystemExit("C'est déjà le diaporama de la capsule : le reprendre suffit.")
+    if nouveau.name in noms:
+        raise SystemExit(f"La capsule a déjà le diaporama « {nouveau.name} ».")
+    secs = [s for p in chap.get("parties") or [] for s in p.get("sections") or []]
+    ex_anciens = [e for s in secs for e in extraits(s) if e["fichier"] == ancien]
+    if any(len(e.get("sids") or []) != len(e.get("diapos") or []) for e in ex_anciens):
+        raise SystemExit(f"Les diapositives de « {ancien} » ne sont pas encore identifiées dans la capsule : "
+                         "reprendre d'abord ce diaporama (même sans images), puis changer de fichier.")
+    lu = lire(nouveau)
+    sids = {d["sid"] for d in lu["diapos"]}
+    voulus = [sid for e in ex_anciens for sid in e["sids"]]
+    trouvees = sum(1 for sid in voulus if sid in sids)
+    if not forcer and voulus and trouvees * 2 < len(voulus):
+        raise SystemExit(f"Seulement {trouvees} diapositive(s) de la capsule sur {len(voulus)} dans « {nouveau.name} » : "
+                         "ce n'est sans doute pas une version du même diaporama (rien n'est changé).")
+    chemin = chemin_relatif(nouveau, y)
+    for s in secs:
+        ex = extraits(s)
+        if not any(e["fichier"] == ancien for e in ex):
+            continue
+        for e in ex:
+            if e["fichier"] == ancien:
+                e["fichier"] = nouveau.name
+                if chemin and chemin != nouveau.name:
+                    e["chemin"] = chemin
+                else:
+                    e.pop("chemin", None)
+        poser_extraits(s, ex)
+        for q in s.get("pas") or []:
+            sq = q.get("source") or {}
+            if sq.get("type") == "pptx" and sq.get("fichier") == ancien:
+                sq["fichier"] = nouveau.name
+    for d in chap["diaporamas"]:                        # diapositives connues : celles de l'ancien fichier
+        if d.get("fichier") == ancien:
+            d["fichier"] = nouveau.name
+            if chemin and chemin != nouveau.name:
+                d["chemin"] = chemin
+            else:
+                d.pop("chemin", None)
+    rap = relier(chap, nouveau.name, lu)
+    rap.update(trouvees=trouvees, total=len(voulus), ancien=ancien)
+    (y.parent / "sauvegardes").mkdir(exist_ok=True)
+    shutil.copy2(y, y.parent / "sauvegardes" / f"chapitre_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
+    F.ecrire(chap, y)
+    return rap
+
+
+def ajouter_diaporama(y: Path, fichier: Path) -> dict:
+    """Ajoute un diaporama à la liste des sources de la capsule, sans en prendre de diapositive (on les place
+    ensuite dans les sections). Renvoie ``{fichier, diapos}``."""
+    import shutil
+    import time
+    import format_chapitre as F
+    y, fichier = Path(y), Path(fichier)
+    chap = F.lire(y)
+    noms = [d["fichier"] for d in diaporamas(chap)]
+    if fichier.name in noms:
+        raise SystemExit(f"La capsule a déjà le diaporama « {fichier.name} ».")
+    lu = lire(fichier)
+    e = {"fichier": fichier.name}
+    chemin = chemin_relatif(fichier, y)
+    if chemin and chemin != fichier.name:
+        e["chemin"] = chemin
+    chap["diaporamas"].append(e)
+    (y.parent / "sauvegardes").mkdir(exist_ok=True)
+    if y.is_file():
+        shutil.copy2(y, y.parent / "sauvegardes" / f"chapitre_{time.strftime('%Y%m%d_%H%M%S')}.yaml")
+    F.ecrire(chap, y)
+    return {"fichier": fichier.name, "diapos": len(lu["diapos"])}
 
 
 def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None = None, images: bool = True,
@@ -1073,13 +1255,14 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
     debit_src = CAL.debit(chap)
     voulues = set(plage(diapos, len(lu["diapos"])))
     par_n = {d["n"]: d for d in lu["diapos"]}
+    def siennes(s):                                     # numéros des diapositives de ce diaporama dans la section
+        return [n for e in extraits(s) if e["fichier"] == src.name for n in e.get("diapos") or []]
     cibles = [(p, s) for p in chap.get("parties") or [] for s in p.get("sections") or []
-              if (s.get("source") or {}).get("fichier") == src.name
-              and any(n in voulues for n in (s.get("source") or {}).get("diapos") or [])]
+              if any(n in voulues for n in siennes(s))]
     if not cibles:
-        raise SystemExit(f"Aucune section de {y.name} ne renvoie à {src.name} pour ces diapositives "
-                         "(champ source: {fichier, diapos} de la section).")
-    a_faire = sorted({n for _, s in cibles for n in s["source"]["diapos"] if n in voulues and n in par_n})
+        raise SystemExit(f"Aucune section de {y.name} ne prend de diapositive de {src.name} parmi celles-ci "
+                         "(placer d'abord les diapositives dans les sections : écran « Organiser la capsule »).")
+    a_faire = sorted({n for _, s in cibles for n in siennes(s) if n in voulues and n in par_n})
     a_lire = [par_n[n] for n in a_faire]
     print(f"{src.name} : {len(lu['diapos'])} diapositives ; {len(a_faire)} à reprendre, "
           f"{sum(len(d['etats']) for d in a_lire)} états d'animation")
@@ -1137,13 +1320,27 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
         chemin = None
     N = F.noms(chap)
     for partie, sec in cibles:
-        if chemin and chemin != src.name:
-            sec["source"]["chemin"] = chemin
-        anciens = {(q.get("source") or {}).get("diapo"): q for q in sec.get("pas") or [] if (q.get("source") or {}).get("type") == "pptx"}
+        ex = extraits(sec)
+        for e in ex:
+            if e["fichier"] == src.name:
+                if chemin and chemin != src.name:
+                    e["chemin"] = chemin
+                else:
+                    e.pop("chemin", None)
+        poser_extraits(sec, ex)
+        anciens = {(q["source"].get("fichier"), q["source"].get("sid")): q for q in sec.get("pas") or []
+                   if (q.get("source") or {}).get("type") == "pptx"}
         autres = [q for q in sec.get("pas") or [] if (q.get("source") or {}).get("type") != "pptx"]
+        # suite des diapositives de la section, dans l'ordre de ses extraits (tous diaporamas confondus)
+        suite = [(e["fichier"], n, sid) for e in sec["source"]["extraits"] for n, sid in zip(e.get("diapos") or [], e.get("sids") or [])]
         nouveaux = []
-        for n in sec["source"]["diapos"]:
-            d, vieux = par_n.get(n), anciens.get(n)
+        for fichier_e, n, sid in suite:
+            vieux = anciens.get((fichier_e, sid))
+            if fichier_e != src.name:                   # diapositive d'un autre diaporama : son pas, tel quel
+                if vieux:
+                    nouveaux.append(vieux)
+                continue
+            d = par_n.get(n)
             if d is None or n not in voulues:
                 if vieux:
                     nouveaux.append(vieux)
@@ -1317,7 +1514,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
         print(f"  {N[('section', partie.get('id'), sec.get('id'))]} {F.texte(sec.get('titre'))} : {len(nouveaux)} pas, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('type') == 'apparition')} apparitions, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('origine') == 'pptx')} annotations, {F.minsec(d_tot)}")
-    chap.setdefault("powerpoint", {}).setdefault("vues", {})[src.name] = sorted(d["sid"] for d in lu["diapos"])
+    noter_vues(chap, src.name, lu, chemin)
     ecran = chap.setdefault("ecran", {})
     ecran["largeur"] = largeur
     ecran["hauteur"] = round(largeur * lu["hauteur_pouces"] / lu["largeur_pouces"])

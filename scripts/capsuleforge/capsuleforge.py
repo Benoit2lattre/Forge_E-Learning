@@ -527,6 +527,25 @@ def cmd_pptx(a):
     _rapport2(chap, y.parent)
 
 
+def cmd_diaporama(a):
+    """Fait pointer la capsule vers une autre version de son diaporama (commande ``diaporama``)."""
+    import pptx_lire as L
+    src = Path(a.fichier)
+    if not src.is_file():
+        raise SystemExit(f"Diaporama introuvable : {src}")
+    y = trouver_chapitre(a.chapitre)
+    r = L.changer_diaporama(y, src, a.ancien, a.forcer)
+    print(f"« {r['ancien']} » → « {src.name} » : {r['trouvees']} diapositive(s) de la capsule sur {r['total']} retrouvée(s)")
+    if r["deplacees"]:
+        print(f"  {len(r['deplacees'])} diapositive(s) ont un autre numéro : pas, voix, réglages et traductions suivent")
+    for sec_id, x in r["disparues"]:
+        print(f"  diapositive {x} (section {sec_id}) absente du nouveau fichier : retirée de la section")
+    if r["nouvelles"]:
+        print(f"  diapositive(s) nouvelle(s) dans aucune section : {', '.join(map(str, r['nouvelles']))} (à placer dans une section)")
+    print(f"-> {y}")
+    print("Reprendre maintenant le diaporama pour mettre à jour images et texte.")
+
+
 def cmd_transcrire(a):
     """Transcrit l'audio des pas d'un chapitre avec Whisper (commande ``transcrire``).
 
@@ -871,6 +890,10 @@ def main(argv=None):
     cv = sp.add_parser("convertir", help="capsule.yaml (format 1) -> chapitre.yaml (format 2)"); cv.add_argument("capsule")
     pl = sp.add_parser("plan", help="plan d'un chapitre (format 2) par parcours"); pl.add_argument("chapitre")
     pl.add_argument("--parcours"); pl.add_argument("--variante")
+    pd = sp.add_parser("diaporama", help="faire pointer la capsule vers une autre version de son diaporama")
+    pd.add_argument("fichier", help="nouveau fichier .pptx (copie du diaporama, modifiée)")
+    pd.add_argument("--chapitre", required=True); pd.add_argument("--ancien", help="diaporama remplacé (s'il y en a plusieurs)")
+    pd.add_argument("--forcer", action="store_true", help="même si peu de diapositives sont retrouvées")
     px = sp.add_parser("pptx", help="reprendre un diaporama PowerPoint dans un chapitre"); px.add_argument("fichier")
     px.add_argument("--chapitre", required=True); px.add_argument("--diapos", help="ex. 6-12 (défaut : toutes)")
     px.add_argument("--largeur", type=int, help="largeur des images en pixels (défaut : celle du chapitre)")
@@ -955,7 +978,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     if not a.cmd:
         p.print_help(); return 0
-    return {"enregistrer": cmd_enregistrer, "editer": cmd_editer, "construire": cmd_construire, "traduire": cmd_traduire, "voix": cmd_voix, "video": cmd_video, "filmer": cmd_filmer, "convertir": cmd_convertir, "plan": cmd_plan, "pptx": cmd_pptx, "transcrire": cmd_transcrire, "relire": cmd_relire, "verifier": cmd_verifier,
+    return {"enregistrer": cmd_enregistrer, "editer": cmd_editer, "construire": cmd_construire, "traduire": cmd_traduire, "voix": cmd_voix, "video": cmd_video, "filmer": cmd_filmer, "convertir": cmd_convertir, "plan": cmd_plan, "pptx": cmd_pptx, "diaporama": cmd_diaporama, "transcrire": cmd_transcrire, "relire": cmd_relire, "verifier": cmd_verifier,
             "assembler": cmd_assembler, "approj": cmd_approj, "nouvelle": cmd_nouvelle, "cameo": cmd_cameo, "accrocher": cmd_accrocher, "diagnostic": cmd_diagnostic, "pdf": cmd_pdf, "assistant": cmd_assistant}[a.cmd](a) or 0
 
 

@@ -37,6 +37,21 @@ def publics(h: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def chemins_diaporamas(chap: dict) -> dict:
+    """``{fichier: chemin noté à la reprise}`` des diaporamas de la capsule (liste ``diaporamas`` et extraits des
+    sections, ancienne forme comprise), sans modifier le chapitre."""
+    out = {}
+    for d in chap.get("diaporamas") or []:
+        if isinstance(d, dict) and d.get("fichier") and d.get("chemin"):
+            out[d["fichier"]] = d["chemin"]
+    for p in chap.get("parties") or []:
+        for s in p.get("sections") or []:
+            for e in L.extraits(s):
+                if e.get("chemin"):
+                    out.setdefault(e["fichier"], e["chemin"])
+    return out
+
+
 def trouver(dossier: Path, fichier: str, chemin: str | None = None) -> Path | None:
     """Cherche le diaporama d'une section : chemin noté à la reprise (``source.chemin``, relatif au chapitre), à côté
     du chapitre, dans ``sources/`` (et plus bas), puis celui que l'atelier a retenu (réglages de l'atelier)."""
@@ -106,8 +121,7 @@ def plan(y: Path, chap: dict, h: dict, journal=print) -> dict | None:
                 src = q.get("source") or {}
                 if src.get("type") == "pptx" and src.get("fichier") and src.get("diapo"):
                     par_fichier.setdefault(src["fichier"], []).append(q)
-                    if (s.get("source") or {}).get("chemin"):
-                        notes.setdefault(src["fichier"], s["source"]["chemin"])
+    notes.update(chemins_diaporamas(chap))
     if not par_fichier:
         return None
     masque = L.masque_chapitre(chap)
@@ -265,8 +279,7 @@ def plan_langues(y: Path, chap: dict, h: dict | None, journal=print) -> list[dic
                 sq = q.get("source") or {}
                 if sq.get("type") == "pptx" and sq.get("fichier") and sq.get("diapo") and q.get("texte_diapo"):
                     par_fichier.setdefault(sq["fichier"], []).append(q)
-                    if (s.get("source") or {}).get("chemin"):
-                        notes.setdefault(sq["fichier"], s["source"]["chemin"])
+    notes.update(chemins_diaporamas(chap))
     masque = L.masque_chapitre(chap)
     modele = Path(h["modele"]) if h and h.get("modele") else None
     pub = publics(h) if h else None

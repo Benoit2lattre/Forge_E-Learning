@@ -220,7 +220,7 @@ class Atelier:
         self.journal = chemins.DATA / "_atelier" / "journal.jsonl"
         self.actions = {"exoforge.construire": self.a_exo_construire, "exoforge.traduire": self.a_exo_traduire,
                         "cours.traduire": self.a_cours_traduire,
-                        "quiz.traduire": self.a_quiz_traduire, "capsule.pptx": self.a_cap_pptx,
+                        "quiz.traduire": self.a_quiz_traduire, "capsule.pptx": self.a_cap_pptx, "capsule.diaporama": self.a_cap_diaporama,
                         "capsule.transcrire": self.a_cap_transcrire, "capsule.relire": self.a_cap_relire,
                         "capsule.traduire": self.a_cap_traduire, "capsule.voix": self.a_cap_voix,
                         "capsule.accrocher": self.a_cap_accrocher, "capsule.pdf": self.a_cap_pdf,
@@ -632,6 +632,20 @@ class Atelier:
         if not m:
             return {"ok": False, "message": ((r.stderr or r.stdout).strip().splitlines() or ["test du micro impossible"])[-1]}
         return {"ok": True, "voix": int(m[1]), "crete": int(m[2]), "avis": m[3].strip(), "conseil": m[4] or ""}
+
+    def a_cap_diaporama(self, p: dict) -> Tache:
+        """Faire pointer la capsule vers une autre version de son diaporama (copie modifiée)."""
+        d, t = self._cap(p)
+        f = Path(p.get("chemin") or "")
+        if f.suffix.lower() != ".pptx" or not f.is_file():
+            raise ValueError("diaporama introuvable : choisissez le fichier .pptx")
+        connus = C.reglages().get("diaporamas") or {}
+        connus[f.name] = str(f)
+        C.garder_reglage("diaporamas", connus)
+        argv = C.argv_base(PY, "diaporama") + [str(f), "--chapitre", str(d)]
+        if p.get("ancien"):
+            argv += ["--ancien", str(p["ancien"])]
+        return self._tache_cap(d, f"Changer de diaporama dans « {t} » : {p.get('ancien') or '…'} → {f.name}", argv)
 
     def a_cap_pptx(self, p: dict) -> Tache:
         d, t = self._cap(p)
