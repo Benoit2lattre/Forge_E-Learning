@@ -422,7 +422,9 @@ async function detailCapsule(zone, nom) {
       selMoteur.value = r.moteur || "piper"; listeVoix(r.nom); selVoix.value = r.nom;
       if (![...selVitesse.options].some(o => o.value === String(+r.vitesse))) selVitesse.append(el("option", { value: String(+r.vitesse) }, nomVitesse(r.vitesse)));
       selVitesse.value = String(+r.vitesse);
-      voixCapsule.textContent = typo(`Voix de la capsule : ${r.nom} (${r.moteur === "edge" ? "Edge" : "Piper"}), vitesse ${nomVitesse(r.vitesse)}.`);
+      const m = Object.entries(r.melange || {});
+      voixCapsule.textContent = typo(`Voix de la capsule : ${r.nom} (${r.moteur === "edge" ? "Edge" : "Piper"}), vitesse ${nomVitesse(r.vitesse)}.`
+        + (m.length > 1 ? ` Voix mêlées : ${m.map(([v, n]) => `${v} ${n} pas`).join(", ")}.` : ""));
     } else { listeVoix(""); selVoix.value = ""; selVitesse.value = "1"; voixCapsule.textContent = "Pas encore de voix dans cette langue : voix par défaut du moteur."; } };
   selVoixL.addEventListener("change", majVoix); selMoteur.addEventListener("change", () => listeVoix(selVoix.value)); majVoix();
   const faireVoix = async () => {
@@ -433,8 +435,11 @@ async function detailCapsule(zone, nom) {
     const ou = p.sections.length ? `dans ${p.sections.length} section(s) cochée(s)` : "dans tout le chapitre";
     if (!e.refaits) return alert(typo(`Rien à refaire ${ou} : les ${e.inchanges} pas ont déjà cette voix et ce texte` + (e.manque ? ` (${e.manque} pas sans traduction complète).` : ".")));
     const pourquoi = Object.entries(e.raisons).map(([r, n]) => `${n} : ${r}`).join(" ; ");
-    const change = e.reglage && e.reglage.origine !== "defaut" && (e.reglage.nom !== e.voulu.nom || +e.reglage.vitesse !== +e.voulu.vitesse);
-    if (!confirm(typo((change ? `ATTENTION : la voix de la capsule change, ${e.reglage.nom} (vitesse ${nomVitesse(e.reglage.vitesse)}) → ${e.voulu.nom} (vitesse ${nomVitesse(e.voulu.vitesse)}).\n\n` : "")
+    const autre = e.reglage && e.reglage.origine !== "defaut" && (e.reglage.nom !== e.voulu.nom || +e.reglage.vitesse !== +e.voulu.vitesse);
+    const avert = !autre ? "" : e.retenue
+      ? `ATTENTION : la voix de la capsule change, ${e.reglage.nom} (vitesse ${nomVitesse(e.reglage.vitesse)}) → ${e.voulu.nom} (vitesse ${nomVitesse(e.voulu.vitesse)}).\n\n`
+      : `ATTENTION : ces pas auront une autre voix que la capsule (${e.reglage.nom}, vitesse ${nomVitesse(e.reglage.vitesse)}) ; la voix de la capsule ne change pas (elle ne change qu'avec un passage sur tout le chapitre).\n\n`;
+    if (!confirm(typo(avert
       + `Faire la voix (${p.langue}, ${e.voulu.nom}) ${ou} : ${e.refaits} pas refait(s) (${pourquoi}), ${e.inchanges} inchangé(s).` + (e.manque ? `\n${e.manque} pas sans traduction complète (non faits).` : "") + "\n\nLancer ?"))) return;
     lancer("capsule.voix", p);
   };

@@ -315,6 +315,22 @@ def reglage(chap: dict, langue: str) -> dict:
     return {"moteur": "piper", "nom": VOIX_DEFAUT["piper"].get(langue.split("-")[0]), "vitesse": 1.0, "origine": "defaut"}
 
 
+def melange(chap: dict, langue: str) -> dict:
+    """Voix des pas dans une langue : ``{nom de voix: nombre de pas}`` (voix de synthèse seulement)."""
+    src = (chap.get("langues") or {}).get("source") or "fr"
+    out: dict = {}
+    for p in chap.get("parties") or []:
+        for s in p.get("sections") or []:
+            for q in s.get("pas") or []:
+                if q.get("ecarte"):
+                    continue
+                x = (q.get("source") or {}) if langue == src else ((q.get("voix") or {}).get(langue) or {})
+                n = (x.get("voix_nom") if x.get("voix") == "synthese" else None) if langue == src else x.get("nom")
+                if n:
+                    out[n] = out.get(n, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
 def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str | None = None, vitesse: float = 1.0,
                   sections: set | None = None, refaire: bool = False, journal=print, prevoir: bool = False):
     """Synthétise la voix des pas d'un chapitre dans une langue et renvoie le nombre de pas synthétisés.
@@ -325,7 +341,8 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
     (``audio/voix/<pas>.<langue>.<empreinte>.wav``) et le chapitre est réécrit après chaque pas (copie de l'ancien
     dans ``sauvegardes/`` au premier) : une tâche arrêtée laisse des pas faits et des pas à faire, jamais un son qui
     ne correspond pas au chapitre. Le son précédent d'un pas est gardé ; les plus anciens sont effacés.
-    La voix retenue est notée dans le chapitre (``voix.<langue>`` : moteur, nom, vitesse).
+    La voix de la capsule (``voix.<langue>`` : moteur, nom, vitesse) est notée quand le passage porte sur tout le
+    chapitre, ou quand la capsule n'en a pas encore : un passage sur quelques sections ne la change pas.
 
     Avec ``prevoir``, rien n'est fait : renvoie ``{refaits, raisons: {raison: nombre}, inchanges, ignores, manque,
     reglage}`` (ce que ferait la tâche, d'après les mêmes empreintes).
@@ -337,6 +354,7 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
     if moteur != "essai" and not nom:
         raise SystemExit(f"Pas de voix par défaut pour {langue} avec {moteur} : la donner avec --voix")
     avant = reglage(chap, langue)
+    retenir = not sections or not (chap.get("voix") or {}).get(langue)   # voix de la capsule : passage complet ou première voix
     m = None if prevoir else MOTEURS[moteur](nom, dossier.parent / "_voix", vitesse)
     table, origines = table_prononciation(yaml_chap, chap, langue)
     if origines and not prevoir:
@@ -410,19 +428,21 @@ def voix_chapitre(yaml_chap: Path, langue: str, moteur: str = "piper", nom: str 
                     q.setdefault("voix", {})[langue] = {"audio": rel, "duree_s": duree, "phrases": temps, "moteur": moteur,
                                                          "nom": nom or moteur, "vitesse": vitesse, "empreinte": emp,
                                                          "date": time.strftime("%Y-%m-%d")}
-                chap.setdefault("voix", {})[langue] = {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse}
+                if retenir:
+                    chap.setdefault("voix", {})[langue] = {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse}
                 ecrire()                                        # après chaque pas : une tâche arrêtée ne laisse rien de faux
                 _menage(dossier, q["id"], langue, garder={rel, deja})
                 n += 1
                 journal(f"  {q['id']} ({langue}) : {len(textes)} phrase(s), {duree:.1f} s")
     if prevoir:
         return {"refaits": sum(raisons.values()), "raisons": raisons, "inchanges": inchanges, "ignores": ignores,
-                "manque": len(manque), "reglage": avant, "voulu": {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse}}
+                "manque": len(manque), "reglage": avant, "voulu": {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse},
+                "retenue": retenir, "melange": melange(chap, langue)}
     if manque:
         journal(f"  {len(manque)} pas sans traduction complète en {langue} (non faits) : {', '.join(manque[:10])}"
                 + (" …" if len(manque) > 10 else "") + f" — « capsuleforge traduire {dossier.name} --langue {langue} »")
     voulu = {"moteur": moteur, "nom": nom or moteur, "vitesse": vitesse}
-    if (chap.get("voix") or {}).get(langue) != voulu and not n and inchanges:   # tout était déjà fait avec cette voix
+    if retenir and (chap.get("voix") or {}).get(langue) != voulu and not n and inchanges:   # tout était déjà fait avec cette voix
         chap.setdefault("voix", {})[langue] = voulu
         ecrire()
     journal(f"  {n} pas synthétisé(s) en {langue} ({moteur}{' · ' + nom if nom else ''}, vitesse {vitesse:g})")

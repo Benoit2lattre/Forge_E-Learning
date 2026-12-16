@@ -112,7 +112,7 @@ def _voix_capsule(chap: dict, langues) -> dict:
         import voix as V
     except Exception:
         return {}
-    return {l: V.reglage(chap, l) for l in langues}
+    return {l: dict(V.reglage(chap, l), melange=V.melange(chap, l)) for l in langues}
 
 
 def prevoir_voix(nom: str, langue: str, moteur: str, voix: str, vitesse: float, sections=None, refaire: bool = False) -> dict:
