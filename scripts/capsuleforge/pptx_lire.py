@@ -793,8 +793,8 @@ def lire(fichier: Path) -> dict:
             formes = _formes_cf(racine, notes_cf)
             medias += [f["spid"] for f in formes]                    # annotations : cachées à l'export, comme les médias
             etats, par_par = _etats(racine, {f["spid"] for f in formes})
-            d = {"n": n, "titre": titre, "notes": notes, "duree_s": round(int(m.group(1)) / 1000, 1) if m else None,
-                 "audio": audio, "etats": etats, "medias": medias}
+            d = {"n": n, "sid": int(sld.get("id")), "nom": f"d{n:02d}", "titre": titre, "notes": notes,
+                 "duree_s": round(int(m.group(1)) / 1000, 1) if m else None, "audio": audio, "etats": etats, "medias": medias}
             videos = _videos(racine, r, etats)
             if videos:
                 d["videos"] = videos
@@ -838,7 +838,7 @@ def extraire_audio(fichier: Path, diapos: list[dict], dossier: Path) -> dict:
         for d in diapos:
             if not d.get("audio"):
                 continue
-            rel = f"audio/d{d['n']:02d}{Path(d['audio']).suffix.lower()}"
+            rel = f"audio/{d.get('nom') or 'd%02d' % d['n']}{Path(d['audio']).suffix.lower()}"
             (Path(dossier) / rel).write_bytes(z.read(d["audio"]))
             out[d["n"]] = rel
     return out
@@ -867,7 +867,7 @@ def _recouvre(c1, c2) -> float:
     return max(0, lx) * max(0, ly) / max(1, min(c1[2] * c1[3], c2[2] * c2[3]))
 
 
-SOURCE_PPTX = ("type", "fichier", "diapo", "etats", "titre", "animation_par_paragraphe", "phrases_notes", "notes_enseignant")
+SOURCE_PPTX = ("type", "fichier", "diapo", "sid", "etats", "titre", "animation_par_paragraphe", "phrases_notes", "notes_enseignant")
 PAS_PPTX = ("id", "fond", "source", "narration", "phrases", "audio", "duree_s", "objets", "texte_diapo")
 
 
@@ -960,6 +960,74 @@ def masque_chapitre(chap: dict) -> str:
     return "garder" if m in ("garder", "garde", "montrer") else "nu"
 
 
+def relier(chap: dict, fichier: str, lu: dict) -> dict:
+    """Rattache le chapitre au diaporama ``fichier`` tel qu'il est maintenant, par l'identifiant fixe de chaque
+    diapositive (``sid`` : PowerPoint le garde quand on insère, supprime ou déplace des diapositives ; seul le numéro
+    change). Modifie ``chap`` en place :
+
+    - ``source.diapos`` de chaque section (numéros actuels) et ``source.sids`` (identifiants, dans le même ordre) ;
+    - ``source.diapo`` de chaque pas (numéro actuel, ``None`` si la diapositive a disparu) et ``source.sid`` ;
+
+    et nomme chaque diapositive de ``lu`` (``nom``) : le pas qui la montre garde son identifiant (``d16``), ses images,
+    sa voix, ses réglages et ses traductions ; une diapositive qui n'a pas encore de pas reçoit un nom libre (``d16``,
+    sinon ``d16a``…). Un chapitre sans identifiants (repris avant) est rattaché par les numéros, qui sont alors notés.
+    Renvoie ``{deplacees: [(ancien, nouveau)], disparues: [(section, ancien)], nouvelles: [numéros], amorce: bool}`` ;
+    ``nouvelles`` : diapositives ajoutées au diaporama depuis la dernière reprise, dans aucune section."""
+    par_sid = {d["sid"]: d for d in lu["diapos"]}
+    par_n = {d["n"]: d for d in lu["diapos"]}
+    rap = {"deplacees": [], "disparues": [], "nouvelles": [], "amorce": False}
+    tous = [q for p in chap.get("parties") or [] for sec in p.get("sections") or [] for q in sec.get("pas") or []]
+    for p in chap.get("parties") or []:
+        for sec in p.get("sections") or []:
+            src = sec.get("source") or {}
+            if src.get("fichier") != fichier:
+                continue
+            diapos, sids = list(src.get("diapos") or []), src.get("sids")
+            if not sids or len(sids) != len(diapos):          # amorce : les numéros de la dernière reprise
+                sids = [par_n[x]["sid"] if x in par_n else None for x in diapos]
+                rap["amorce"] = True
+            nd, ns = [], []
+            for x, sid in zip(diapos, sids):
+                d = par_sid.get(sid)
+                if d is None:
+                    rap["disparues"].append((sec.get("id"), x))
+                    continue
+                if d["n"] != x:
+                    rap["deplacees"].append((x, d["n"]))
+                nd.append(d["n"])
+                ns.append(sid)
+            src["diapos"], src["sids"] = nd, ns
+    for q in tous:
+        sq = q.get("source") or {}
+        if sq.get("type") != "pptx" or sq.get("fichier") != fichier:
+            continue
+        if sq.get("sid") is None:                          # amorce
+            d0 = par_n.get(sq.get("diapo"))
+            sq["sid"] = d0["sid"] if d0 else None
+        d = par_sid.get(sq.get("sid"))
+        sq["diapo"] = d["n"] if d else None
+    nom_par_sid = {q["source"]["sid"]: q.get("id") for q in tous
+                   if (q.get("source") or {}).get("type") == "pptx" and q["source"].get("fichier") == fichier
+                   and q["source"].get("sid") is not None and q.get("id")}
+    pris = {q.get("id") for q in tous if q.get("id")}
+    for d in lu["diapos"]:
+        if d["sid"] in nom_par_sid:
+            d["nom"] = nom_par_sid[d["sid"]]
+            continue
+        base = f"d{d['n']:02d}"
+        nom, k = base, 0
+        while nom in pris:
+            nom, k = base + "abcdefghijklmnopqrstuvwxyz"[k % 26] * (k // 26 + 1), k + 1
+        d["nom"] = nom
+        pris.add(nom)
+    vues = ((chap.get("powerpoint") or {}).get("vues") or {}).get(fichier)
+    if vues:
+        dans = {sid for p in chap.get("parties") or [] for sec in p.get("sections") or []
+                if (sec.get("source") or {}).get("fichier") == fichier for sid in sec["source"].get("sids") or []}
+        rap["nouvelles"] = [d["n"] for d in lu["diapos"] if d["sid"] not in vues and d["sid"] not in dans]
+    return rap
+
+
 def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None = None, images: bool = True,
               profil: dict | None = None, video: str | None = None) -> dict:
     """Reprend le diaporama ``src`` dans les sections du chapitre ``y`` qui y renvoient ; renvoie le chapitre écrit.
@@ -995,6 +1063,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
     dossier = y.parent
     chap = F.lire(y)
     lu = lire(src)
+    lien = relier(chap, src.name, lu)                    # numéros actuels, par l'identifiant fixe des diapositives
     delims = SC.delimiteurs(profil, chap)
     import pptx_video as PV
     if video:
@@ -1024,6 +1093,19 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
             f.write(ligne + "\n")
 
     journal.write_text(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {src.name} diapos {a_faire}\n", encoding="utf-8")
+    if lien["amorce"]:
+        noter("  identifiants des diapositives notés dans le chapitre (les numéros pourront ensuite changer)")
+    if lien["deplacees"]:
+        dep = lien["deplacees"]
+        noter(f"  {len(dep)} diapositive(s) renumérotée(s) dans le diaporama"
+              + (f" ({', '.join(f'{a} → {b}' for a, b in dep)})" if len(dep) <= 6 else f" (de {dep[0][0]} → {dep[0][1]} à {dep[-1][0]} → {dep[-1][1]})")
+              + " : pas, voix, réglages et traductions suivent ; l'ordre de la capsule ne change pas")
+    for sec_id, x in lien["disparues"]:
+        noter(f"  diapositive {x} (section {sec_id}) supprimée du diaporama : retirée de la section "
+              "(son ancien pas est dans la copie du chapitre, sauvegardes/)")
+    if lien["nouvelles"]:
+        noter(f"  diapositives nouvelles dans aucune section : {', '.join(map(str, lien['nouvelles']))} "
+              "(à placer dans une section)")
     for ligne in SC.resume_diagnostic(SC.diagnostiquer(src, profil=profil, chap=chap, lu=lu)):
         noter(ligne)
     if not images:
@@ -1068,8 +1150,9 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
                 continue
             K = len(d["etats"])
             duree = d.get("audio_s") or d.get("duree_s")
-            q = {"id": f"d{n:02d}", "fond": f"images/d{n:02d}_e0.png",
-                 "source": {"type": "pptx", "fichier": src.name, "diapo": n, "etats": K, "titre": d["titre"]},
+            nom = d["nom"]                              # identifiant du pas : fixe, même si la diapositive change de numéro
+            q = {"id": nom, "fond": f"images/{nom}_e0.png",
+                 "source": {"type": "pptx", "fichier": src.name, "diapo": n, "sid": d["sid"], "etats": K, "titre": d["titre"]},
                  "narration": (vieux or {}).get("narration") or d["notes"] or ""}
             notes = SC.lire_notes(d["notes"] or q["narration"], delims, debit_src)
             accr = []
@@ -1122,7 +1205,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
             deja = {o.get("id"): o for o in (vieux or {}).get("objets") or []}
             objets = []
             for k in range(1, K):                       # instants répartis, sauf réglage déjà fait
-                o = {"id": f"e{k}", "type": "apparition", "fichier": f"images/d{n:02d}_e{k}.png",
+                o = {"id": f"e{k}", "type": "apparition", "fichier": f"images/{nom}_e{k}.png",
                      "debut_s": (deja.get(f"e{k}") or {}).get("debut_s") or round((duree or 4.0 * K) * k / K, 1)}
                 ancien = deja.get(f"e{k}") or {}
                 if ancien.get("phrase") is not None and vieilles:
@@ -1140,7 +1223,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
                     noter(f"  diapositive {n} : vidéo « {v['nom']} » sans position lisible (dans un groupe ?), non reprise")
                     continue
                 cadre = [round(x * k_emu) for x in v["cadre_emu"]]
-                rel_v, rel_d, rel_f = f"videos/d{n:02d}_{vid}.mp4", f"images/d{n:02d}_{vid}_debut.png", f"images/d{n:02d}_{vid}_fin.png"
+                rel_v, rel_d, rel_f = f"videos/{nom}_{vid}.mp4", f"images/{nom}_{vid}_debut.png", f"images/{nom}_{vid}_fin.png"
                 try:
                     inf = PV.extraire(src, v["media"], v["recadrage"], cadre[2], qualite_video, dossier / rel_v,
                                       dossier / rel_d, dossier / rel_f)
@@ -1234,6 +1317,7 @@ def reprendre(src: Path, y: Path, diapos: str | None = None, largeur: int | None
         print(f"  {N[('section', partie.get('id'), sec.get('id'))]} {F.texte(sec.get('titre'))} : {len(nouveaux)} pas, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('type') == 'apparition')} apparitions, "
               f"{sum(1 for q in nouveaux for o in q.get('objets') or [] if o.get('origine') == 'pptx')} annotations, {F.minsec(d_tot)}")
+    chap.setdefault("powerpoint", {}).setdefault("vues", {})[src.name] = sorted(d["sid"] for d in lu["diapos"])
     ecran = chap.setdefault("ecran", {})
     ecran["largeur"] = largeur
     ecran["hauteur"] = round(largeur * lu["hauteur_pouces"] / lu["largeur_pouces"])

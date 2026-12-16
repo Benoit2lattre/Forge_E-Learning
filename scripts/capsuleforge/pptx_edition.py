@@ -123,7 +123,10 @@ def plan(y: Path, chap: dict, h: dict, journal=print) -> dict | None:
                     "sources/) : images de la capsule nue, sans formes d'édition ni champs")
             continue
         lu = L.lire(chemin)
+        L.relier(chap, fichier, lu)                     # numéros actuels, par l'identifiant fixe des diapositives
         par_n = {d["n"]: d for d in lu["diapos"]}
+        noms = {d["n"]: d["nom"] for d in lu["diapos"]}
+        pas = [q for q in pas if q["source"].get("diapo") is not None]     # diapositive supprimée : image d'origine
         voulus = sorted({q["source"]["diapo"] for q in pas})
         a_faire = [n for n in voulus if n in par_n and a_habiller(par_n[n], masque, lu.get("champs_masque"), bool(modele))]
         if not a_faire:
@@ -138,7 +141,7 @@ def plan(y: Path, chap: dict, h: dict, journal=print) -> dict | None:
         utilises |= set(champs_modele)
         sans_modele = controler_modele(chemin, modele, a_faire, journal) if modele else []
         diaporamas.append({"fichier": fichier, "chemin": str(chemin), "md5": _md5(chemin), "diapos": a_faire, "rels": rels,
-                           "sans_modele": sans_modele})
+                           "sans_modele": sans_modele, "noms": {n: noms[n] for n in a_faire}})
     if not diaporamas:
         return None
     champs = {c: str((h.get("champs") or {}).get(c) or "") for c in sorted(utilises)}
@@ -187,6 +190,8 @@ def produire(pl: dict | None, dossier: Path, journal=print) -> dict:
             import pptx_images
             lu = L.lire(Path(d["chemin"]))
             diapos = [x for x in lu["diapos"] if x["n"] in d["diapos"]]
+            for x in diapos:                            # images nommées comme les pas (nom fixe)
+                x["nom"] = (d.get("noms") or {}).get(x["n"]) or x["nom"]
             journal(f"  {d['fichier']} : images de l'édition pour {', '.join(pl['publics']) or 'toute édition'}, "
                     f"diapositives {', '.join(map(str, d['diapos']))}"
                     + (f", modèle {Path(pl['modele']).name}" if pl.get("modele") else ""))
@@ -281,6 +286,16 @@ def plan_langues(y: Path, chap: dict, h: dict | None, journal=print) -> list[dic
         if chemin is None:
             journal(f"  diaporama {fichier} introuvable : diapositives non traduites (images de la langue source)")
             continue
+        lu = L.lire(chemin)
+        L.relier(chap, fichier, lu)                     # numéros actuels, par l'identifiant fixe des diapositives
+        noms = {d["n"]: d["nom"] for d in lu["diapos"]}
+        pas = [q for q in pas if q["source"].get("diapo") is not None]
+        tables = {l: {} for l in autres}                # tables refaites avec les numéros actuels
+        for q in pas:
+            for l in autres:
+                t = _traductions_pas(q, src, l)
+                if t:
+                    tables[l].setdefault(q["source"]["diapo"], {}).update(t)
         md5 = _md5(chemin)
         for l, t in tables.items():
             if not t:
@@ -290,7 +305,7 @@ def plan_langues(y: Path, chap: dict, h: dict | None, journal=print) -> list[dic
                            for r in [q.get("fond")] + [o.get("fichier") for o in q.get("objets") or [] if o.get("type") == "apparition"]
                            if r})
             champs_l = _champs_langue(champs, h, l)            # {cours} dans la langue (traduction du cours)
-            x = {"langue": l, "fichier": fichier, "chemin": str(chemin), "md5": md5, "diapos": diapos,
+            x = {"langue": l, "fichier": fichier, "chemin": str(chemin), "md5": md5, "diapos": diapos, "noms": {n: noms[n] for n in diapos},
                  "traductions": {n: t[n] for n in diapos}, "rels": rels, "publics": pub, "champs": champs_l, "masque": masque,
                  "modele": str(modele) if modele else None, "modele_md5": _md5(modele) if modele else None, "largeur": largeur}
             x["cle"] = hashlib.md5(json.dumps([l, pub, champs_l, masque, largeur, x["modele_md5"]], sort_keys=True)
@@ -336,6 +351,8 @@ def produire_langues(travaux: list[dict], dossier: Path, journal=print, exiger: 
             import pptx_images
             lu = L.lire(Path(x["chemin"]))
             diapos = [d for d in lu["diapos"] if d["n"] in x["diapos"]]
+            for d in diapos:                            # images nommées comme les pas (nom fixe)
+                d["nom"] = (x.get("noms") or {}).get(d["n"]) or d["nom"]
             journal(f"  {x['fichier']} : diapositives traduites en {x['langue']} ({', '.join(map(str, x['diapos']))})")
             cache.mkdir(parents=True, exist_ok=True)
             if temoin.is_file():

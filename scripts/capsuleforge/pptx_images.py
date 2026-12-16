@@ -751,7 +751,8 @@ def _powerpoint(journal):
 
 def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, journal=print,
              edition: dict | None = None) -> list[str]:
-    """Écrit ``<dossier>/images/dNN_eK.png`` pour chaque état des diapositives données et renvoie les chemins relatifs écrits.
+    """Écrit ``<dossier>/images/<nom>_eK.png`` pour chaque état des diapositives données (``nom`` : celui du pas qui
+    la montre, voir ``pptx_lire.relier`` ; ``dNN`` à défaut) et renvoie les chemins relatifs écrits.
 
     ``diapos`` : diapositives issues de ``pptx_lire.lire`` ; ``largeur`` : largeur des images en pixels.
     ``edition`` : ``{publics, champs, masque, modele}`` — ``publics`` : écoles et variantes de l'édition, ``None``
@@ -893,7 +894,7 @@ def exporter(fichier: Path, diapos: list[dict], dossier: Path, largeur: int, jou
                         if (d["n"], c) not in signales:                 # une fois par élément, avec le détail
                             signales.add((d["n"], c))
                             journal(f"  diapo {d['n']} : {c} non réglé ({type(exc).__name__} : {exc})")
-                rel = f"images/d{d['n']:02d}_e{k}.png"
+                rel = f"images/{d.get('nom') or 'd%02d' % d['n']}_e{k}.png"   # nom du pas (fixe), pas le numéro
                 diapo.Export(str(dossier / rel), "PNG", int(largeur), int(hauteur))
                 ecrits.append(rel)
                 liens_images[rel] = zones_liens(zones) if zones else []
