@@ -348,6 +348,8 @@ async function detailCapsule(zone, nom) {
   const haut = el("div", { class: "barre" },
     el("button", { class: "btn second", type: "button", disabled: !d.lecteur, onclick: () => window.open(d.lecteur, "_blank", "noopener") }, "Ouvrir le lecteur"),
     el("button", { class: "btn second", type: "button", onclick: e => montrer("data/capsuleforge/" + nom, e.currentTarget) }, "Dossier de la capsule"),
+    el("button", { class: "btn second", type: "button", title: "Sources (diaporamas) et plan de la capsule : ajouter un diaporama, insérer, déplacer, couper ou réunir des sections",
+      onclick: () => window.open(avecTheme(`/organiser?capsule=${encodeURIComponent(nom)}&j=${encodeURIComponent(JETON)}`), "_blank") }, "Organiser la capsule"),
     el("span", { class: "sous" }, d.construit ? "Lecteur construit " + quand(d.construit) : "Lecteur pas encore construit"));
   if (d.ancienne) return zone.replaceChildren(haut, el("div", { class: "carte etroite" },
     el("div", { class: "nom" }, "Didacticiel enregistré pour l'ancien lecteur"),

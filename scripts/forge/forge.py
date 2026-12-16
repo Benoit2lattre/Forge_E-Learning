@@ -1364,6 +1364,14 @@ def gestionnaire(at: Atelier):
                 return self._envoyer(200, (ICI / "atelier.html").read_bytes(), TYPES[".html"])
             if chemin.startswith("/dist/"):
                 return self._dist(chemin[6:])
+            if chemin in ("/organiser", "/organiser.html"):    # organiser une capsule (page à part, même serveur)
+                return self._envoyer(200, (ICI / "organiser.html").read_bytes(), TYPES[".html"])
+            if chemin.startswith("/capsule-media/"):           # vignettes de l'organisation d'une capsule
+                import organiser as ORG
+                from urllib.parse import unquote
+                nom, _, rel = unquote(chemin[15:]).partition("/")
+                f = ORG.media(nom, rel) if nom and rel else None
+                return self._envoyer(200, f.read_bytes(), TYPES.get(f.suffix.lower(), "image/png")) if f else self._introuvable()
             if chemin.startswith("/static/"):
                 return self._dans(chemins.STATIC, chemin[8:])
             if not chemin.startswith("/api/"):
@@ -1389,6 +1397,14 @@ def gestionnaire(at: Atelier):
                 return self._json({"ok": True, "capsules": at.filtre(C.liste(), "dossier"), "actif": at.cours_actif()})
             if chemin == "/api/cours":
                 return self._json(at.cours_liste())
+            if chemin == "/api/organiser":
+                import organiser as ORG
+                from urllib.parse import unquote
+                q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)
+                try:
+                    return self._json(ORG.lire(unquote(q.get("capsule") or "")))
+                except (ValueError, SystemExit) as e:
+                    return self._json({"ok": False, "message": str(e)})
             if chemin == "/api/registre":
                 q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)
                 from urllib.parse import unquote
@@ -1450,6 +1466,13 @@ def gestionnaire(at: Atelier):
                     return self._json(at.ouvrir(p))
                 if chemin == "/api/cours":
                     return self._json(at.cours_action(p))
+                if chemin == "/api/organiser":
+                    import organiser as ORG
+                    if p.get("action") == "enregistrer":
+                        return self._json(ORG.enregistrer(p.get("capsule") or "", p.get("plan") or {}))
+                    if p.get("action") == "ajouter":
+                        return self._json(ORG.ajouter_diaporama(p.get("capsule") or "", p.get("chemin") or ""))
+                    raise ValueError("action inconnue")
                 if chemin == "/api/registre":
                     return self._json(at.registre_modifier(p))
                 if chemin == "/api/reglages":
