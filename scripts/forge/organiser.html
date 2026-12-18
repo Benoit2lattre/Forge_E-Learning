@@ -512,7 +512,10 @@ function dessinerPlan() {
         acc.append(el("div", {}, det, versListe("questions", k)));
       });
       s.annexes.forEach((a, k) => { const x = appelable(a);
-        acc.append(el("div", {}, `${x.type === "exercice" ? "Exercice" : "Approfondissement"} appelé ici : ${x.lettre ? x.lettre + " " : ""}${x.titre} `, versListe("annexes", k),
+        const n = s.annexes.length, bouger = d => { s.annexes.splice(k + d, 0, ...s.annexes.splice(k, 1)); marquer(); };   // ordre de passage des appels
+        acc.append(el("div", {}, n > 1 ? el("button", { type: "button", style: "font-size:12px;padding:0 6px", title: "Appeler plus tôt (avant l'appel précédent)", disabled: k === 0, onclick: () => bouger(-1) }, "▲") : null,
+          n > 1 ? el("button", { type: "button", style: "font-size:12px;padding:0 6px;margin-right:6px", title: "Appeler plus tard (après l'appel suivant)", disabled: k === n - 1, onclick: () => bouger(1) }, "▼") : null,
+          `${x.type === "exercice" ? "Exercice" : "Approfondissement"} appelé ici : ${x.lettre ? x.lettre + " " : ""}${x.titre} `, versListe("annexes", k),
           el("button", { type: "button", style: "font-size:12px;padding:0 6px", title: "Ne plus l'appeler depuis cette section", onclick: () => { s.annexes.splice(k, 1); marquer(); } }, "ne plus appeler"))); });
       const libres = PLAN.filter(x => (x.type === "annexe" || x.type === "exercice") && !(s.annexes || []).includes(x.id || x.cle));
       if (libres.length) { const sel = el("select", { "aria-label": "Appeler un approfondissement ou un exercice depuis cette section", style: "font-size:12px" },
