@@ -752,6 +752,55 @@ def didacticiel(q: dict, chap: dict) -> dict | None:
     return d
 
 
+def reperes_plan(chap: dict, langue: str | None, parties: list[dict]) -> None:
+    """Pose sur les parties et sections du lecteur leur repère du plan (``plan_chapitre`` : 2, 2.3, 2a, 2c.1).
+
+    Une partie ou une section que le fil n'atteint pas garde son nom de travail (B, B-S3) ; une section d'exercice
+    prend le repère de son exercice.
+    """
+    try:
+        import plan_chapitre as PC
+        g = PC.graphe(PC.depuis_chapitre(chap, langue), PC.lectures_du_chapitre(chap))
+    except Exception:
+        return
+    secs = {}
+
+    def noeud(q):
+        if q.get("renvoi"):
+            return
+        for s in q.get("sections") or []:
+            secs[(q["id"], s["id"])] = s["repere"]
+            for a in s.get("appels") or []:
+                noeud(a)
+
+    for p in g["fil"]:
+        noeud(p)
+    for p in parties:
+        rp = g["reperes"].get(p.get("id"))
+        if rp:
+            p["repere"] = rp
+        for s in p.get("sections") or []:
+            rs = secs.get((p.get("id"), s.get("id"))) or (rp if p.get("type") == "exercice" else None)
+            if rs:
+                s["repere"] = rs
+
+
+def couleurs_etages(profil: str | None) -> dict:
+    """Couleurs des étages du plan : rôles ``etage_*`` du profil de l'édition ; pour une capsule seule, du profil
+    choisi dans les réglages de l'Atelier (comme l'écran Organiser), sinon du profil par défaut."""
+    try:
+        import plan_chapitre as PC
+        if not profil:
+            try:
+                import chemins
+                profil = json.loads((chemins.DATA / "_atelier" / "reglages.json").read_text(encoding="utf-8")).get("profil") or None
+            except (OSError, ValueError, ImportError):
+                profil = None
+        return PC.couleurs_etages(profil)
+    except Exception:
+        return {}
+
+
 def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fmt: str = "webp",
                audio: str = "mp3", journal=print, scorm: str | None = None, scorm_version: str = "2004",
                habillage: dict | None = None, nom_paquets: str | None = None, paquets: list | None = None,
@@ -1111,6 +1160,7 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
         parties.append({"id": p.get("id"), "nom": nom_p, "titre": F.texte(p.get("titre"), src), "tr": tr(p, ("titre",)),
                         "type": p.get("type", "tronc"), "place": p.get("place", "libre"),
                         "parcours": p.get("parcours"), "sections": sections})
+    reperes_plan(chap, src, parties)
     noms_l = {"fr": "Français", "en": "English", "es": "Español", "de": "Deutsch", "it": "Italiano", "pt": "Português",
               "zh": "中文", "ar": "العربية"}
     reg = chap.get("reglages") or {}
@@ -1127,6 +1177,7 @@ def construire(chapitre_yaml: Path, sortie: Path, largeur: int | None = None, fm
                          "taille": float((chap.get("cameo") or {}).get("taille", 0.22)),
                          "forme": (chap.get("cameo") or {}).get("forme", "rond")},
                "parties": parties, "affichage": affichage(chap), "habillage": habiller(habillage, sortie, autres),
+               "etages": couleurs_etages((habillage or {}).get("profil")),
                "texte_diapo": chap.get("texte_diapositives", True) is not False,
                "liens_images": liens_images,                  # liens des diapositives, cliquables sur l'image
                "liens_tr": _liens_langues(habillage, dossier, autres)}   # adresses des liens dans chaque langue                  # liens des diapositives, cliquables sur l'image

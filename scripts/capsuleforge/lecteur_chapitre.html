@@ -42,8 +42,12 @@ svg.disque text{font:600 12px system-ui,sans-serif}
 .jauge .pc{font-variant-numeric:tabular-nums;font-weight:600;color:var(--navy)}
 .jauge.hors{opacity:.5}
 .jauge.hors .pc{font-weight:400;font-size:12px}
-#disques{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
-#disques button{background:none;border:0;padding:2px;border-radius:50%;line-height:0}
+#disques{position:relative;margin-top:10px;padding:2px 0}
+#disques svg.fonds{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#disques .fl{position:relative;display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
+#disques .it{padding:2px 1px;line-height:0}
+#disques .it.fin{margin-right:14px}
+#disques button{background:none;border:0;padding:0;border-radius:50%;line-height:0}
 #disques button:hover:not(:disabled){background:var(--slate-l)}
 #disques button:disabled{opacity:.45;cursor:default}
 #disques .sep{width:1px;background:var(--bord);margin:2px 3px}
@@ -455,6 +459,11 @@ function T(k, ...a) { const d = UI[langueUI]; let t = (d && d[k] != null) ? d[k]
 const fmt = t => { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
 const minutes = t => t ? (t < 60 ? T("< 1 min") : T("{0} min", Math.round(t / 60))) : "";
 const partie = id => C.parties.find(p => p.id === id);
+const nomP = p => p.repere || p.nom, nomS = s => s.repere || s.nom;    // repères 2, 2.3, 2a (plan_chapitre), sinon B, B-S3
+/* couleurs des étages (rôles etage_* du profil) : fil, pratique, approfondissement */
+const ETG = Object.assign({ etage_vue: "#14213D", etage_pratique: "#C98A3E", etage_approfondissement: "#748CAB", etage_vue_clair: "#D3DDEC" }, C.etages || {});
+const eclaircir = (h, f) => { const n = parseInt(String(h).slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * f));
+  return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); };
 const cleSec = (p, s) => p.id + "/" + s.id;
 
 /* ---------- parcours : ce que l'étudiant voit, dans l'ordre ---------- */
@@ -503,25 +512,35 @@ function majLMS() {
   const tot = elts.reduce((n, e) => n + e[1], 0);
   if (tot > 0 && elts.some(e => e[1] > 0 && e[0] in notes)) LMS.note(elts.reduce((n, e) => n + e[1] * (notes[e[0]] || 0), 0) / tot);
 }
-/* disque d'une partie : un secteur par section (taille = durée), rempli quand elle est vue ; autour, un anneau
-   ondulé qui se remplit avec la pratique ; tout fait, le disque devient un badge */
-function ondule(c, R, a, lobes) { let d = ""; for (let k = 0; k <= 180; k++) { const t = 2 * Math.PI * k / 180, r = R + a * Math.cos(lobes * t); d += (k ? "L" : "M") + (c + r * Math.sin(t)).toFixed(2) + " " + (c - r * Math.cos(t)).toFixed(2); } return d + "Z"; }
+/* pastille d'une partie : rond pour le fil, carré arrondi pour la pratique (exercice), losange arrondi pour un
+   approfondissement (annexe), dans la couleur de son étage. Un secteur par section (taille = durée), rempli quand
+   elle est vue ; autour, un bord ondulé qui se remplit avec la pratique ; tout fait, la pastille devient un badge. */
+const FORME = { tronc: [2, 13.5, "etage_vue"], exercice: [4.2, 12.6, "etage_pratique"], annexe: [1.35, 15.6, "etage_approfondissement"] };
+function trace(n, sc, a = 0, c = 20) { let d = "";
+  for (let k = 0; k <= 180; k++) { const t = 2 * Math.PI * k / 180, r = sc * Math.pow(Math.pow(Math.abs(Math.cos(t)), n) + Math.pow(Math.abs(Math.sin(t)), n), -1 / n) + a * Math.cos(12 * t);
+    d += (k ? "L" : "M") + (c + r * Math.sin(t)).toFixed(2) + " " + (c - r * Math.cos(t)).toFixed(2); }
+  return d + "Z"; }
+let nClip = 0;
 function disque(p, taille) {
-  const secs = lecSecs(p), tot = secs.reduce((n, s) => n + poids(s), 0) || 1, c = 20, r = 13.5, pr = pratique(p);
-  const lues = secs.filter(s => estVue(p, s)).reduce((n, s) => n + poids(s), 0), lu = secs.length ? lues >= tot - 0.01 : pr.tot > 0 && pr.fait >= pr.tot;
-  const badge = lu && pr.tot > 0 && pr.fait >= pr.tot, plein = lu;
+  const [n, sc, role] = FORME[p.type] || FORME.tronc, col = ETG[role] || "#14213D", clair = eclaircir(col, .45);
+  const secs = lecSecs(p), tot = secs.reduce((m, s) => m + poids(s), 0) || 1, c = 20, pr = pratique(p);
+  const lues = secs.filter(s => estVue(p, s)).reduce((m, s) => m + poids(s), 0), lu = secs.length ? lues >= tot - 0.01 : pr.tot > 0 && pr.fait >= pr.tot;
+  const badge = lu && pr.tot > 0 && pr.fait >= pr.tot, plein = lu, id = "pz" + (++nClip), corps = trace(n, sc), R = 30;
   let a = 0, sect = "", traits = "";
-  const pt = ang => [c + r * Math.sin(2 * Math.PI * ang), c - r * Math.cos(2 * Math.PI * ang)];
+  const pt = ang => [c + R * Math.sin(2 * Math.PI * ang), c - R * Math.cos(2 * Math.PI * ang)];
   if (!plein) for (const s of secs) { const f = poids(s) / tot, [x1, y1] = pt(a), [x2, y2] = pt(a + f);
-    if (estVue(p, s)) sect += f > 0.999 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="#8A94A8"/>` : `<path d="M${c} ${c}L${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z" fill="#8A94A8"/>`;
-    if (secs.length > 1) traits += `<line x1="${c}" y1="${c}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#14213D" stroke-width=".6" opacity=".45"/>`;
+    if (estVue(p, s)) sect += f > 0.999 ? `<path d="${corps}" fill="${clair}"/>` : `<path clip-path="url(#${id})" d="M${c} ${c}L${x1.toFixed(2)} ${y1.toFixed(2)}A${R} ${R} 0 ${f > 0.5 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z" fill="${clair}"/>`;
+    if (secs.length > 1) traits += `<line clip-path="url(#${id})" x1="${c}" y1="${c}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${col}" stroke-width=".6" opacity=".45"/>`;
     a += f; }
   let anneau = "";
-  if (badge) anneau = `<path d="${ondule(c, 17.6, 1.5, 12)}" fill="#14213D"/><circle cx="${c}" cy="${c}" r="14.6" fill="none" stroke="#E0B989" stroke-width="1.1"/>`;
-  else if (pr.tot) anneau = `<path d="${ondule(c, 17.6, 1.3, 12)}" fill="none" stroke="#B9C3D4" stroke-width="1.6"/>` +
-    (pr.fait ? `<path d="${ondule(c, 17.6, 1.3, 12)}" fill="none" stroke="#14213D" stroke-width="2.2" stroke-linecap="round" pathLength="100" stroke-dasharray="${(100 * pr.fait / pr.tot).toFixed(1)} 100"/>` : "");
-  const corps = badge ? "" : `<circle cx="${c}" cy="${c}" r="${r}" fill="${plein ? "#14213D" : "#F7F6F4"}"/>${sect}${traits}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#14213D" stroke-width="1.4"/>`;
-  return `<svg class="disque" width="${taille}" height="${taille}" viewBox="0 0 40 40" aria-hidden="true">${anneau}${corps}<text x="${c}" y="${c + 4.6}" text-anchor="middle" fill="${plein ? "#F7F6F4" : "#14213D"}">${p.nom}</text></svg>`;
+  const bord = trace(n, sc + 4.1, 1.3);
+  if (badge) anneau = `<path d="${trace(n, sc + 4.1, 1.5)}" fill="${col}"/><path d="${trace(n, sc + 1.1)}" fill="none" stroke="#E0B989" stroke-width="1.1"/>`;
+  else if (pr.tot) anneau = `<path d="${bord}" fill="none" stroke="#B9C3D4" stroke-width="1.6"/>` +
+    (pr.fait ? `<path d="${bord}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" pathLength="100" stroke-dasharray="${(100 * pr.fait / pr.tot).toFixed(1)} 100"/>` : "");
+  const corpsSvg = badge ? "" : `<clipPath id="${id}"><path d="${corps}"/></clipPath><path d="${corps}" fill="${plein ? col : "#F7F6F4"}"/>${sect}${traits}<path d="${corps}" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+  const txt = String(nomP(p)), fs = txt.length > 2 ? 10 : 12;
+  return `<svg class="disque" width="${taille}" height="${taille}" viewBox="0 0 40 40" aria-hidden="true">${anneau}${corpsSvg}<text x="${c}" y="${(c + fs * .38).toFixed(1)}" text-anchor="middle" style="font-size:${fs}px" fill="${plein || badge ? "#F7F6F4" : col}"></text></svg>`
+    .replace("></text>", ">" + txt.replace(/[&<>]/g, x => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x])) + "</text>");
 }
 function etatPartie(p) {
   const secs = lecSecs(p), tot = secs.reduce((n, s) => n + poids(s), 0) || 1, lu = secs.filter(s => estVue(p, s)).reduce((n, s) => n + poids(s), 0), pr = pratique(p);
@@ -550,18 +569,51 @@ function compteurs(d) {
     j.querySelector("i").style.width = (pc || 0) + "%"; const rail = j.querySelector(".rail"); rail.setAttribute("aria-valuenow", pc || 0); rail.setAttribute("aria-label", nom);
     z.appendChild(j);
   }
-  const dq = document.createElement("div"); dq.id = "disques"; let avant = null;
-  for (const p of d.tronc.concat(d.annexes)) {
-    if (avant === "tronc" && p.type !== "tronc") { const sp = document.createElement("span"); sp.className = "sep"; dq.appendChild(sp); } avant = p.type;
+  /* rangée de pastilles : chaque partie du fil, puis ce qu'elle appelle (dans l'ordre de passage) ; un fond par
+     partie du fil, coupé en flèche quand elle passe à la ligne ; un approfondissement et ce qu'il appelle ont un fond plus marqué */
+  const dq = document.createElement("div"); dq.id = "disques";
+  dq.innerHTML = "<svg class='fonds' aria-hidden='true'></svg><div class='fl'></div>"; const fl = dq.children[1];
+  const visibles = new Set(d.tronc.concat(d.annexes).map(p => p.id)), vusP = new Set(), groupes = [];
+  for (const p of d.tronc) { vusP.add(p.id); const items = [{ p, taille: 34, g: "" }]; let ng = 0;
+    const suivre = (q, prof, g) => { for (const s of q.sections) for (const a of s.annexes || []) {
+      if (!visibles.has(a) || vusP.has(a)) continue; const pa = partie(a); if (!pa) continue; vusP.add(a);
+      const appelle = pa.sections.some(x => (x.annexes || []).some(b => visibles.has(b) && !vusP.has(b)));
+      const g2 = prof === 0 && appelle ? p.id + "~" + (ng++) : g;
+      items.push({ p: pa, taille: 28, g: g2 }); suivre(pa, prof + 1, g2); } };
+    suivre(p, 0, ""); groupes.push(items); }
+  const reste = d.annexes.filter(p => !vusP.has(p.id)).map(p => ({ p, taille: 28, g: "" }));   // appelées par aucune section du parcours
+  if (reste.length) groupes.push(reste);
+  groupes.forEach((items, ig) => items.forEach((x, k) => { const p = x.p;
     const cible = p.sections.find(s => jouable(s) && !estVue(p, s)) || p.sections.find(jouable);
-    const b = document.createElement("button"); b.innerHTML = disque(p, 34); b.disabled = !cible;
-    b.title = p.nom + " — " + p.titre + " : " + etatPartie(p) + (cible ? "" : T(" (à venir)"));
-    b.setAttribute("aria-label", T("Partie {0}, {1}, {2}", p.nom, p.titre, etatPartie(p)) + (cible ? T(". Aller à la première section non vue") : T(", à venir")));
+    const it = document.createElement("span"); it.className = "it" + (k === items.length - 1 ? " fin" : ""); it.dataset.p = ig; it.dataset.g = x.g;
+    const b = document.createElement("button"); b.innerHTML = disque(p, x.taille); b.disabled = !cible;
+    b.title = nomP(p) + " — " + p.titre + " : " + etatPartie(p) + (cible ? "" : T(" (à venir)"));
+    b.setAttribute("aria-label", T("Partie {0}, {1}, {2}", nomP(p), p.titre, etatPartie(p)) + (cible ? T(". Aller à la première section non vue") : T(", à venir")));
     b.onclick = () => { if (p.type !== "tronc" && S && S.p.type === "tronc") retour = { p: S.p, s: S.s }; ouvrir(p, cible, 0, true); };
-    dq.appendChild(b);
-  }
+    it.appendChild(b); fl.appendChild(it); }));
+  if (reste.length) dq.dataset.reste = groupes.length - 1;
   z.appendChild(dq); return z;
 }
+/* fonds de la rangée de pastilles, posés après la mise en page (et à chaque changement de largeur) */
+function fondsDisques() {
+  const dq = $("disques"); if (!dq) return; const svg = dq.querySelector("svg.fonds"), B = dq.getBoundingClientRect(); if (!B.width) return;
+  svg.setAttribute("width", B.width); svg.setAttribute("height", B.height);
+  const parP = {}, parG = {};
+  dq.querySelectorAll(".it").forEach(e => { const r = e.getBoundingClientRect(), o = { x0: r.left - B.left, x1: r.right - B.left, y0: r.top - B.top, y1: r.bottom - B.top };
+    (parP[e.dataset.p] = parP[e.dataset.p] || []).push(o); if (e.dataset.g) (parG[e.dataset.g] = parG[e.dataset.g] || []).push(o); });
+  const lignes = L => { const rows = []; L.forEach(o => { let r = rows.find(r => Math.abs(r.y0 - o.y0) < 6);
+    if (!r) rows.push(r = { y0: o.y0, y1: o.y1, x0: o.x0, x1: o.x1 }); r.x0 = Math.min(r.x0, o.x0); r.x1 = Math.max(r.x1, o.x1); r.y1 = Math.max(r.y1, o.y1); }); return rows; };
+  const seg = (x0, y0, x1, y1, deb, fin, r) => { const a = 7, ym = (y0 + y1) / 2;
+    return (deb ? `M${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}` : `M${x0} ${y0}`)
+      + (fin ? `L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}` : `L${x1} ${y0}L${x1 + a} ${ym}L${x1} ${y1}`)
+      + (deb ? `L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}Z` : `L${x0} ${y1}L${x0 + a} ${ym}Z`); };
+  let out = "";
+  for (const k in parP) { if (k === dq.dataset.reste) continue;
+    const rows = lignes(parP[k]); rows.forEach((r, i) => out += `<path d="${seg(r.x0 - 4, r.y0 - 2, r.x1 + 4, r.y1 + 2, i === 0, i === rows.length - 1, 12)}" fill="${ETG.etage_vue_clair}"/>`); }
+  for (const k in parG) { const rows = lignes(parG[k]); rows.forEach((r, i) => out += `<path d="${seg(r.x0, r.y0 + 1, r.x1, r.y1 - 1, i === 0, i === rows.length - 1, 9)}" fill="${ETG.etage_approfondissement}" opacity=".45"/>`); }
+  svg.innerHTML = out;
+}
+if (window.ResizeObserver) { const roDisques = new ResizeObserver(() => fondsDisques()); const n = document.querySelector("nav"); if (n) roDisques.observe(n); }
 function derouler() {
   const regle = parcours ? parcours.annexes : "a_la_demande";
   const retenue = p => !parcours || !p.parcours || p.parcours.includes(parcours.id);
@@ -589,19 +641,19 @@ function plan() {
     if (s.exercice) { const sc = scores[cleExo(p, s)], e = document.createElement("div"); e.className = "exo-score";
       e.textContent = sc ? (sc.meilleur >= 100 ? "✓ " : "") + sc.meilleur + "/100" : T("à faire"); e.title = sc ? T("Meilleur score {0}/100, dernier {1}/100, {2} fois", sc.meilleur, sc.dernier, sc.fois) : T("Exercice pas encore terminé"); b.children[2].appendChild(e); }
     if (s.questions && s.pas.length) { const nf = [...Array(s.questions).keys()].filter(k => faits.has(cleSec(p, s) + "#q" + k)).length; const q = document.createElement("div"); q.className = "q"; q.textContent = (nf >= s.questions ? "✓ " : "") + nf + "/" + s.questions + " q."; q.title = T("Questions de fin de section : {0} répondue(s) sur {1}", nf, s.questions); b.children[2].appendChild(q); }
-    b.setAttribute("aria-label", s.nom + " " + (s.exercice ? T("Exercice : ") : "") + s.titre + (vues.has(cleSec(p, s)) ? (s.exercice ? T(", fait") : T(", vue")) : "") + (jouable(s) ? "" : T(", à venir")));
+    b.setAttribute("aria-label", nomS(s) + " " + (s.exercice ? T("Exercice : ") : "") + s.titre + (vues.has(cleSec(p, s)) ? (s.exercice ? T(", fait") : T(", vue")) : "") + (jouable(s) ? "" : T(", à venir")));
     if (S && S.s === s) b.setAttribute("aria-current", "true");
     b.onclick = () => ouvrir(p, s, 0, true); z.appendChild(b);
   };
   const tete = (p, annexe) => { const e = document.createElement("div"); e.className = "partie" + (annexe ? " annexe" : ""); e.innerHTML = disque(p, 30) + "<span></span>"; e.title = etatPartie(p); e.children[1].textContent = p.titre; z.appendChild(e); };
-  for (const p of d.tronc) { tete(p);
-    for (const s of p.sections) { section(p, s);
-      for (const a of s.annexes) { const pa = d.annexes.find(x => x.id === a); if (!pa) continue;
-        if (d.regle === "integrees") { if (suite.some(x => x.p === pa && x.de === s)) { tete(pa, true); sectionsDe(pa).forEach(sa => section(pa, sa, true)); } }
+  /* ce qu'une section appelle : intégré à sa place (un approfondissement peut appeler à son tour), ou proposé en renvoi */
+  const appels = (p, s) => { for (const a of s.annexes) { const pa = d.annexes.find(x => x.id === a); if (!pa) continue;
+        if (d.regle === "integrees") { if (suite.some(x => x.p === pa && x.de === s)) { tete(pa, true); sectionsDe(pa).forEach(sa => { section(pa, sa, true); appels(pa, sa); }); } }
         else { const r = document.createElement("div"); r.className = "renvoi"; const b = document.createElement("button"); b.textContent = (pa.type === "exercice" ? T("↳ S'exercer : ") : T("↳ Pour aller plus loin : ")) + pa.titre; const s1 = pa.sections.find(jouable);
-          b.disabled = !s1; if (!s1) b.textContent += T(" (à venir)"); b.onclick = () => { retour = { p, s }; ouvrir(pa, s1, 0, true); }; r.appendChild(b); z.appendChild(r); } } } }
+          b.disabled = !s1; if (!s1) b.textContent += T(" (à venir)"); b.onclick = () => { retour = { p, s }; ouvrir(pa, s1, 0, true); }; r.appendChild(b); z.appendChild(r); } } };
+  for (const p of d.tronc) { tete(p); for (const s of p.sections) { section(p, s); appels(p, s); } }
   if (d.libres.length && d.regle === "a_la_demande") { const h = document.createElement("h2"); h.textContent = T("Compléments"); z.appendChild(h); for (const p of d.libres) { tete(p, true); sectionsDe(p).forEach(s => section(p, s)); } }
-  typoDom(z);
+  typoDom(z); requestAnimationFrame(fondsDisques);
 }
 
 /* ---------- section et pas ---------- */
@@ -612,7 +664,7 @@ function ouvrir(p, s, t, lancer, direct) {
   if (!s || !jouable(s)) return;
   if (s.exercice) return ouvrirExo(p, s);
   modeExo(false); pause(); avEffacer(); S = { p, s }; majMode();
-  if (modeAV) for (const k of Object.keys(avTraces)) if (k.startsWith(cleSec(p, s) + ":")) delete avTraces[k]; $("s-nom").textContent = s.nom; $("s-titre").textContent = typo(s.titre); $("voile").hidden = true; $("voile").classList.remove("quiz"); enQuiz = false;
+  if (modeAV) for (const k of Object.keys(avTraces)) if (k.startsWith(cleSec(p, s) + ":")) delete avTraces[k]; $("s-nom").textContent = nomS(s); $("s-titre").textContent = typo(s.titre); $("voile").hidden = true; $("voile").classList.remove("quiz"); enQuiz = false;
   memo.ecrire("ici", { p: p.id, s: s.id }); if (LMS) LMS.lieu(p.id + "/" + s.id);
   const z = $("piste"); z.querySelectorAll(".coupe").forEach(e => e.remove()); const d = dureeSec();
   s.pas.forEach((q, i) => { if (!i) return; const e = document.createElement("div"); e.className = "coupe"; e.style.left = 100 * debutPas(i) / d + "%"; z.appendChild(e); });
@@ -731,7 +783,7 @@ function finPas() {
     scores[k] = { dernier: Math.round(100 * r), meilleur: Math.max(sc.meilleur, Math.round(100 * r)), fois: sc.fois + 1 }; memo.ecrire("scores", scores);
     if (LMS) LMS.interaction({ id: "avous:" + cleSec(S.p, S.s), type: "numeric", reponse: String(Math.round(100 * r)), resultat: String(r.toFixed(2)), description: T("Réussi du premier coup : {0} / {1}", ks.filter(x => avTraces[x]).length, ks.length) });
     noter(k, r); } vues.add(cleSec(S.p, S.s)); memo.ecrire("vues", [...vues]); plan();
-  if (LMS) { LMS.interaction({ id: "lecture:" + cleSec(S.p, S.s), type: "other", reponse: "vue", resultat: "neutral", description: S.s.nom + " " + S.s.titre }); if (nouvelle) majLMS(); }
+  if (LMS) { LMS.interaction({ id: "lecture:" + cleSec(S.p, S.s), type: "other", reponse: "vue", resultat: "neutral", description: nomS(S.s) + " " + S.s.titre }); if (nouvelle) majLMS(); }
   const regle = parcours ? parcours.questions : "proposees";
   if (S.s.questions && regle !== "aucune" && !toutesFaites(S.p, S.s)) questions(false); else finSection();
 }
@@ -844,7 +896,7 @@ function bandeExo() {
 }
 function ouvrirExo(p, s) {
   pause(); avEffacer(); S = { p, s }; majMode(); memo.ecrire("ici", { p: p.id, s: s.id }); if (LMS) LMS.lieu(p.id + "/" + s.id);
-  $("s-nom").textContent = s.nom; $("s-titre").textContent = typo(T("Exercice : ") + s.titre); $("voile").hidden = true; enQuiz = false;
+  $("s-nom").textContent = nomS(s); $("s-titre").textContent = typo(T("Exercice : ") + s.titre); $("voile").hidden = true; enQuiz = false;
   EXO = { p, s, statut: "not attempted", score: null, fini: false, essai: 1, inter: {} };
   modeExo(true);
   const f = $("exo-cadre"); f.title = T("Exercice : ") + s.titre;

@@ -346,6 +346,7 @@ def empreinte_capsule(y: Path, reglages: dict) -> str:
     code = [ICI / n for n in ("lecteur_chapitre.html", "construire_chapitre.py", "habillage.py", "variantes.py", "pdf_capsule.py",
                               "calage.py", "pptx_images.py", "pptx_edition.py", "pptx_lire.py", "traduction.py")]
     code += [ICI.parent / "exoforge" / n for n in ("moteur/exercice.html", "generique.py", "traduction_fiche.py", "textes_code.py")]
+    code += [ICI.parent / "commun" / "plan_chapitre.py"]           # repères et couleurs des étages du plan
     lecteur = hashlib.md5(b"".join(f.read_bytes() for f in code if f.is_file())).hexdigest()
     return registre.empreinte(y, {**reglages, "medias": h.hexdigest(), "lecteur": lecteur})
 
