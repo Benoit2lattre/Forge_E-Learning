@@ -4,7 +4,8 @@ Page ``/organiser?capsule=<nom>`` de l'atelier (``organiser.html``). À gauche, 
 diapositives (vignette si la diapositive est déjà reprise, sinon titre et début des notes) ; à droite, le plan. On y
 ajoute un diaporama, on insère, déplace ou retire des diapositives, on coupe une section là où le propos change, on
 réunit deux sections, on en crée, on renomme, on déplace les questions et les exercices d'une section à l'autre.
-On retire aussi un diaporama qui ne fournit plus rien au plan. Chaque tirage de questions de fin de section
+On retire aussi un diaporama qui ne fournit plus rien au plan. En haut du plan, un schéma repliable montre le fil, ce
+que chaque section appelle et l'ordre de chaque lecture (``plan_chapitre``), recalculé à chaque modification. Chaque tirage de questions de fin de section
 montre les questions qu'il trouve dans la banque ; une section nouvelle reçoit un tirage sur l'étiquette
 ``cap-mxx-<son identifiant>``.
 
@@ -23,6 +24,7 @@ import time
 from pathlib import Path
 
 import capsules as C
+import plan_chapitre as PC
 
 MOTS_PAR_MINUTE = 150
 
@@ -142,16 +144,37 @@ def lire(nom: str) -> dict:
             secs.append({"id": s.get("id"), "nom": N[("section", p.get("id"), s.get("id"))], "titre": _texte(s.get("titre"), langue),
                          "questions": [_tirage(r, d, cache) for r in s.get("questions") or []],
                          "annexes": s.get("annexes") or [], "elements": elements})
+        ex = p.get("exercice") or {}
         parties.append({"id": p.get("id"), "lettre": N[("partie", p.get("id"))], "titre": _texte(p.get("titre"), langue),
-                        "type": p.get("type") or "tronc", "modifiable": modifiable, "sections": secs})
+                        "type": p.get("type") or "tronc", "place": p.get("place") or "libre",
+                        "duree_s": float(ex["duree_min"]) * 60 if ex.get("duree_min") else None,
+                        "modifiable": modifiable, "sections": secs})
     dans_plan = {(e["fichier"], e["sid"]) for p in parties for s in p["sections"] for e in s["elements"] if e["type"] == "diapo"}
     for x in sources:                                   # à taper dans « Diapositives » de l'atelier pour la reprise
         x["a_reprendre"] = liste_diapos([dd["n"] for dd in x["diapos"] if not dd["pas"] and (x["fichier"], dd["sid"]) in dans_plan])
     appelables = [{"id": p_["id"], "lettre": p_["lettre"], "titre": p_["titre"], "type": p_["type"]}
                   for p_ in parties if p_["type"] in ("annexe", "exercice")]
     return {"ok": True, "capsule": nom, "titre": _texte(chap.get("titre"), langue), "langue": langue, "version": version(nom),
-            "appelables": appelables,
+            "appelables": appelables, "lectures": PC.lectures_du_chapitre(chap),
+            "couleurs": PC.couleurs_etages(C.reglages().get("profil")),
             "sources": sources, "parties": parties, "media": f"/capsule-media/{nom}/"}
+
+
+def schema(nom: str, plan: dict) -> dict:
+    """Schéma du plan en cours (pas encore enregistré) : fil, repères, lectures et signalements (``plan_chapitre``).
+
+    ``plan.parties`` vient de la page : parties ``{id ou cle, titre, type, place, lettre, duree_s}`` et sections
+    ``{id, titre, duree_s, partielle, annexes}`` ; la durée d'une section est la somme de ses diapositives.
+    """
+    F, _, _ = _modules()
+    chap = F.lire(C.dossier(nom) / "chapitre.yaml")
+    parties = [{"id": p.get("id") or p.get("cle"), "titre": p.get("titre") or "", "type": p.get("type") or "tronc",
+                "place": p.get("place") or "libre", "lettre": p.get("lettre"), "duree_s": p.get("duree_s"),
+                "sections": [{"id": s.get("id"), "titre": s.get("titre") or "", "duree_s": s.get("duree_s") or None,
+                              "partielle": bool(s.get("partielle")), "annexes": list(s.get("annexes") or [])}
+                             for s in p.get("sections") or []]}
+               for p in (plan or {}).get("parties") or []]
+    return {"ok": True, **PC.graphe(parties, PC.lectures_du_chapitre(chap))}
 
 
 def _etat(q: dict | None) -> str:

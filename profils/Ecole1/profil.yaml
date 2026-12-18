@@ -111,6 +111,9 @@ charte:
     principal_clair: violet_clair
     erreur: rouge
     texte: encre
+    # étages du plan d'un chapitre (facultatif ; sans eux : principal, principal_clair et des valeurs génériques)
+    etage_pratique: orange
+    etage_approfondissement: bleu
   # Encadré de la rétroaction générale dans Moodle (XML seulement). Supprimez ce bloc pour un texte brut.
   retroaction:
     cadre: violet

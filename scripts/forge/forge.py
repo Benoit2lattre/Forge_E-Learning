@@ -1507,6 +1507,8 @@ def gestionnaire(at: Atelier):
                     import organiser as ORG
                     if p.get("action") == "enregistrer":
                         return self._json(ORG.enregistrer(p.get("capsule") or "", p.get("plan") or {}))
+                    if p.get("action") == "schema":
+                        return self._json(ORG.schema(p.get("capsule") or "", p.get("plan") or {}))
                     if p.get("action") == "ajouter":
                         return self._json(ORG.ajouter_diaporama(p.get("capsule") or "", p.get("chemin") or ""))
                     if p.get("action") == "retirer":

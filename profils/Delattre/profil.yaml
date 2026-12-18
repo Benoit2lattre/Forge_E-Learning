@@ -85,6 +85,13 @@ charte:
     erreur_clair: terracotta_200
     graphique: navy_700       # courbes des exercices
     points: clay_500          # points de données sur les graphiques
+    # étages du plan d'un chapitre (schéma, pastilles du lecteur, PDF) : voir style/README.md
+    etage_vue: navy_900
+    etage_vue_clair: slate_200
+    etage_pratique: amber_500
+    etage_pratique_clair: amber_200
+    etage_approfondissement: slate_500
+    etage_approfondissement_clair: slate_200
   # Rétroaction générale dans Moodle : encadré « Callout info » du design system
   # (fond bleu ardoise clair, coins arrondis, pas de bordure colorée à gauche)
   retroaction:

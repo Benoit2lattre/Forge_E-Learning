@@ -27,6 +27,19 @@ Dans `profil.yaml`, `charte.roles` associe un rôle à une couleur de `charte.co
 
 Le profil choisit aussi les polices : `charte.police_titres`, `charte.police_texte` et `charte.polices_url` (chargement en ligne).
 
+## Rôles de couleur des étages (plan d'un chapitre)
+
+Le plan d'un chapitre a trois étages : la Vue d'ensemble (le fil des parties et de leurs sections), la pratique (exercices) et les approfondissements (annexes). Le schéma de l'écran « Organiser la capsule », et demain les pastilles du lecteur et la table des matières du PDF, les distinguent par une forme (rond, carré arrondi, losange arrondi) et par une couleur de rôle, calculée par `scripts/commun/plan_chapitre.py` (`couleurs_etages`).
+
+| Rôle (`charte.roles`) | Usage | Sans le rôle |
+|---|---|---|
+| `etage_vue` | pastilles et filet de la Vue d'ensemble | rôle `principal`, sinon `#14213D` |
+| `etage_vue_clair` | fond d'une partie dans le plan | rôle `principal_clair`, sinon `#D3DDEC` |
+| `etage_pratique` | pastilles et marge de la pratique | `#B26B00` |
+| `etage_pratique_clair` | remplissage partiel de la pratique | `#F6E7CF` |
+| `etage_approfondissement` | pastilles, marge et fond de groupe des approfondissements | `#5B7DB1` |
+| `etage_approfondissement_clair` | remplissage partiel des approfondissements | `#E3EAF5` |
+
 ## Rôles de couleur des formules (LaTeX)
 
 Chaque jeu de couleurs d'un profil (ex. `profils/Ecole1/Ecole1_ColorScheme.tex`) définit six couleurs de rôle avec `\colorlet{role…}{…}`, puis se termine par `\input{couleurs_roles}`. Une formule écrite avec ces commandes garde le même sens d'un profil à l'autre ; seule la couleur change.
