@@ -242,8 +242,9 @@ function dessinerSchema() {
         a.renvoi ? el("span", { class: "info" }, " — déjà appelé plus haut") : null,
         v === "dem" ? el("span", { class: "info" }, " — proposé à la fin de la section") : null),
       a.renvoi ? null : dur(a.duree_s));
-    const sous = a.renvoi ? [] : a.sections.flatMap(s => [a.sections.length > 1 ? ligneSec(s, v === "off") : null,
-      s.appels.length ? el("div", { class: "sch-app" }, appels(s.appels, v !== "on")) : null]).filter(Boolean);
+    /* une seule section : ses appels sont directement sous l'approfondissement ; plusieurs : sous chaque section */
+    const sous = a.renvoi ? [] : a.sections.length === 1 ? appels(a.sections[0].appels, v !== "on")
+      : a.sections.flatMap(s => [ligneSec(s, v === "off"), s.appels.length ? el("div", { class: "sch-app" }, appels(s.appels, v !== "on")) : null]).filter(Boolean);
     return [ligne, sous.length ? el("div", { class: "sch-app" }, sous) : null].filter(Boolean);
   });
   for (const p of SCH.fil) {

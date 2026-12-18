@@ -106,6 +106,13 @@ charte:
     erreur_clair: error_100
     graphique: teal_700       # courbes des exercices
     points: terracotta_500    # points de données sur les graphiques
+    # étages du plan d'un chapitre (schéma, pastilles du lecteur, PDF) : voir style/README.md
+    etage_vue: teal_700
+    etage_vue_clair: teal_100
+    etage_pratique: terracotta_500
+    etage_pratique_clair: terracotta_100
+    etage_approfondissement: blue_500
+    etage_approfondissement_clair: blue_100
   # Rétroaction générale dans Moodle : encadré d'information du design system
   # (fond bleu très clair, coins arrondis, pas de bordure colorée à gauche)
   retroaction:
