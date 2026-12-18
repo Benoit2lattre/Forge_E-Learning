@@ -5,9 +5,14 @@ diapositives traduites), mêmes textes, même langue. Une page imprimable (``<so
 du lecteur, puis imprimée en PDF par Edge ou Chrome sans fenêtre (Edge est présent sur tout Windows). Sans navigateur,
 la page reste : l'ouvrir et l'imprimer en PDF à la main.
 
-Contenu : une couverture (logo, titre, cours, code, école, année, promo, enseignant, mentions, licence), puis, partie
-par partie et section par section, chaque diapositive dans son dernier état (toutes ses apparitions) ; à la demande,
-le texte dit, le texte de la diapositive (formules comprises) et de la place pour les notes, en marge ou dessous.
+Contenu : une couverture (logo, titre, cours, code, école, année, promo, enseignant, mentions, licence), le plan du
+chapitre, puis les sections dans l'ordre de la lecture immersive (``plan_chapitre``) : chaque partie du fil, et après
+chaque section ce qu'elle appelle (exercices, approfondissements). Chaque section porte son repère (1, 2.3, 2a) et la
+marque de son étage (Vue d'ensemble, Pratique, Approfondissement, couleurs des rôles ``etage_*``) ; ce qui n'est pas
+la Vue d'ensemble s'ouvre sur un lien pour passer à la suite du fil et se ferme sur un lien de retour. Le plan renvoie
+à chaque section par un lien interne. Une diapositive est imprimée dans son dernier état (toutes ses apparitions) ; à
+la demande, le texte dit, le texte de la diapositive (formules comprises) et de la place pour les notes, en marge ou
+dessous. Un exercice est imprimé en énoncé (données, questions) suivi d'un espace de réponse quadrillé.
 Pied de page et numéros de page sur chaque page sauf la couverture. Licence : GPL v3.
 """
 from __future__ import annotations
@@ -148,6 +153,192 @@ def _diapo(q: dict, langue: str, src: str) -> str:
     return "".join(out)
 
 
+# --------------------------------------------------------------------------- ordre du plan, étages, exercices
+
+ETAGES = {"vue": "Vue d'ensemble", "pratique": "Pratique", "approfondissement": "Approfondissement"}
+ETAGES_EN = {"vue": "Overview", "pratique": "Practice", "approfondissement": "Further reading"}
+
+
+def _plan_chapitre():
+    try:
+        import plan_chapitre as PC
+    except ImportError:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "commun"))
+        import plan_chapitre as PC
+    return PC
+
+
+def _a_imprimer(s: dict) -> bool:
+    return bool(s.get("pas") or s.get("exercice"))
+
+
+def deroule(donnees: dict, langue: str, src: str) -> list[dict]:
+    """Ordre d'impression : la lecture immersive du plan (``plan_chapitre``). Renvoie une liste d'éléments
+    ``{"k": "partie"|"section"|"debut"|"fin"|"renvoi", ...}`` ; ``etage`` vaut vue, pratique ou approfondissement.
+
+    Après chaque section du fil viennent les parties qu'elle appelle (récursivement) ; un appel déjà imprimé plus haut
+    devient un renvoi. Les parties que le plan n'atteint pas suivent, à part, sans étage du fil.
+    """
+    parties = donnees.get("parties") or []
+    par_id = {p.get("id"): p for p in parties}
+    neutres = [{"id": p.get("id"), "titre": _tr(p, "titre", langue, src), "type": p.get("type") or "tronc",
+                "place": p.get("place") or "libre", "lettre": p.get("nom"), "duree_s": None,
+                "sections": [{"id": s.get("id"), "titre": _tr(s, "titre", langue, src), "duree_s": s.get("duree_s"),
+                              "partielle": False, "annexes": list(s.get("annexes") or [])} for s in p.get("sections") or []]}
+               for p in parties]
+    lectures = [{"id": c.get("id"), "titre": c.get("titre") or c.get("id"), "annexes": c.get("annexes") or "a_la_demande",
+                 "exercices": bool(c.get("exercices"))} for c in donnees.get("parcours") or [] if c.get("id")] or None
+    try:
+        g = _plan_chapitre().graphe(neutres, lectures)
+    except Exception:
+        g = None
+    if not g or not g.get("fil"):                     # plan illisible : ordre des parties, comme avant
+        out = []
+        for p in parties:
+            secs = [s for s in p.get("sections") or [] if _a_imprimer(s)]
+            if secs:
+                out.append({"k": "partie", "p": p, "etage": "vue" if p.get("type") == "tronc" else "approfondissement"})
+                out += [{"k": "section", "p": p, "s": s, "etage": "vue" if p.get("type") == "tronc" else "approfondissement",
+                         "prof": 0} for s in secs]
+        return out
+    fil_secs = [(fp["id"], s["id"]) for fp in g["fil"] for s in par_id.get(fp["id"], {}).get("sections") or [] if _a_imprimer(s)]
+    suivante = {fil_secs[k]: (fil_secs[k + 1] if k + 1 < len(fil_secs) else None) for k in range(len(fil_secs))}
+    vus, out = set(), []
+
+    def appels_de(noeud: dict) -> dict:
+        return {x.get("id"): x.get("appels") or [] for x in noeud.get("sections") or []}
+
+    def appel(n: dict, prof: int, retour):
+        p = par_id.get(n.get("id"))
+        if not p:
+            return
+        etage = "pratique" if n.get("type") == "pratique" else "approfondissement"
+        if n.get("renvoi") or p.get("id") in vus:
+            out.append({"k": "renvoi", "p": p, "etage": etage, "prof": prof})
+            return
+        vus.add(p.get("id"))
+        secs = [s for s in p.get("sections") or [] if _a_imprimer(s)]
+        out.append({"k": "debut", "p": p, "etage": etage, "prof": prof, "retour": retour})
+        ap = appels_de(n)
+        for s in secs:
+            out.append({"k": "section", "p": p, "s": s, "etage": etage, "prof": prof})
+            for a in ap.get(s.get("id")) or []:
+                appel(a, prof + 1, retour)
+        if prof == 1:                                  # un seul retour au fil, à la fin de l'appel le plus extérieur
+            out.append({"k": "fin", "p": p, "etage": etage, "prof": prof, "retour": retour})
+
+    for fp in g["fil"]:
+        p = par_id.get(fp["id"])
+        if not p:
+            continue
+        vus.add(p.get("id"))
+        secs = [s for s in p.get("sections") or [] if _a_imprimer(s)]
+        if not secs:
+            continue
+        out.append({"k": "partie", "p": p, "etage": "vue"})
+        ap = appels_de(fp)
+        for s in secs:
+            out.append({"k": "section", "p": p, "s": s, "etage": "vue", "prof": 0})
+            for a in ap.get(s.get("id")) or []:
+                appel(a, 1, suivante.get((p["id"], s["id"])))
+    reste = [p for p in parties if p.get("id") not in vus and any(_a_imprimer(s) for s in p.get("sections") or [])]
+    for p in reste:
+        etage = "pratique" if p.get("type") == "exercice" else "approfondissement"
+        out.append({"k": "partie", "p": p, "etage": etage, "hors": True})
+        out += [{"k": "section", "p": p, "s": s, "etage": etage, "prof": 0} for s in p.get("sections") or [] if _a_imprimer(s)]
+    return out
+
+
+def _ancre_p(p: dict) -> str:
+    return "p-" + re.sub(r"[^\w-]", "_", str(p.get("id")))
+
+
+def _ancre_s(p: dict, s: dict) -> str:
+    return "s-" + re.sub(r"[^\w-]", "_", f"{p.get('id')}-{s.get('id')}")
+
+
+def _rep(x: dict) -> str:
+    return x.get("repere") or x.get("nom") or ""
+
+
+_FORMES = {"vue": '<circle cx="6" cy="6" r="5"/>',
+           "pratique": '<rect x="1.2" y="1.2" width="9.6" height="9.6" rx="2.6"/>',
+           "approfondissement": '<rect x="1.9" y="1.9" width="8.2" height="8.2" rx="2" transform="rotate(45 6 6)"/>'}
+
+
+def _marque(etage: str, taille: float = 3.2) -> str:
+    """Marque de l'étage (rond, carré arrondi, losange arrondi, comme les pastilles du lecteur)."""
+    return (f'<svg class="marque m-{etage}" viewBox="0 0 12 12" style="width:{taille}mm;height:{taille}mm">'
+            f'{_FORMES.get(etage, _FORMES["vue"])}</svg>')
+
+
+def _riche(t, langue: str) -> str:
+    """Texte d'une fiche d'exercice : formules ``$…$`` / ``$$…$$`` gardées pour MathJax, balises simples gardées,
+    valeurs calculées ``{=…}`` (tirées au hasard en ligne) remplacées par « … »."""
+    t = re.sub(r"\{=[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "…", str(t or ""))
+    out = []
+    for m in re.split(r"(\$\$.+?\$\$|\$.+?\$)", t, flags=re.S):
+        if m.startswith("$$") and m.endswith("$$") and len(m) > 4:
+            out.append("\\[" + html.escape(m[2:-2]) + "\\]")
+        elif m.startswith("$") and m.endswith("$") and len(m) > 2:
+            out.append("\\(" + html.escape(m[1:-1]) + "\\)")
+        else:
+            x = _e(m, langue)
+            x = re.sub(r"&lt;(/?)(b|i|u|em|strong|sub|sup)&gt;", r"<\1\2>", x)
+            out.append(re.sub(r"&lt;br\s*/?&gt;", "<br>", x))
+    return "".join(out)
+
+
+def _exercice(s: dict, langue: str) -> tuple[str, bool]:
+    """Énoncé imprimable d'un exercice ExoForge (``impression`` posé à la construction) et son espace de réponse ;
+    renvoie ``(html, formules)``."""
+    ex = s.get("exercice") or {}
+    im = ex.get("impression") or {}
+    base = ex.get("base") or ""
+    out, n_q = ['<div class="exo">'], 0
+    r = im.get("enonce") or {}
+    if r:
+        out.append(f'<div class="exo-enonce"><div class="exo-titre">{_riche(r.get("titre") or "Énoncé", langue)}</div>')
+        for k in r.get("ordre") or ["texte", "image", "formules", "tableau"]:
+            if k == "texte" and r.get("texte"):
+                out.append(f'<p>{_riche(r["texte"], langue)}</p>')
+            elif k == "image" and r.get("image"):
+                out.append(f'<img class="exo-img" src="{html.escape(base + r["image"])}" alt="">')
+            elif k == "formules" and r.get("formules"):
+                out += [f'<div class="df">\\[{html.escape(f)}\\]</div>' for f in r["formules"]]
+            elif k == "tableau" and r.get("tableau"):
+                T = r["tableau"]
+                t = "<tr>" + "".join(f"<th>{_riche(x, langue)}</th>" for x in T.get("entetes") or []) + "</tr>"
+                t += "".join("<tr>" + "".join(f"<td>{_riche(c, langue)}</td>" for c in l) + "</tr>" for l in T.get("lignes") or [])
+                out.append(f"<table>{t}</table>")
+        out.append("</div>")
+    qs = im.get("questions") or []
+    if qs:
+        out.append('<ol class="exo-questions">')
+        for q in qs:
+            n_q += 1
+            fois = f' <span class="exo-fois">(×{q["fois"]})</span>' if q.get("fois", 1) > 1 else ""
+            t = f'<b>{_riche(q.get("titre"), langue)}</b>{fois}'
+            if q.get("enonce"):
+                t += f'<br>{_riche(q["enonce"], langue)}'
+            if q.get("options"):
+                t += '<ul class="exo-options">' + "".join(f"<li>{chr(97 + k)}) {_riche(o, langue)}</li>"
+                                                         for k, o in enumerate(q["options"])) + "</ul>"
+            out.append(f"<li>{t}</li>")
+        out.append("</ol>")
+    if im.get("variantes"):
+        out.append('<p class="exo-note">Les valeurs « … » sont tirées au hasard dans l\'exercice en ligne, et certaines '
+                   'questions dépendent des choix faits en ligne : l\'énoncé ci-dessus suit le premier choix proposé.</p>')
+    if not r and not qs:
+        out.append('<p class="exo-note">Exercice à faire dans la capsule en ligne.</p>')
+    hauteur = max(50, min(150, 22 * max(n_q, 2)))
+    out.append(f'<div class="exo-reponse" style="height:{hauteur}mm"><span>Brouillon et réponses</span></div></div>')
+    h = "".join(out)
+    return h, ("\\(" in h or "\\[" in h)
+
+
+
+
 def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: str = "aucune") -> tuple[str, bool]:
     """Écrit la page imprimable (HTML) d'une capsule à partir des données du lecteur ; renvoie ``(html, formules)``."""
     L = donnees.get("langues") or {}
@@ -159,6 +350,10 @@ def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: st
     _LIENS_LANGUE.update(((donnees.get("liens_tr") or {}).get(langue)) or {})
     couleurs = hab.get("couleurs") or {}
     principal = couleurs.get("navy") or "#14213D"
+    E = donnees.get("etages") or {}
+    ev, evc = E.get("etage_vue") or principal, E.get("etage_vue_clair") or "#D3DDEC"
+    ep, epc = E.get("etage_pratique") or "#B26B00", E.get("etage_pratique_clair") or "#F6E7CF"
+    ea, eac = E.get("etage_approfondissement") or "#5B7DB1", E.get("etage_approfondissement_clair") or "#E3EAF5"
     titre = _tr(donnees, "titre", langue, src) or "Capsule"
     formules = "diapo" in contenu and any(b.get("k") == "f" or b.get("m") for p in donnees["parties"] for s in p["sections"]
                                           for q in s["pas"] for b in q.get("diapo") or [])
@@ -177,41 +372,100 @@ def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: st
         c.append(f'<p class="mentions">{_e(hab["licence"], langue)}</p>')
     c.append("</section>")
     corps.append("".join(c))
-    for p in donnees["parties"]:
-        sections = [s for s in p["sections"] if s.get("pas") or s.get("exercice")]
-        if not sections:
+    en = not langue.startswith("fr")
+    noms_e = ETAGES_EN if en else ETAGES
+    M = {"plan": "Contents" if en else "Plan", "passer": "Skip to" if en else "Passer à",
+         "retour": "Back to the overview:" if en else "Retour à la vue d'ensemble :",
+         "fin": "end of the chapter" if en else "fin du chapitre", "voir": "see" if en else "voir",
+         "hors": "Not in any reading path" if en else "Hors des parcours",
+         "legende": ("Follow the circles for the overview; the links at the start of each practice or further-reading "
+                     "block skip it.") if en else
+                    ("Suivez les ronds pour la Vue d'ensemble ; au début de chaque pratique ou approfondissement, un lien "
+                     "permet de le passer.")}
+    elements = deroule(donnees, langue, src)
+    par_id = {p.get("id"): p for p in donnees["parties"]}
+
+    def lien_retour(r) -> str:
+        if not r:
+            return f'<span>{M["fin"]}</span>'
+        pp = par_id.get(r[0]) or {}
+        ss = next((x for x in pp.get("sections") or [] if x.get("id") == r[1]), {})
+        return (f'<a href="#{_ancre_s(pp, ss)}">{_e(_rep(ss))} {_e(_tr(ss, "titre", langue, src), langue)}</a>')
+
+    # plan (table des matières) : ordre immersif, liens internes, pas de numéros de page
+    t = [f'<section class="plan"><h1>{M["plan"]}</h1><p class="legende">'
+         + " ".join(f'{_marque(k)} {noms_e[k]}' for k in ("vue", "pratique", "approfondissement"))
+         + f'</p><p class="legende">{M["legende"]}</p>']
+    for el in elements:
+        p, k = el["p"], el["k"]
+        if k == "partie":
+            hors = f'<span class="hors">{M["hors"]}</span> ' if el.get("hors") else ""
+            t.append(f'<div class="tp">{hors}<a href="#{_ancre_p(p)}">{_e(_rep(p))} · {_e(_tr(p, "titre", langue, src), langue)}</a></div>')
+        elif k == "section" and el["etage"] == "vue" and not el.get("prof"):
+            t.append(f'<div class="ts">{_marque("vue", 2.6)} <a href="#{_ancre_s(p, el["s"])}">{_e(_rep(el["s"]))} '
+                     f'{_e(_tr(el["s"], "titre", langue, src), langue)}</a></div>')
+        elif k == "section" and el.get("prof") == 0:
+            t.append(f'<div class="ts">{_marque(el["etage"], 2.6)} <a href="#{_ancre_s(p, el["s"])}">{_e(_rep(el["s"]))} '
+                     f'{_e(_tr(el["s"], "titre", langue, src), langue)}</a></div>')
+        elif k in ("debut", "renvoi"):
+            ret = f' <span class="tr">({M["voir"]} plus haut)</span>' if k == "renvoi" else ""
+            t.append(f'<div class="ta" style="margin-left:{6 + 5 * el["prof"]}mm">{_marque(el["etage"], 2.6)} '
+                     f'<a href="#{_ancre_p(p)}">{_e(_rep(p))} {_e(_tr(p, "titre", langue, src), langue)}</a>{ret}</div>')
+    t.append("</section>")
+    corps.append("".join(t))
+
+    for el in elements:
+        p, k, etage = el["p"], el["k"], el["etage"]
+        if k == "partie":
+            hors = f' <span class="annexe">{M["hors"]}</span>' if el.get("hors") else ""
+            corps.append(f'<h1 class="partie" id="{_ancre_p(p)}">{_e(_rep(p))} — {_e(_tr(p, "titre", langue, src), langue)}'
+                         f'{hors}</h1>')
             continue
-        annexe = p.get("type") != "tronc"
-        corps.append(f'<h1 class="partie">{_e(p.get("nom"))} — {_e(_tr(p, "titre", langue, src), langue)}'
-                     + (' <span class="annexe">annexe</span>' if annexe else "") + "</h1>")
-        for s in sections:
-            corps.append(f'<h2>{_e(s.get("nom"))} — {_e(_tr(s, "titre", langue, src), langue)}</h2>')
-            obj = _tr(s, "objectif", langue, src)
-            if obj:
-                corps.append(f'<p class="objectif">{_e(obj, langue)}</p>')
-            if s.get("exercice"):
-                corps.append(f'<p class="exercice">Exercice : à faire dans la capsule en ligne.</p>')
+        if k == "renvoi":
+            corps.append(f'<p class="renvoi e-{etage}">{_marque(etage)} {noms_e[etage]} {_e(_rep(p))} : {M["voir"]} '
+                         f'<a href="#{_ancre_p(p)}">{_e(_tr(p, "titre", langue, src), langue)}</a></p>')
+            continue
+        if k == "debut":
+            corps.append(f'<div class="bandeau e-{etage}" id="{_ancre_p(p)}">{_marque(etage, 4)} <b>{noms_e[etage]} '
+                         f'{_e(_rep(p))}</b> — {_e(_tr(p, "titre", langue, src), langue)}'
+                         f'<span class="passer">{M["passer"]} {lien_retour(el.get("retour"))} →</span></div>')
+            continue
+        if k == "fin":
+            corps.append(f'<div class="retour e-{etage}">↩ {M["retour"]} {lien_retour(el.get("retour"))}</div>')
+            continue
+        s = el["s"]
+        cls = f"sec e-{etage}" + (" app" if el.get("prof") or etage != "vue" else "")
+        corps.append(f'<div class="{cls}"><h2 id="{_ancre_s(p, s)}">{_marque(etage)} <span class="rep">{_e(_rep(s))}</span> '
+                     f'{_e(_tr(s, "titre", langue, src), langue)}<span class="etage">{noms_e[etage]}</span></h2>')
+        obj = _tr(s, "objectif", langue, src)
+        if obj:
+            corps.append(f'<p class="objectif">{_e(obj, langue)}</p>')
+        if s.get("exercice"):
+            h, f = _exercice(s, langue)
+            formules = formules or f
+            corps.append(h + "</div>")
+            continue
+        for q in s["pas"]:
+            bloc = []
+            im = _image_finale(q, langue)
+            if im:
+                bloc.append(f'<div class="scene"><img class="diapo" src="{html.escape(im)}" alt="">'
+                            + _incrustes(q, donnees.get("ecran") or {}) + _liens_image(im, donnees) + '</div>')
+            if "diapo" in contenu and q.get("diapo"):
+                bloc.append(f'<div class="texte-diapo">{_diapo(q, langue, src)}</div>')
+            if "texte" in contenu:
+                tx = _texte_dit(q, langue, src)
+                if tx:
+                    bloc.append(f'<p class="dit">{_e(tx, langue)}</p>')
+            if not bloc:
                 continue
-            for q in s["pas"]:
-                bloc = []
-                im = _image_finale(q, langue)
-                if im:
-                    bloc.append(f'<div class="scene"><img class="diapo" src="{html.escape(im)}" alt="">'
-                                + _incrustes(q, donnees.get("ecran") or {}) + _liens_image(im, donnees) + '</div>')
-                if "diapo" in contenu and q.get("diapo"):
-                    bloc.append(f'<div class="texte-diapo">{_diapo(q, langue, src)}</div>')
-                if "texte" in contenu:
-                    t = _texte_dit(q, langue, src)
-                    if t:
-                        bloc.append(f'<p class="dit">{_e(t, langue)}</p>')
-                if not bloc:
-                    continue
-                if notes == "marge":
-                    corps.append(f'<div class="pas marge"><div>{"".join(bloc)}</div><div class="lignes"></div></div>')
-                elif notes == "dessous":
-                    corps.append(f'<div class="pas">{"".join(bloc)}<div class="lignes dessous"></div></div>')
-                else:
-                    corps.append(f'<div class="pas">{"".join(bloc)}</div>')
+            if notes == "marge":
+                corps.append(f'<div class="pas marge"><div>{"".join(bloc)}</div><div class="lignes"></div></div>')
+            elif notes == "dessous":
+                corps.append(f'<div class="pas">{"".join(bloc)}<div class="lignes dessous"></div></div>')
+            else:
+                corps.append(f'<div class="pas">{"".join(bloc)}</div>')
+        corps.append("</div>")
     pied = hab.get("pied") or titre
     css_str = lambda t: '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
     police = f'"{hab["police_texte"]}", ' if hab.get("police_texte") else ""
@@ -221,7 +475,7 @@ def page(donnees: dict, langue: str | None = None, contenu=("texte",), notes: st
   @bottom-left {{ content: {css_str(pied)}; font: 8pt {police}Verdana, sans-serif; color: #666; }}
   @bottom-right {{ content: counter(page) " / " counter(pages); font: 8pt {police}Verdana, sans-serif; color: #666; }} }}
 @page :first {{ @bottom-left {{ content: none; }} @bottom-right {{ content: none; }} }}
-* {{ box-sizing: border-box; }}
+* {{ box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 body {{ font-family: {police}Verdana, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d1d1d; margin: 0; }}
 h1, h2 {{ font-family: {police_t}Verdana, Arial, sans-serif; color: {principal}; }}
 .couverture {{ height: 255mm; display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -231,11 +485,45 @@ h1, h2 {{ font-family: {police_t}Verdana, Arial, sans-serif; color: {principal};
 .couverture .cours {{ font-size: 14pt; margin: 0; }}
 .couverture .ligne, .couverture .enseignant {{ font-size: 12pt; margin: 0; color: #333; }}
 .couverture .mentions {{ font-size: 9pt; color: #555; margin: 0; }}
-h1.partie {{ break-before: page; font-size: 17pt; border-bottom: 2px solid {principal}; padding-bottom: 2mm; }}
+h1.partie {{ break-before: page; font-size: 17pt; border-bottom: 2px solid {ev}; padding-bottom: 2mm; }}
 h1.partie .annexe {{ font-size: 10pt; color: #666; font-weight: normal; }}
-h2 {{ font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }}
+h2 {{ font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; display: flex; align-items: center; gap: 2mm; }}
+h2 .etage {{ margin-left: auto; font-size: 8pt; font-weight: normal; color: #666; text-transform: uppercase; letter-spacing: .05em; }}
+svg.marque {{ flex: none; vertical-align: -0.4mm; }}
+.m-vue {{ fill: {ev}; }} .m-pratique {{ fill: {ep}; }} .m-approfondissement {{ fill: {ea}; }}
+.sec.app {{ padding-left: 4mm; }}
+.sec.e-pratique {{ border-left: 2.5mm solid {epc}; }}
+.sec.e-approfondissement {{ border-left: 2.5mm solid {eac}; }}
+.sec.e-pratique h2 {{ color: {ep}; }} .sec.e-approfondissement h2 {{ color: {ea}; }}
+.bandeau {{ margin: 8mm 0 2mm; padding: 2mm 3mm; border-radius: 2mm; font-size: 10pt; break-after: avoid;
+  display: flex; align-items: center; gap: 2mm; flex-wrap: wrap; }}
+.bandeau.e-pratique {{ background: {epc}; }} .bandeau.e-approfondissement {{ background: {eac}; }}
+.bandeau .passer {{ margin-left: auto; font-size: 9pt; }}
+.retour {{ margin: 2mm 0 8mm; padding: 1.5mm 3mm; font-size: 9pt; border-radius: 2mm; background: {evc}; }}
+.renvoi {{ font-size: 9.5pt; color: #444; margin: 2mm 0 4mm 4mm; }}
+.plan {{ break-after: page; }}
+.plan h1 {{ font-size: 20pt; margin: 0 0 3mm; }}
+.plan .legende {{ font-size: 9pt; color: #444; margin: 0 0 2mm; }}
+.plan .tp {{ font-weight: bold; color: {ev}; margin: 4mm 0 1mm; font-size: 11.5pt; }}
+.plan .ts {{ margin: 0.6mm 0 0.6mm 3mm; }}
+.plan .ta {{ font-size: 9.5pt; margin-top: 0.4mm; margin-bottom: 0.4mm; color: #333; }}
+.plan .hors {{ font-size: 8.5pt; font-weight: normal; color: #666; }}
+.plan a, .bandeau a, .retour a, .renvoi a {{ text-decoration: none; }}
 .objectif {{ color: #444; margin: 0 0 4mm; }}
-.exercice {{ color: #444; border-left: 3px solid {principal}; padding-left: 3mm; }}
+.exo {{ margin: 2mm 0 6mm; }}
+.exo-enonce {{ border: 1px solid #d8d8d8; border-radius: 2mm; padding: 2mm 4mm; break-inside: avoid; }}
+.exo-titre {{ font-weight: bold; margin-bottom: 1mm; }}
+.exo-img {{ max-width: 70%; max-height: 60mm; display: block; margin: 2mm auto; }}
+.exo table, .exo td, .exo th {{ border: 1px solid #ccc; padding: 0.5mm 2mm; font-size: 9pt; }}
+.exo-questions {{ margin: 3mm 0; padding-left: 6mm; }}
+.exo-questions li {{ margin: 0 0 2mm; break-inside: avoid; }}
+.exo-options {{ list-style: none; padding: 0; margin: 1mm 0 0; display: flex; flex-wrap: wrap; gap: 0.5mm 7mm; }}
+.exo-fois {{ color: #666; font-weight: normal; }}
+.exo-note {{ font-size: 8.5pt; color: #555; font-style: italic; }}
+.exo-reponse {{ position: relative; border: 1px solid #bbb; border-radius: 2mm; break-inside: avoid;
+  background-image: linear-gradient(#e4e4e4 1px, transparent 1px), linear-gradient(90deg, #e4e4e4 1px, transparent 1px);
+  background-size: 5mm 5mm; }}
+.exo-reponse span {{ position: absolute; top: 1mm; left: 2mm; font-size: 7.5pt; color: #888; background: #fff; padding: 0 1mm; }}
 .pas {{ break-inside: avoid; margin: 0 0 7mm; }}
 .pas img.diapo {{ width: 100%; border: 1px solid #d8d8d8; display: block; }}
 .pas .scene {{ position: relative; }}

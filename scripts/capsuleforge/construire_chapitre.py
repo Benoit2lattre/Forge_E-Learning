@@ -214,6 +214,48 @@ def sans_prefixe_exercice(titre: str) -> str:
     return PREFIXE_EXERCICE.sub("", titre or "").strip()
 
 
+def enonce_imprimable(cfg: dict) -> dict:
+    """Énoncé d'un exercice ExoForge pour le PDF : le « rappel » (données : texte, image, formules, tableau) et les
+    questions. Une étape répétée compte une fois (``fois``) ; parmi les étapes conditionnelles (``si``), seules celles
+    de la première condition rencontrée sont gardées (``variantes`` vrai : l'exercice en ligne en propose d'autres)."""
+    def textes(x):
+        return [str(x)] if isinstance(x, (str, int, float)) else []
+
+    r = cfg.get("rappel") or {}
+    enonce = {}
+    if r:
+        T = r.get("tableau") or {}
+        lignes = T.get("lignes") if isinstance(T.get("lignes"), list) else []
+        enonce = {"titre": F.texte(r.get("titre") or ""), "texte": F.texte(r.get("texte") or ""),
+                  "image": r.get("image") or "", "ordre": r.get("ordre") or ["texte", "image", "formules", "tableau"],
+                  "formules": [f.get("tex") if isinstance(f, dict) else str(f) for f in r.get("formules") or [] if f],
+                  "tableau": {"entetes": [str(x) for x in T.get("entetes") or []],
+                              "lignes": [[str(c) for c in (l if isinstance(l, list) else [l])] for l in lignes]} if T else {}}
+    questions, premiere, variantes = [], None, False
+    for e in cfg.get("etapes") or []:
+        if e.get("si"):
+            variantes = True
+            premiere = premiere or e["si"]
+            if e["si"] != premiere:
+                continue
+        if e.get("type") == "info" or not (e.get("enonce") or e.get("options")):
+            continue
+        if e.get("note") is False and e.get("type") == "choix" and any((o or {}).get("pose") for o in e.get("options") or []
+                                                                    if isinstance(o, dict)):
+            variantes = True                     # choix de méthode : il oriente la suite, il n'appelle pas de réponse écrite
+            continue
+        opts = [o.get("texte") if isinstance(o, dict) else str(o) for o in e.get("options") or []]
+        try:
+            fois = int(e.get("repeter") or 1)
+        except (TypeError, ValueError):
+            fois = 1
+        variantes = variantes or "{=" in str(e.get("enonce") or "") + str(e.get("titre") or "")
+        questions.append({"titre": F.texte(e.get("titre") or ""), "enonce": F.texte(e.get("enonce") or ""),
+                          "options": [F.texte(o) for o in opts if o], "fois": fois})
+    variantes = variantes or "{=" in str(enonce)
+    return {"enonce": enonce, "questions": questions, "variantes": variantes}
+
+
 def exercices_partie(p: dict, dossier: Path, sortie: Path, journal=print, trad_ext: dict | None = None,
                      perimees: list | None = None, profil: str | None = None) -> list[dict]:
     """Renvoie les exercices ExoForge d'une partie sous forme de sections « exercice » du lecteur (HTML de l'exercice inclus).
@@ -288,6 +330,7 @@ def exercices_partie(p: dict, dossier: Path, sortie: Path, journal=print, trad_e
                          "objectif": F.texte(ref.get("objectif") or ""), "ouverture": "", "arret": True, "annexes": [],
                          "questions": 0, "lots": [], "duree_s": float(duree) * 60, "pas": [],
                          "exercice": {"id": ident, "base": f"exercices/{ident}/", "etapes": etapes, "html": code, "html_tr": html_tr,
+                                      "impression": enonce_imprimable(cfg),
                                       "poids": float(ref["poids"]) if ref.get("poids") is not None else float(duree)}})
         journal(f"  exercice {ident} ({etapes} étapes, ~{duree} min, poids {sections[-1]['exercice']['poids']:g}) dans la partie {p.get('id')}")
     return sections

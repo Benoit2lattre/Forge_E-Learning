@@ -25,6 +25,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Voix** : voix de la capsule par langue (`voix.<langue>`), changée seulement par une génération sur tout le chapitre ; chaque son nommé d'après son contenu (`<pas>.<langue>.<empreinte>.wav`) et chapitre réécrit après chaque pas (une génération arrêtée reprend où elle en était) ; voix précédente gardée et remise par `voix --revenir` ; vitesse notée dans chaque pas.
 - La durée d'une section est recalculée comme à la reprise quand son plan change.
 - **Pastilles du lecteur** : une forme et une couleur par étage (rond : fil ; carré arrondi : exercice ; losange arrondi : approfondissement ; rôles `etage_*` du profil), rangées dans l'ordre de passage avec un fond par partie du fil, coupé en flèche en fin de ligne ; repères du plan (1, 2.3, 2a) dans les pastilles, le plan et la barre de titre, à la place des lettres. Le plan intègre aussi l'exercice appelé par un approfondissement.
+- **PDF dans l'ordre de la lecture immersive** : plan en tête avec liens internes ; repère et marque d'étage sur chaque section ; bandeau « Passer à » et lien de retour autour de chaque pratique ou approfondissement ; un exercice imprimé en énoncé avec un espace de réponse, au lieu d'une page vide.
 
 ### Traduction : capsules (CapsuleForge)
 
