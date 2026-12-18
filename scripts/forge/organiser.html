@@ -233,7 +233,8 @@ async function retirerDiaporama(fichier) {
 function deposer(s, i, ev) {                                         // dépôt de ce qui glisse en s, au rang i
   ev.preventDefault(); if (!glisse) return;
   if (glisse.de === "source") { s.elements.splice(i, 0, ...glisse.elements.map(e => ({ ...e }))); choisies.clear(); }
-  else { const [x] = glisse.s.elements.splice(glisse.i, 1); if (glisse.s === s && glisse.i < i) i--; s.elements.splice(i, 0, x); }
+  else { const de = glisse.s, [x] = de.elements.splice(glisse.i, 1); if (de === s && glisse.i < i) i--; s.elements.splice(i, 0, x);
+    if (de !== s) { glisse = null; marquer(); return suivreExercice(x, de, s); } }
   glisse = null; marquer();
 }
 function inserer(s, i) {
@@ -267,8 +268,47 @@ function versSection(s, i) {                                // envoyer la carte 
     PLAN.filter(p => p.modifiable).flatMap(p => p.sections).filter(x => x !== s).map((x, k) => el("option", { value: k }, `${x.nom} ${x.titre}`)));
   sel.onchange = () => { if (sel.value === "") return;
     const t = PLAN.filter(p => p.modifiable).flatMap(p => p.sections).filter(x => x !== s)[+sel.value];
-    t.elements.push(...s.elements.splice(i, 1)); marquer(); message(`Diapositive envoyée à la fin de ${t.nom}.`); };
+    const [x] = s.elements.splice(i, 1); t.elements.push(x); marquer(); message(`Diapositive envoyée à la fin de ${t.nom}.`);
+    suivreExercice(x, s, t); };
   return sel;
+}
+/* Une diapositive « À vous » annonce l'exercice appelé en fin de sa section : quand elle change de section,
+   proposer que l'appel la suive (celui dont le titre ressemble au sien d'abord, sinon chacun). */
+const normaliser = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+function suivreExercice(e, de, vers) {
+  if (!(e.marques || []).includes("À vous")) return;
+  const exos = (de.annexes || []).filter(a => appelable(a).type === "exercice");
+  if (!exos.length) return;
+  const proche = exos.filter(a => { const t = normaliser(appelable(a).titre), u = normaliser(e.titre); return t && u && (t.includes(u) || u.includes(t)); });
+  for (const a of (proche.length ? proche : exos)) {
+    const x = appelable(a);
+    if (confirm(`La diapositive « ${e.titre} » est marquée « À vous » et sa section d'origine (${de.nom}) appelle l'exercice « ${x.titre} ».\n\nDéplacer aussi cet appel vers ${vers.nom} « ${vers.titre} » ?`)) {
+      de.annexes.splice(de.annexes.indexOf(a), 1); vers.annexes.push(a); marquer();
+      message(`Diapositive et exercice « ${x.titre} » déplacés vers ${vers.nom}.`);
+    }
+  }
+}
+function appeler(s, a) {                                    // appeler ici ; un exercice déjà appelé ailleurs peut être déplacé
+  const ailleurs = PLAN.flatMap(p => p.sections).filter(x => x !== s && (x.annexes || []).includes(a));
+  const x = appelable(a);
+  if (ailleurs.length && confirm(`« ${x.titre} » est déjà appelé par ${ailleurs.map(y => y.nom).join(", ")}.\n\nOK : déplacer l'appel ici · Annuler : l'appeler aussi ici`))
+    for (const y of ailleurs) y.annexes = y.annexes.filter(b => b !== a);
+  s.annexes.push(a); marquer();
+}
+function dialogueApprofondissement(titre, sections, defaut) {   // titre et section qui appelle, en une fois
+  return new Promise(res => {
+    const t = el("input", { type: "text", value: titre, style: "width:100%;padding:4px 6px;margin:4px 0 10px" });
+    const sel = el("select", { style: "width:100%;padding:3px;margin:4px 0 12px" }, el("option", { value: "" }, "aucune pour l'instant"),
+      sections.map((x, k) => el("option", { value: k, selected: x === defaut }, `${x.nom} ${x.titre}`)));
+    const d = el("dialog", { style: "max-width:560px;width:90%;border:1px solid var(--bord);border-radius:10px;background:var(--carte);color:var(--texte);padding:16px" },
+      el("p", { style: "margin:0 0 8px" }, "Un approfondissement est une partie annexe : l'étudiant l'ouvre depuis la section qui l'appelle (lecture détaillée), elle est absente de la vue d'ensemble et insérée dans la lecture immersive."),
+      el("label", {}, "Titre de l'approfondissement", t), el("label", {}, "Appelé depuis la section", sel),
+      el("div", { style: "display:flex;gap:8px;justify-content:flex-end" },
+        el("button", { type: "button", onclick: () => { d.close(); res(null); } }, "Annuler"),
+        el("button", { type: "button", class: "principal", onclick: () => { d.close(); res({ titre: t.value.trim(), appelant: sel.value === "" ? null : sections[+sel.value] }); } }, "Créer")));
+    d.addEventListener("cancel", () => res(null)); document.body.append(d); d.showModal(); t.select();
+    d.addEventListener("close", () => d.remove());
+  });
 }
 function appelable(a) {                                     // partie appelée (approfondissement ou exercice)
   const x = PLAN.find(p => (p.id || p.cle) === a) || (D.appelables || []).find(p => p.id === a);
@@ -284,11 +324,13 @@ function versPartie(p, k) {                                 // envoyer la sectio
     t.sections.push(...p.sections.splice(k, 1)); marquer(); message(`Section envoyée à la fin de ${t.lettre || "l'approfondissement"} ${t.titre}.`); };
   return sel;
 }
-function enApprofondissement(p, k) {
+async function enApprofondissement(p, k) {
   const s = p.sections[k];
-  const titre = prompt("Titre de l'approfondissement (une partie annexe, que l'étudiant ouvre depuis une section) :", s.titre);
-  if (titre === null || !titre.trim()) return;
-  const appelant = p.sections[k - 1] || p.sections[k + 1];
+  const candidates = PLAN.filter(x => x.modifiable).flatMap(x => x.sections).filter(x => x !== s);
+  const r = await dialogueApprofondissement(s.titre, candidates, p.sections[k - 1] || p.sections[k + 1]);
+  if (!r) return;
+  if (!r.titre) return message("Un approfondissement a besoin d'un titre.", true);
+  const titre = r.titre, appelant = r.appelant;
   const neuve = { id: null, cle: `nouvelle-${++nPartie}`, titre: titre.trim(), type: "annexe", modifiable: true, lettre: "", sections: [] };
   neuve.sections.push(...p.sections.splice(k, 1));
   PLAN.push(neuve);
@@ -353,10 +395,11 @@ function dessinerPlan() {
       s.annexes.forEach((a, k) => { const x = appelable(a);
         acc.append(el("div", {}, `${x.type === "exercice" ? "Exercice" : "Approfondissement"} appelé ici : ${x.lettre ? x.lettre + " " : ""}${x.titre} `, versListe("annexes", k),
           el("button", { type: "button", style: "font-size:12px;padding:0 6px", title: "Ne plus l'appeler depuis cette section", onclick: () => { s.annexes.splice(k, 1); marquer(); } }, "ne plus appeler"))); });
-      const libres = PLAN.filter(x => x.type === "annexe" && !(s.annexes || []).includes(x.id || x.cle));
-      if (libres.length) { const sel = el("select", { "aria-label": "Appeler un approfondissement depuis cette section", style: "font-size:12px" },
-          el("option", { value: "" }, "appeler ici un approfondissement…"), libres.map(x => el("option", { value: x.id || x.cle }, `${x.lettre || "+"} ${x.titre}`)));
-        sel.onchange = () => { if (sel.value) { s.annexes.push(sel.value); marquer(); } }; acc.append(el("div", {}, sel)); }
+      const libres = PLAN.filter(x => (x.type === "annexe" || x.type === "exercice") && !(s.annexes || []).includes(x.id || x.cle));
+      if (libres.length) { const sel = el("select", { "aria-label": "Appeler un approfondissement ou un exercice depuis cette section", style: "font-size:12px" },
+          el("option", { value: "" }, "appeler ici un approfondissement ou un exercice…"),
+          libres.map(x => el("option", { value: x.id || x.cle }, `${x.lettre || "+"} ${x.titre} (${x.type === "exercice" ? "exercice" : "approfondissement"})`)));
+        sel.onchange = () => { if (sel.value) appeler(s, sel.value); }; acc.append(el("div", {}, sel)); }
       if (!s.id && !s.questions.length && etiquetteDe(s)) acc.append(el("div", {}, `Nouvelle section : à l'enregistrement, elle reçoit son identifiant et un tirage sur les questions étiquetées ${etiquetteDe(s).replace("…", "<son identifiant>")}.`));
       if (acc.childNodes.length) zs.append(acc);
       const cartes = el("div", { class: "cartes" });
