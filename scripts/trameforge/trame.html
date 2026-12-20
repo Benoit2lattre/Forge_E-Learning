@@ -43,6 +43,7 @@ nav.onglets{display:flex;gap:6px;margin:14px 0 0}nav.onglets button{font:inherit
 nav.onglets button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .vue[hidden]{display:none}#message{margin:10px 0}
 details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px;margin:3px 0}
+a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 </style></head><body>
 <header><div class="t"><h1 id="titre">Trame du cours</h1><p id="sous">Lecture seule : la trame vient de l'import de la carte du fonds.</p></div>
 <button id="b-export" class="principal" title="Écrire trame/export_trame.xlsx et l'ouvrir">Exporter en Excel</button>
@@ -50,19 +51,20 @@ details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px
 <main>
 <div id="message"></div>
 <nav class="onglets" role="tablist">
+<button role="tab" data-vue="leg" aria-selected="false">Statuts (légende)</button>
 <button role="tab" data-vue="v1" aria-selected="true">Une version</button>
 <button role="tab" data-vue="v2" aria-selected="false">Toutes les versions</button>
 <button role="tab" data-vue="v3" aria-selected="false">Compléter le fonds</button>
-<button role="tab" data-vue="leg" aria-selected="false">Statuts</button></nav>
+</nav>
 <div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
-<p class="mute">Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
+<p class="mute">Le sigle en gras est celui des jauges et des cases. Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
 <div class="legende" id="legende"></div>
 <p class="mute" style="font-size:13px"><span style="display:inline-block;width:22px;height:5px;border-radius:2px;background:#e8a33d;vertical-align:middle"></span> petite bande en bas d'un module (point orange dans un coin dans « Toutes les versions ») : une partie du module (notion ou objectif) a un autre statut, dans la couleur de ce statut · <span class="choix">⇄</span> : une approche ou une variante est à choisir.</p>
 </section>
 
 </div>
 <div class="vue" id="v1"><section><h2>Une version en entier</h2>
-<p class="mute">Seuls les modules de la version sont dans le graphe, rangés selon leurs prérequis. Ce qui vient d'ailleurs est à gauche, dans la colonne « Pris ailleurs » : <b>vu dans le cours précédent</b> (gris, sans alerte) ou <b>manquant</b> (rouge). Les flèches redondantes (A→C quand A→B→C existe) sont retirées, et l'ordre vertical limite les croisements. </p>
+<p class="mute">Couleurs des modules et sigles de la jauge : voir la <a href="#" data-onglet="leg">légende des statuts</a>. Seuls les modules de la version sont dans le graphe, rangés selon leurs prérequis. Ce qui vient d'ailleurs est à gauche, dans la colonne « Pris ailleurs » : <b>vu dans le cours précédent</b> (gris, sans alerte) ou <b>manquant</b> (rouge). Les flèches redondantes (A→C quand A→B→C existe) sont retirées, et l'ordre vertical limite les croisements. </p>
 <div class="lgf" id="lgf"></div>
 <div class="bandeau"><label>Version : <select id="choixVersion"></select></label>
 <div class="chiffre" id="cadre"></div></div>
@@ -73,7 +75,7 @@ details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px
 
 </div>
 <div class="vue" id="v2" hidden><section><h2>Le plan complet, avec les versions dessus</h2>
-<p class="mute">Tous les modules du fonds en lignes, les versions en colonnes. Clique sur deux en-têtes pour voir ce qui change.</p>
+<p class="mute">Sigles et couleurs : voir la <a href="#" data-onglet="leg">légende des statuts</a>. Tous les modules du fonds en lignes, les versions en colonnes. Clique sur deux en-têtes pour voir ce qui change.</p>
 <div style="overflow-x:auto"><table class="matrice" id="matrice"></table></div>
 <div id="compare" class="note" style="margin-top:12px">Clique sur l'en-tête de deux versions pour voir ce qui change de l'une à l'autre.</div>
 </section>
@@ -97,8 +99,10 @@ $("b-theme").onclick=()=>{const n=document.documentElement.classList.toggle("nui
 async function api(chemin,corps){const r=await fetch(chemin,corps===undefined?{headers:{"X-Jeton":JETON}}:{method:"POST",headers:{"Content-Type":"application/json","X-Jeton":JETON},body:JSON.stringify(corps)});
  try{return await r.json()}catch(e){return {ok:false,message:"réponse illisible du serveur"}}}
 function dire(t,err){const m=$("message");m.textContent=t||"";m.className=err?"note":"";}
-document.querySelectorAll("nav.onglets button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav.onglets button").forEach(x=>x.setAttribute("aria-selected",x===b));
- document.querySelectorAll(".vue").forEach(v=>v.hidden=v.id!==b.dataset.vue)});
+function onglet(id){document.querySelectorAll("nav.onglets button").forEach(x=>x.setAttribute("aria-selected",x.dataset.vue===id));
+ document.querySelectorAll(".vue").forEach(v=>v.hidden=v.id!==id)}
+document.querySelectorAll("nav.onglets button").forEach(b=>b.onclick=()=>onglet(b.dataset.vue));
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-onglet]");if(a){e.preventDefault();onglet(a.dataset.onglet);scrollTo(0,0)}});
 const COURS=PARAMS.get("cours")||"";
 $("b-export").onclick=async()=>{$("b-export").disabled=true;dire("Export en cours…");const r=await api("/api/trame/exporter",{cours:COURS});$("b-export").disabled=false;
  if(!r.ok)return dire(r.message||"Export impossible.",true);dire("Écrit : "+r.chemin);const o=await api("/api/ouvrir",{chemin:r.chemin});if(!o.ok)dire("Écrit : "+r.chemin+" (ouverture impossible : "+(o.message||"")+")",true)};
@@ -124,7 +128,7 @@ const fond=s=>ST[s].r?raye(ST[s].c):ST[s].c;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // légende
 (()=>{const l=document.getElementById("legende");let fam="";ORDRE.forEach(s=>{if(ST[s].f!==fam){fam=ST[s].f;const h=document.createElement("div");h.className="fam";h.textContent=fam;l.appendChild(h)}
- const e=document.createElement("span");e.innerHTML=`<i class="pastille" style="background:${fond(s)}"></i>${esc(s)}`;l.appendChild(e)})})();
+ const e=document.createElement("span");e.innerHTML=`<i class="pastille" style="background:${fond(s)}"></i><b style="min-width:2.4em;display:inline-block">${esc(ST[s].a)}</b>${esc(s)}`;l.appendChild(e)})})();
 const mods=D.modules.filter(m=>m.id!=="histoire");const byNum={},byId={};mods.forEach(m=>{byNum[m.num]=m;byId[m.id]=m});
 // prérequis : par morceau (« 7 ; 8 si déduite du lagrangien ; 8 ou 9 »), avec condition et alternatives ;
 // « un rappel suffit pour » : seulement le numéro en tête de chaque morceau (« 7 : dérivée convective (7.1)… » → 7)
@@ -143,7 +147,7 @@ function dessine(){
  const cnt={};Object.values(v.modules).forEach(e=>cnt[e.statut]=(cnt[e.statut]||0)+1);
  const b=document.getElementById("barre");b.innerHTML="";ORDRE.forEach(s=>{if(cnt[s]){const e=document.createElement("div");e.style.cssText=`flex:${cnt[s]};background:${fond(s)}`;e.title=`${s} : ${cnt[s]}`;b.appendChild(e)}});
  const hors=mods.length-Object.keys(v.modules).length;
- document.getElementById("compte").innerHTML=ORDRE.filter(s=>cnt[s]).map(s=>`${ST[s].a} <b>${cnt[s]}</b>`).join(" · ")+(hors?` · hors de cette version <b>${hors}</b>`:"");
+ document.getElementById("compte").innerHTML=ORDRE.filter(s=>cnt[s]).map(s=>`<span title="${esc(s)}">${ST[s].a} <b>${cnt[s]}</b></span>`).join(" · ")+(hors?` · hors de cette version <b>${hors}</b>`:"")+` · <a href="#" data-onglet="leg">légende des statuts et des sigles</a>`;
  // noeuds de la version (tous statuts, impasse comprise) ; prérequis externes
  const dans=mods.filter(m=>v.modules[m.id]);const ids=new Set(dans.map(m=>m.id));
  // pris ailleurs : vu en entier, ou seulement en partie (une partie du module en impasse, le reste traité : « sauf »)
