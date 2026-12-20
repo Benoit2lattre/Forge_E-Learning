@@ -1,0 +1,34 @@
+# TrameForge — trame d'un cours
+
+TrameForge construit un cours au sens large à partir d'un **fonds** (tout ce que l'enseignant peut enseigner) : il aide à prendre du recul sur la séquence pédagogique et sur la séquence de création, puis à organiser capsules, exercices et quiz. Il en est à ses débuts : import d'une carte du fonds et lecture.
+
+## Les fichiers
+
+Dans `data/cours/<cours>/trame/` (à côté de `cours.yaml`) :
+
+- `fonds.yaml` — notions (une par section de la source), modules (prérequis, « un rappel suffit pour », approches et variantes), objectifs (identifiants `obj-xx.yy` des banques de questions, origine : fonds ou version) ;
+- `cadres.yaml` — ce que chaque école impose (séances, volumes, HANP, crédits, cours d'avant et d'après) ;
+- `versions/<id>.yaml` — ce qu'une version fait de chaque notion et de chaque module : un des huit statuts (cours, TD, autonomie programmée, autonomie libre exigible ou non, survolé, évoqué, impasse), les exceptions (« sauf »), l'approche ou la variante retenue ;
+- `import_signalements.yaml` — ce que l'import n'a pas su lire.
+
+Une version ne recopie rien du fonds : elle en cite les notions, modules et objectifs par leur identifiant.
+
+## Importer une carte du fonds
+
+La carte du fonds est un classeur Excel (onglets Carte du fonds, Modules, Objectifs, Cadres, Trame …, Sous-sections). L'import est ponctuel : il lit le classeur une fois et ne remplace pas une trame existante sans `--remplacer`.
+
+```
+python scripts/trameforge/import_carte.py data/cours/<cours>/<carte>.xlsx [--remplacer]
+```
+
+## Voir la trame
+
+Écran **Cours** de l'atelier, bouton **Trame du cours** (page à part, en lecture) :
+
+- **Une version** — les modules de la version rangés selon leurs prérequis, colorés par statut (une couleur par famille, rayé = non exigible). À gauche, ce qui est pris ailleurs : vu dans le cours précédent (en entier ou en partie) ou absent. Flèches : la couleur dit l'état (gris traité, rouge manquant), le trait dit ce que la version fournit du prérequis (plein : le module entier ; tirets : un sous-module d'approche ou de variante ; pointillés : un simple rappel, seulement si le module n'est pas traité en entier). Un module en impasse n'exige rien. Survoler un module montre ses liens et son détail.
+- **Toutes les versions** — modules en lignes, versions en colonnes ; deux en-têtes cliqués donnent ce qui change de l'une à l'autre.
+- **Compléter le fonds** — les notions sans module, les approches et variantes qui attendent leurs sous-sections, les signalements de l'import.
+
+**Exporter en Excel** écrit `trame/export_trame.xlsx` (modules × versions, notions × versions, objectifs, approches et variantes, cadres, signalements) pour relire hors de l'atelier ou partager. Ce fichier n'est pas relu par l'import.
+
+Commande : `python scripts/trameforge/trame.py <cours> [--exporter]`.

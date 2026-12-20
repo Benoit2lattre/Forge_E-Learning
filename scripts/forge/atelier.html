@@ -717,7 +717,9 @@ async function cours() { const g = ++GEN;   /* page en cours : une page quittée
   sel.value = actif || opt("cours_vu", COURS.cours[0].nom); if (sel.selectedIndex < 0) sel.selectedIndex = 0;
   const zone = el("div", {});
   sel.onchange = () => { garder("cours_vu", sel.value); ficheCours(zone, sel.value); };
-  principal(g).append(el("div", { class: "barre" }, el("label", {}, "Cours", sel), nouveau, ranger), zone);
+  const trame = el("button", { class: "btn second", type: "button", title: "Voir la trame du cours (fonds, cadres, versions) en lecture ; il faut d'abord importer la carte du fonds",
+    onclick: () => window.open(avecTheme(`/trame?cours=${encodeURIComponent(sel.value)}&j=${encodeURIComponent(JETON)}`), "_blank") }, "Trame du cours");
+  principal(g).append(el("div", { class: "barre" }, el("label", {}, "Cours", sel), nouveau, ranger, trame), zone);
   ficheCours(zone, sel.value);
 }
 async function actionCours(params, ok) {

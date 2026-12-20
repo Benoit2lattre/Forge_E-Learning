@@ -6,6 +6,12 @@ Chaque outil a son propre numéro de version (voir la page « État des outils �
 
 Premier essai réel de la traduction de bout en bout : un module d'un cours de mécanique des milieux continus traduit en anglais (capsule, questions, exercices), relu, déposé dans Moodle et joué dans les deux langues. Les défauts relevés ont été corrigés dans les outils, pour tous les cas, plutôt que dans ce module.
 
+### TrameForge 0.1 — importer une carte du fonds, voir la trame
+
+- **Import** ponctuel d'une carte du fonds (classeur) vers `data/cours/<cours>/trame/` : fonds (notions, modules, objectifs, approches et variantes), cadres, une version par colonne de cadre, signalements (`scripts/trameforge/import_carte.py`).
+- **Trame du cours** (bouton de l'écran Cours, page en lecture) : une version en entier (graphe des prérequis, flèches selon l'état et ce que la version fournit), toutes les versions (modules × versions, comparaison de deux versions), compléter le fonds (notions sans module, approches sans sous-sections).
+- **Exporter en Excel** la trame pour la relire ou la partager (`trame/export_trame.xlsx`).
+
 ### Atelier Forge 0.6 — organiser une capsule, annoncer avant de lancer
 
 - **Organiser la capsule** (nouvel écran, bouton de l'écran Capsules) : à gauche les diaporamas de la capsule et leurs diapositives (vignette, « dans B-S2 », « hors du plan », « nouvelle »), à droite le plan. Ajouter ou retirer un diaporama ; insérer, déplacer (glisser, ◀ ▶, « vers la section… ») ou retirer une diapositive ; couper une section là où le propos change, réunir, créer ; titres modifiables, durée pour information. Questions de fin de section visibles (combien la banque en trouve, lesquelles), tirages et exercices déplacés un par un ; une section nouvelle reçoit un tirage sur `cap-mxx-<son identifiant>`. État de chaque diapositive (à reprendre, sans texte, à relire) et numéros à reprendre prêts à copier. Une section change de partie ou devient un approfondissement (partie annexe appelée depuis une section). Enregistrer n'écrit que `chapitre.yaml` ; l'onglet se relit seul au retour si le chapitre a changé (reprise, relecture) et refuse d'écraser un chapitre modifié entre-temps.

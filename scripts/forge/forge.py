@@ -13,6 +13,7 @@ Routes :
   GET  /api/exoforge/fiches   fiches ExoForge trouvées (exemples et data/exoforge)
   GET  /api/capsules          capsules de data/capsuleforge
   GET  /api/capsule/<nom>     état d'une capsule, section par section (``capsules.detail``)
+  GET  /trame?cours=<nom>      trame du cours en lecture (TrameForge) ; GET /api/trame?cours=<nom>, POST /api/trame/exporter {cours}
   GET  /api/quizforge/classeurs, /api/diagforge/dossiers   listes des écrans Questions et Bilans
   GET  /api/reglages          réglages de l'atelier (data/_atelier/reglages.json)
   GET  /api/taches            résumé des tâches de la séance
@@ -49,6 +50,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "commun"))
 sys.path.insert(0, str(ICI.parent / "capsuleforge"))
+sys.path.insert(0, str(ICI.parent / "trameforge"))
 import capsules as C              # noqa: E402
 import questions_bilans as QB      # noqa: E402
 import cours as K                  # noqa: E402
@@ -1379,6 +1381,8 @@ def gestionnaire(at: Atelier):
                 return self._dist(chemin[6:])
             if chemin in ("/organiser", "/organiser.html"):    # organiser une capsule (page à part, même serveur)
                 return self._envoyer(200, (ICI / "organiser.html").read_bytes(), TYPES[".html"])
+            if chemin in ("/trame", "/trame.html"):            # trame d'un cours, en lecture (TrameForge)
+                return self._envoyer(200, (ICI.parent / "trameforge" / "trame.html").read_bytes(), TYPES[".html"])
             if chemin.startswith("/capsule-media/"):           # vignettes de l'organisation d'une capsule
                 import organiser as ORG
                 from urllib.parse import unquote
@@ -1410,6 +1414,14 @@ def gestionnaire(at: Atelier):
                 return self._json({"ok": True, "capsules": at.filtre(C.liste(), "dossier"), "actif": at.cours_actif()})
             if chemin == "/api/cours":
                 return self._json(at.cours_liste())
+            if chemin == "/api/trame":
+                import trame as TR
+                from urllib.parse import unquote
+                q = dict(x.split("=", 1) for x in (url.query or "").split("&") if "=" in x)
+                try:
+                    return self._json(TR.lire(unquote(q.get("cours") or "")))
+                except (ValueError, OSError) as e:
+                    return self._json({"ok": False, "message": str(e)})
             if chemin == "/api/organiser":
                 import organiser as ORG
                 from urllib.parse import unquote
@@ -1501,6 +1513,13 @@ def gestionnaire(at: Atelier):
                     return self._json(at.tester_micro(p))
                 if chemin == "/api/ouvrir":
                     return self._json(at.ouvrir(p))
+                if chemin == "/api/trame/exporter":
+                    import trame as TR
+                    try:
+                        f = TR.exporter(str(p.get("cours") or ""))
+                    except (ValueError, OSError) as e:
+                        return self._json({"ok": False, "message": str(e)})
+                    return self._json({"ok": True, "chemin": str(f.relative_to(RACINE)).replace("\\", "/")})
                 if chemin == "/api/cours":
                     return self._json(at.cours_action(p))
                 if chemin == "/api/organiser":

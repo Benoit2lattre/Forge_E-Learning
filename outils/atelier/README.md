@@ -45,6 +45,10 @@ L'écran **Cours** montre la fiche du cours choisi (titre, domaine, langues, ét
 
 En ligne de commande : `python scripts/forge/cours.py liste`, `montrer <nom>`, `verifier [<nom>]`, `proposer <nom>`. Formats : [cours.yaml](FORMAT_cours.md), [registre.yaml et version.yaml](FORMAT_registre.md), [glossaire.yaml](FORMAT_glossaire.md).
 
+### Trame du cours
+
+Le bouton **Trame du cours** ouvre, dans un onglet à part, la trame du cours en lecture (fonds, cadres, versions) si elle a été importée : voir `outils/trameforge/README.md`.
+
 ### Traduire le cours
 
 Certains textes n'appartiennent ni à une capsule, ni à une question, ni à un exercice : le titre du cours, sa description, ses objectifs, et les textes de ses éditions (mentions, pied de page). Et une traduction change les mots, jamais les adresses : un lien vers Wikipédia en français reste en français. Pour chaque langue du cours (fiche du cours, champ « Langues »), le bouton « Traduire le cours (EN) » ouvre un relecteur : les textes du cours, puis chaque lien trouvé dans ses capsules, questions et exercices, avec les textes qui le portent. Pour une page Wikipédia, l'outil propose la page équivalente donnée par Wikipédia (lien entre langues de l'article ; une section n'est pas reprise : vérifiez). Une adresse laissée vide reste la même.

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Trame du cours — TrameForge</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/static/identite/icones/atelierforge_icone_jour_32.png">
+<style>
+:root{--ink:#1d2433;--mute:#5b6577;--line:#d9dee7;--bg:#f7f8fa;--card:#fff;--navy:#1f3a5f;--info:#f2f5f9;color-scheme:light}
+:root.nuit{--ink:#e6e2d8;--mute:#9aa6a4;--line:#36414a;--bg:#161b1f;--card:#1f262b;--navy:#0f1418;--info:#2a343c;color-scheme:dark}
+.nuit .matrice td.m,.nuit .notion{background:var(--card)}.nuit .matrice tr.groupe td{background:#2a343c}.nuit .note{background:#3a2a1c;border-color:#6b4a26}.nuit svg text.lib{fill:#e6e2d8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:18px 28px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.85}
+main{max-width:1250px;margin:0 auto;padding:20px 24px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:18px 0}
+h2{margin:0 0 6px;font-size:18px}h3{font-size:15px;margin:16px 0 6px}.mute{color:var(--mute)}
+.legende{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;margin:10px 0}
+.legende span{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.fam{font-weight:600;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em;grid-column:1/-1;margin-top:6px}
+.pastille{width:28px;height:18px;border-radius:4px;border:1px solid #0003;display:inline-block;flex:none}
+select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line)}
+.bandeau{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:10px 0}
+.chiffre{font-size:13px;color:var(--mute)}.chiffre b{font-size:16px;color:var(--ink)}
+.barre{display:flex;height:16px;border-radius:8px;overflow:hidden;min-width:320px;border:1px solid var(--line)}
+svg text{font-family:system-ui,sans-serif}
+.matrice{border-collapse:collapse;font-size:13px}.matrice th,.matrice td{border:1px solid #fff;padding:0}
+.matrice th.v{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;padding:6px 2px;height:150px;text-align:left;white-space:nowrap}
+.matrice td.m{padding:3px 8px;white-space:nowrap;background:#fff;border-bottom:1px solid var(--line)}
+.matrice td.c{width:36px;height:24px;text-align:center;font-size:11px;font-weight:600}
+.matrice tr.groupe td{background:#eef1f6;font-weight:600;padding:4px 8px}
+.coin{position:relative}.coin::after{content:"";position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:#e8590c;border:1px solid #fff}
+.lgf{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:4px 18px;font-size:13px;margin:8px 0}.lgf span{display:flex;align-items:center;gap:8px}
+.choix{font-size:12px;color:#8a4b00}
+.note{background:#fff8e6;border:1px solid #f1d58a;border-radius:8px;padding:10px 14px;font-size:14px}
+#info{min-height:48px;font-size:14px;background:var(--info);border-radius:8px;padding:8px 12px;margin-top:8px}
+.chap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0}.chap b{width:80px;font-size:13px}
+.notion{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:#fff}
+.notion.libre{border:2px solid #d62828;color:#a11}.notion i{font-style:normal;color:var(--mute)}
+.fait{color:#1b7f3b;font-weight:600}
+ol.q li{margin:6px 0}
+
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header .t{flex:1;min-width:260px}
+header button{font:inherit;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:4px 12px;cursor:pointer}
+header button.principal{background:#E0B989;border-color:#E0B989;color:#14213D;font-weight:600}
+nav.onglets{display:flex;gap:6px;margin:14px 0 0}nav.onglets button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px 8px 0 0;padding:6px 14px;cursor:pointer}
+nav.onglets button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.vue[hidden]{display:none}#message{margin:10px 0}
+details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px;margin:3px 0}
+</style></head><body>
+<header><div class="t"><h1 id="titre">Trame du cours</h1><p id="sous">Lecture seule : la trame vient de l'import de la carte du fonds.</p></div>
+<button id="b-export" class="principal" title="Écrire trame/export_trame.xlsx et l'ouvrir">Exporter en Excel</button>
+<button id="b-theme" title="Thème clair ou sombre">◐</button></header>
+<main>
+<div id="message"></div>
+<nav class="onglets" role="tablist">
+<button role="tab" data-vue="v1" aria-selected="true">Une version</button>
+<button role="tab" data-vue="v2" aria-selected="false">Toutes les versions</button>
+<button role="tab" data-vue="v3" aria-selected="false">Compléter le fonds</button>
+<button role="tab" data-vue="leg" aria-selected="false">Statuts</button></nav>
+<div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
+<p class="mute">Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
+<div class="legende" id="legende"></div>
+<p class="mute" style="font-size:13px"><span style="display:inline-block;width:22px;height:5px;border-radius:2px;background:#e8a33d;vertical-align:middle"></span> petite bande en bas d'un module (point orange dans un coin dans « Toutes les versions ») : une partie du module (notion ou objectif) a un autre statut, dans la couleur de ce statut · <span class="choix">⇄</span> : une approche ou une variante est à choisir.</p>
+</section>
+
+</div>
+<div class="vue" id="v1"><section><h2>Une version en entier</h2>
+<p class="mute">Seuls les modules de la version sont dans le graphe, rangés selon leurs prérequis. Ce qui vient d'ailleurs est à gauche, dans la colonne « Pris ailleurs » : <b>vu dans le cours précédent</b> (gris, sans alerte) ou <b>manquant</b> (rouge). Les flèches redondantes (A→C quand A→B→C existe) sont retirées, et l'ordre vertical limite les croisements. </p>
+<div class="lgf" id="lgf"></div>
+<div class="bandeau"><label>Version : <select id="choixVersion"></select></label>
+<div class="chiffre" id="cadre"></div></div>
+<div class="bandeau"><div class="barre" id="barre"></div><div class="chiffre" id="compte"></div></div>
+<div id="graphe"></div>
+<div id="info" class="mute">Survole un module pour voir son détail et ses liens (les autres s'estompent).</div>
+</section>
+
+</div>
+<div class="vue" id="v2" hidden><section><h2>Le plan complet, avec les versions dessus</h2>
+<p class="mute">Tous les modules du fonds en lignes, les versions en colonnes. Clique sur deux en-têtes pour voir ce qui change.</p>
+<div style="overflow-x:auto"><table class="matrice" id="matrice"></table></div>
+<div id="compare" class="note" style="margin-top:12px">Clique sur l'en-tête de deux versions pour voir ce qui change de l'une à l'autre.</div>
+</section>
+
+</div>
+<div class="vue" id="v3" hidden><section><h2>Compléter le fonds : les associations qui manquent</h2>
+<p class="mute">Pour remplir le tableau des notions, pas pour lire une version. Chaque notion de Salençon (et H.1 à H.4) avec le ou les modules qui la couvrent ; <b style="color:#a11">en rouge</b>, celles qui ne sont rattachées à aucun module. En dessous, les approches et variantes qui attendent leurs sous-sections.</p>
+<div id="notions"></div>
+<h3>Approches et variantes à compléter</h3>
+<div id="choix"></div>
+</section>
+
+<section><details class="sig"><summary id="sig-titre">Signalements de l'import</summary><ul id="sig"></ul></details></section></div>
+</main>
+<script>
+const PARAMS=new URLSearchParams(location.search);const $=id=>document.getElementById(id);
+const JETON=(()=>{const j=PARAMS.get("j");try{if(j)sessionStorage.setItem("forge-jeton",j);return j||sessionStorage.getItem("forge-jeton")||""}catch(e){return j||""}})();
+(()=>{let v=PARAMS.get("theme");try{if(v==="nuit"||v==="jour")localStorage.setItem("trame-theme",v);else v=localStorage.getItem("trame-theme")}catch(e){}
+ document.documentElement.classList.toggle("nuit",v?v==="nuit":matchMedia("(prefers-color-scheme: dark)").matches)})();
+$("b-theme").onclick=()=>{const n=document.documentElement.classList.toggle("nuit");try{localStorage.setItem("trame-theme",n?"nuit":"jour")}catch(e){}};
+async function api(chemin,corps){const r=await fetch(chemin,corps===undefined?{headers:{"X-Jeton":JETON}}:{method:"POST",headers:{"Content-Type":"application/json","X-Jeton":JETON},body:JSON.stringify(corps)});
+ try{return await r.json()}catch(e){return {ok:false,message:"réponse illisible du serveur"}}}
+function dire(t,err){const m=$("message");m.textContent=t||"";m.className=err?"note":"";}
+document.querySelectorAll("nav.onglets button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav.onglets button").forEach(x=>x.setAttribute("aria-selected",x===b));
+ document.querySelectorAll(".vue").forEach(v=>v.hidden=v.id!==b.dataset.vue)});
+const COURS=PARAMS.get("cours")||"";
+$("b-export").onclick=async()=>{$("b-export").disabled=true;dire("Export en cours…");const r=await api("/api/trame/exporter",{cours:COURS});$("b-export").disabled=false;
+ if(!r.ok)return dire(r.message||"Export impossible.",true);dire("Écrit : "+r.chemin);const o=await api("/api/ouvrir",{chemin:r.chemin});if(!o.ok)dire("Écrit : "+r.chemin+" (ouverture impossible : "+(o.message||"")+")",true)};
+(async()=>{if(!COURS)return dire("Aucun cours indiqué : ouvrez la trame depuis l'écran Cours de l'atelier.",true);
+ const D=await api("/api/trame?cours="+encodeURIComponent(COURS));if(!D.ok)return dire(D.message||"Lecture impossible.",true);
+ $("titre").textContent="Trame du cours "+COURS;$("sous").textContent="Lecture seule · "+D.dossier+(D.origine?" · "+D.origine:"");document.title="Trame "+COURS+" — TrameForge";
+ D.versions.forEach(v=>v.cadre.charge=v.cadre.charge_h);
+ $("sig-titre").textContent=`Signalements de l'import (${D.signalements.length})`;$("sig").replaceChildren(...D.signalements.map(t=>{const li=document.createElement("li");li.textContent=t;return li}));
+ demarrer(D)})();
+function demarrer(D){
+const ST={
+ "cours":{c:"#1f3a5f",t:"#fff",a:"C",f:"En classe"},
+ "TD":{c:"#5b8fd6",t:"#fff",a:"TD",f:"En classe"},
+ "autonomie programmée":{c:"#0f766e",t:"#fff",a:"AP",f:"En autonomie"},
+ "autonomie libre, exigible":{c:"#4caf50",t:"#fff",a:"AL",f:"En autonomie"},
+ "autonomie libre, non exigible":{c:"#4caf50",t:"#fff",a:"AL·",r:1,f:"En autonomie"},
+ "survolé":{c:"#e8a33d",t:"#1d2433",a:"sv",f:"En marge du programme"},
+ "évoqué":{c:"#e8a33d",t:"#1d2433",a:"év",r:1,f:"En marge du programme"},
+ "impasse":{c:"#d4d4d4",t:"#555",a:"—",f:"Hors programme"}};
+const ORDRE=["cours","TD","autonomie programmée","autonomie libre, exigible","autonomie libre, non exigible","survolé","évoqué","impasse"];
+const raye=c=>`repeating-linear-gradient(135deg,${c} 0 5px,#ffffff 5px 8px)`;
+const fond=s=>ST[s].r?raye(ST[s].c):ST[s].c;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// légende
+(()=>{const l=document.getElementById("legende");let fam="";ORDRE.forEach(s=>{if(ST[s].f!==fam){fam=ST[s].f;const h=document.createElement("div");h.className="fam";h.textContent=fam;l.appendChild(h)}
+ const e=document.createElement("span");e.innerHTML=`<i class="pastille" style="background:${fond(s)}"></i>${esc(s)}`;l.appendChild(e)})})();
+const mods=D.modules.filter(m=>m.id!=="histoire");const byNum={},byId={};mods.forEach(m=>{byNum[m.num]=m;byId[m.id]=m});
+// prérequis : par morceau (« 7 ; 8 si déduite du lagrangien ; 8 ou 9 »), avec condition et alternatives ;
+// « un rappel suffit pour » : seulement le numéro en tête de chaque morceau (« 7 : dérivée convective (7.1)… » → 7)
+mods.forEach(m=>{m.liens={};const rap=new Set();String(m.rappel||"").split(";").forEach(x=>{(x.split(":")[0].match(/\b\d+\b/g)||[]).forEach(n=>rap.add(+n))});
+ String(m.prer||"").split(";").forEach(seg=>{const nums=(seg.match(/\b\d+\b/g)||[]).map(Number).filter(n=>byNum[n]&&n!==m.num);
+  const cond=/\bsi\b|selon|en transformations|approche/i.test(seg);const alt=/\bou\b/.test(seg)&&nums.length>1?nums.map(n=>byNum[n].id):null;
+  nums.forEach(n=>{const id=byNum[n].id;if(!m.liens[id])m.liens[id]={cond,alt,rappel:rap.has(n)}})});
+ m.pre=Object.keys(m.liens)});
+const sel=document.getElementById("choixVersion");
+D.versions.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v.titre;if(i===0)o.selected=true;sel.appendChild(o)});
+const present=s=>s&&s!=="impasse";
+function precedente(v){const a=String(v.cadre.avant||"");return D.versions.filter(w=>w!==v&&a&&a.split(/[;,]| ou |\(/).some(x=>x.trim()&&w.titre.includes(x.trim())))}
+function dessine(){
+ const v=D.versions[sel.value];const c=v.cadre;const prev=precedente(v);
+ document.getElementById("cadre").innerHTML=`<b>${esc(c.ecole||"")}</b> · ${c.seances??"?"} séances · ${c.ects??"?"} ECTS · charge ${c.charge??"?"} h`+(c.avant?` · fait suite à ${esc(c.avant)}`:"")+(c.apres?` · suivi de ${esc(c.apres)}`:"");
+ const cnt={};Object.values(v.modules).forEach(e=>cnt[e.statut]=(cnt[e.statut]||0)+1);
+ const b=document.getElementById("barre");b.innerHTML="";ORDRE.forEach(s=>{if(cnt[s]){const e=document.createElement("div");e.style.cssText=`flex:${cnt[s]};background:${fond(s)}`;e.title=`${s} : ${cnt[s]}`;b.appendChild(e)}});
+ const hors=mods.length-Object.keys(v.modules).length;
+ document.getElementById("compte").innerHTML=ORDRE.filter(s=>cnt[s]).map(s=>`${ST[s].a} <b>${cnt[s]}</b>`).join(" · ")+(hors?` · hors de cette version <b>${hors}</b>`:"");
+ // noeuds de la version (tous statuts, impasse comprise) ; prérequis externes
+ const dans=mods.filter(m=>v.modules[m.id]);const ids=new Set(dans.map(m=>m.id));
+ // pris ailleurs : vu en entier, ou seulement en partie (une partie du module en impasse, le reste traité : « sauf »)
+ const ext={};dans.filter(m=>present(v.modules[m.id].statut)).forEach(m=>m.pre.forEach(p=>{if(!ids.has(p)){const ent=prev.find(w=>present(w.modules[p]?.statut));
+  const par=!ent&&prev.find(w=>{const e=w.modules[p];return e&&e.sauf&&Object.values(e.sauf).some(present)});
+  ext[p]=ent?{ou:ent.titre}:par?{ou:par.titre,partiel:true}:{manque:true}}}));
+ // réduction transitive dans la version
+ const pre={};dans.forEach(m=>pre[m.id]=m.pre.filter(p=>ids.has(p)));
+ const anc={};function A(id){if(anc[id])return anc[id];const s=new Set();pre[id].forEach(p=>{s.add(p);A(p).forEach(x=>s.add(x))});return anc[id]=s}
+ dans.forEach(m=>{pre[m.id]=pre[m.id].filter(p=>!pre[m.id].some(q=>q!==p&&A(q).has(p)))});
+ const prof={};function P(id){if(prof[id]!=null)return prof[id];prof[id]=0;let d=1;pre[id].forEach(p=>d=Math.max(d,P(p)+1));return prof[id]=d}
+ dans.forEach(m=>P(m.id));Object.keys(ext).forEach(id=>prof[id]=0);
+ const ncol=Math.max(...Object.values(prof))+1;const cols=[...Array(ncol)].map(()=>[]);
+ Object.keys(ext).forEach(id=>cols[0].push(id));dans.forEach(m=>cols[prof[m.id]].push(m.id));
+ const tousPre=id=>ext[id]?[]:byId[id].pre.filter(p=>ids.has(p)||ext[p]);
+ // ordre : barycentre (deux passes)
+ cols.forEach(cl=>cl.sort((a,b)=>byId[a].num-byId[b].num));
+ for(let it=0;it<4;it++){for(let k=1;k<ncol;k++){const rang={};cols[k-1].forEach((id,i)=>rang[id]=i);cols.slice(0,k).flat().forEach(()=>0);
+  const r2={};cols.slice(0,k).forEach(cl=>cl.forEach((id,i)=>r2[id]=i));
+  cols[k].sort((a,b)=>{const ba=tousPre(a).map(p=>r2[p]??0),bb=tousPre(b).map(p=>r2[p]??0);const m=x=>x.length?x.reduce((s,y)=>s+y,0)/x.length:99;return m(ba)-m(bb)})}}
+ const W=128,H=50,GX=34,GY=10,X0=10;const maxRow=Math.max(...cols.map(c=>c.length));
+ const pos={};cols.forEach((cl,k)=>cl.forEach((id,i)=>pos[id]={x:X0+k*(W+GX)+(k?20:0),y:28+i*(H+GY)}));
+ const SW=X0+ncol*(W+GX)+20,SH=40+maxRow*(H+GY);
+ let s=`<svg width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}"><defs>${ORDRE.filter(x=>ST[x].r).map((x,i)=>`<pattern id="r${i}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="5" height="8" fill="${ST[x].c}"/></pattern>`).join("")}
+ ${Object.entries(ETAT).map(([k,F])=>`<marker id="m_${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L8,4L0,8z" fill="${F.c}"/></marker>`).join("")}</defs>`;
+ const rayId=x=>"r"+ORDRE.filter(y=>ST[y].r).indexOf(x);
+ if(Object.keys(ext).length)s+=`<text x="${X0}" y="16" font-size="11.5" fill="#5b6577" font-weight="600">PRIS AILLEURS</text>`;
+ s+=`<text x="${X0+(W+GX)+20}" y="16" font-size="11.5" fill="#5b6577" font-weight="600">DANS CETTE VERSION →</text>`;
+ const arcs=[];dans.forEach(m=>tousPre(m.id).filter(p=>ext[p]||pre[m.id].includes(p)).forEach(p=>{const k=genre(m,p,v,ext);if(k)arcs.push({a:p,z:m.id,k})}));
+ // ports : les arrivées (et les départs) d'un même module sont étalées sur son bord au lieu d'être superposées
+ const port=(cle,tri)=>{const g={};arcs.forEach(r=>(g[r[cle]]=g[r[cle]]||[]).push(r));Object.values(g).forEach(l=>{l.sort(tri);l.forEach((r,i)=>r[cle+"y"]=H*(i+1)/(l.length+1))})};
+ port("z",(r,q)=>pos[r.a].y-pos[q.a].y);port("a",(r,q)=>pos[r.z].y-pos[q.z].y);
+ arcs.forEach(r=>{const a=pos[r.a],z=pos[r.z],E=ETAT[r.k.e],T=TYPE[r.k.t];const y1=a.y+r.ay,y2=z.y+r.zy;
+  s+=`<path class="arc" data-a="${r.a}" data-z="${r.z}" d="M${a.x+W},${y1} C${a.x+W+GX/2},${y1} ${z.x-GX/2},${y2} ${z.x},${y2}" fill="none" stroke="${E.c}" stroke-width="${E.w}" ${T.d?`stroke-dasharray="${T.d}"`:""} marker-end="url(#m_${r.k.e})"><title>${esc(E.t+" — "+T.t)}</title></path>`});
+ cols.flat().forEach(id=>{const m=byId[id],P=pos[id],e=v.modules[id],x=ext[id];
+  let fill,tc="#1d2433",stroke="#0003",dash="";
+  if(x){const gs=dans.filter(m=>m.liens[id]).map(m=>genre(m,id,v,ext));const vraiManque=gs.some(g=>g&&g.e==="manque");
+   fill=x.manque?"#fff":"#eef0f3";stroke=x.manque?(vraiManque?"#d62828":"#9aa3b2"):"#b9c0cc";dash=x.manque?"":'stroke-dasharray="3 3"';tc=x.manque?(vraiManque?"#a11":"#5b6577"):"#5b6577"}
+  else{fill=ST[e.statut].r?`url(#${rayId(e.statut)})`:ST[e.statut].c;tc=ST[e.statut].r?"#1d2433":ST[e.statut].t}
+  s+=`<g class="noeud" data-m="${id}"><rect x="${P.x}" y="${P.y}" width="${W}" height="${H}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${x&&x.manque?2:1}" ${dash}/>`;
+  const lab=ST[e?.statut]?.r?`<rect x="${P.x+4}" y="${P.y+5}" width="${W-8}" height="${H-10}" rx="5" fill="#fff" opacity=".85"/>`:"";s+=lab;
+  s+=`<text x="${P.x+9}" y="${P.y+18}" font-size="12" font-weight="700" fill="${tc}">${m.num}${x?(x.manque?" · absent":x.partiel?" · vu en partie":" · vu avant"):""}</text>`;
+  const t=m.titre.length>19?m.titre.slice(0,18)+"…":m.titre;s+=`<text x="${P.x+9}" y="${P.y+34}" font-size="11.5" fill="${tc}">${esc(t)}</text>`;
+  if(e&&e.sauf){const l=Object.values(e.sauf);const bw=(W-16)/l.length;l.filter(st=>ST[st]).forEach((st,i,a)=>{const S=ST[st];const bw=(W-16)/a.length;s+=`<rect x="${P.x+8+i*bw}" y="${P.y+H-7}" width="${bw-2}" height="5" rx="2" fill="${S.c}" stroke="#fff" stroke-width=".8"/>`})}
+  if(e&&(m.appr.length||m.vari.length))s+=`<text x="${P.x+W-32}" y="${P.y+18}" font-size="13" fill="${ST[e.statut].t==="#fff"&&!ST[e.statut].r?"#ffd28a":"#8a4b00"}">⇄</text>`;
+  s+=`</g>`});
+ s+=`</svg>`;const g=document.getElementById("graphe");g.innerHTML=`<div style="overflow-x:auto">${s}</div>`;
+ g.querySelectorAll("g.noeud").forEach(n=>{n.addEventListener("mouseenter",()=>{info(n.dataset.m,ext);surl(g,n.dataset.m)});n.addEventListener("mouseleave",()=>surl(g,null))});
+}
+// Flèches : la couleur dit l'état (traité / manquant), le trait dit ce qu'il faut du prérequis
+// (plein : le module entier ; tirets : un sous-module, selon une approche ou une variante ; pointillés : un simple rappel).
+const ETAT={ok:{c:"#9aa3b2",w:1.4,t:"traité"},manque:{c:"#d62828",w:2.2,t:"manquant"}};
+const TYPE={module:{d:"",t:"le module entier (traité, ou qu'il faudrait traiter)"},sous:{d:"8 4",t:"un sous-module (approche ou variante)"},rappel:{d:"2 3",t:"un simple rappel (évoqué, en TD ou à l'oral) — seulement si le module n'est pas traité en entier"}};
+const SUFFIT={module:s=>present(s)&&s!=="évoqué",sous:s=>present(s),rappel:s=>present(s)};
+// Le trait dit ce que la version fournit du prérequis : le module entier (plein), un sous-module d'approche
+// ou de variante (tirets), ou seulement un rappel (pointillés). « Un rappel suffit » ne compte que si le module
+// n'est pas traité en entier dans la version ; s'il manque, le trait dit le minimum qu'il faudrait.
+function etatDans(p,v,ext){if(ext[p])return ext[p].manque?"absent":ext[p].partiel?"rappel":"entier";const e=v.modules[p];if(!e)return "absent";
+ if(SUFFIT.module(e.statut))return "entier";if(present(e.statut))return "rappel";
+ return e.sauf&&Object.values(e.sauf).some(x=>present(x))?"rappel":"absent"}
+function genre(m,p,v,ext){const l=m.liens[p];
+ if(!present(v.modules[m.id]?.statut))return null;            // module en impasse : rien à exiger de ses prérequis
+ const et=etatDans(p,v,ext);
+ if(et==="absent"&&l.alt&&l.alt.some(q=>q!==p&&etatDans(q,v,ext)!=="absent"))return null;  // « 8 ou 9 » : l'autre suffit
+ if(l.cond)return {e:et==="absent"?"manque":"ok",t:"sous"};
+ if(et==="entier")return {e:"ok",t:"module"};
+ if(et==="rappel")return {e:l.rappel?"ok":"manque",t:"rappel"};
+ return {e:"manque",t:l.rappel?"rappel":"module"}}
+function surl(g,id){g.querySelectorAll(".arc").forEach(a=>a.style.opacity=!id||a.dataset.a===id||a.dataset.z===id?1:.12);
+ const lies=new Set([id]);g.querySelectorAll(".arc").forEach(a=>{if(a.dataset.a===id)lies.add(a.dataset.z);if(a.dataset.z===id)lies.add(a.dataset.a)});
+ g.querySelectorAll("g.noeud").forEach(n=>n.style.opacity=!id||lies.has(n.dataset.m)?1:.3)}
+function info(id,ext){const v=D.versions[sel.value];const m=byId[id];const e=v.modules[id];
+ let h=`<b>${m.num}. ${esc(m.titre)}</b> — ${e?esc(e.statut):ext[id]?.manque?"prérequis absent de cette version et du cours précédent":(ext[id]?.partiel?"vu en partie dans ":"vu dans ")+esc(ext[id]?.ou)}`;
+ if(e&&e.sauf)h+=` · sauf ${Object.entries(e.sauf).map(([k,s])=>esc(k)+" : "+esc(s)).join(", ")}`;
+ if(m.appr.length)h+=`<br><span class="choix">⇄ Approches : ${m.appr.map(esc).join(" / ")}</span>`;
+ if(m.vari.length)h+=`<br><span class="choix">⇄ Variantes : ${m.vari.map(esc).join(" / ")}</span>`;
+ if(m.prer)h+=`<br>Prérequis : ${esc(m.prer)}${m.rappel?" · un rappel suffit pour "+esc(m.rappel):""}`;
+ h+=` · ${m.nobj} objectifs`;
+ if(e&&e.seance)h+=`<br>Séance : ${esc(e.seance)}`;if(e&&e.signal)h+=`<br>Signalement : ${esc(e.signal)}`;if(e&&e.reponse)h+=`<br>Ta réponse : ${esc(e.reponse)}`;
+ const i=document.getElementById("info");i.classList.remove("mute");i.innerHTML=h}
+(()=>{const l=document.getElementById("lgf");const tr=(c,w,d)=>`<svg width="40" height="10"><line x1="0" y1="5" x2="34" y2="5" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:""}/><path d="M32,1L40,5L32,9z" fill="${c}"/></svg>`;
+ let h=`<span style="grid-column:1/-1;font-weight:600">La couleur dit l'état du prérequis</span>`+Object.values(ETAT).map(E=>`<span>${tr(E.c,E.w,"")}${esc(E.t)}</span>`).join("");
+ h+=`<span style="grid-column:1/-1;font-weight:600">Le trait dit ce que la version fournit du prérequis (ou, s'il manque, le minimum qu'il faudrait)</span>`+Object.values(TYPE).map(T=>`<span>${tr("#5b6577",1.6,T.d)}${esc(T.t)}</span>`).join("");
+ h+=`<span style="grid-column:1/-1;font-weight:600">Colonne « Pris ailleurs »</span><span><i class="pastille" style="background:#eef0f3;border:1px dashed #b9c0cc"></i>vu dans le cours précédent (en entier, ou en partie)</span><span><i class="pastille" style="background:#fff;border:2px solid #d62828"></i>absent de cette version et du cours précédent</span>`;
+ h+=`<span style="grid-column:1/-1" class="mute">Un module en impasse n'exige rien : ses prérequis ne sont pas tracés.</span>`;l.innerHTML=h})();
+sel.addEventListener("change",dessine);dessine();
+// matrice
+const GROUPES=[[1,2,"Outils"],[3,10,"Cinématique et conservation de la masse"],[11,19,"Efforts et contraintes"],[20,22,"Thermodynamique et comportement"],[23,26,"Élasticité"],[27,30,"Structures et ouverture"]];
+const tb=document.getElementById("matrice");let h=`<tr><th></th>`+D.versions.map((v,i)=>`<th class="v" data-i="${i}" style="cursor:pointer">${esc(v.titre)}</th>`).join("")+`</tr>`;
+GROUPES.forEach(([a,b,n])=>{h+=`<tr class="groupe"><td colspan="${D.versions.length+1}">${esc(n)}</td></tr>`;
+ mods.filter(m=>m.num>=a&&m.num<=b).forEach(m=>{h+=`<tr><td class="m">${m.num}. ${esc(m.titre.length>44?m.titre.slice(0,43)+"…":m.titre)}${m.appr.length||m.vari.length?' <span class="choix">⇄</span>':""}</td>`;
+  D.versions.forEach(v=>{const e=v.modules[m.id];const st=e?e.statut:null;
+   h+=`<td class="c${e&&e.sauf?" coin":""}" title="${esc(v.titre)} — ${esc(m.titre)} : ${esc(st||"hors de cette version")}${e&&e.sauf?" (avec exceptions)":""}" style="background:${st?fond(st):"#fff"};color:${st?(ST[st].r?"#1d2433":ST[st].t):"#333"};${st?"":"box-shadow:inset 0 0 0 1px #e3e7ee"}">${st?`<span style="${ST[st].r?"background:#fff;border-radius:3px;padding:0 2px":""}">${ST[st].a}</span>`:""}</td>`});
+  h+=`</tr>`})});
+tb.innerHTML=h;
+let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()=>{const i=+t.dataset.i;pick=pick.includes(i)?pick.filter(x=>x!==i):[...pick,i].slice(-2);
+ tb.querySelectorAll("th.v").forEach(x=>x.style.background=pick.includes(+x.dataset.i)?"#ffe8a3":"");
+ const out=document.getElementById("compare");if(pick.length<2){out.textContent="Clique sur l'en-tête de deux versions pour voir ce qui change de l'une à l'autre.";return}
+ const [A,B]=pick.map(i=>D.versions[i]);const ch={};
+ mods.forEach(m=>{const a=A.modules[m.id]?.statut||"hors de la version",b=B.modules[m.id]?.statut||"hors de la version";if(a!==b)(ch[a+" → "+b]=ch[a+" → "+b]||[]).push(m.num)});
+ const l=Object.entries(ch).sort((x,y)=>y[1].length-x[1].length);
+ out.innerHTML=`<b>${esc(A.titre)} → ${esc(B.titre)}</b> : ${l.length?"":"aucun changement au niveau des modules"}<ul style="margin:6px 0 0">`+l.map(([k,n])=>`<li>${esc(k)} : modules ${n.join(", ")}</li>`).join("")+`</ul>`}));
+// vue 3
+(()=>{const box=document.getElementById("notions");const par={};D.notions.forEach(n=>{const k=n.ref.startsWith("Annexe")?"Annexes":n.ref.startsWith("H.")?"Hors Salençon":n.ref.split(".")[0];(par[k]=par[k]||[]).push(n)});
+ let h="";Object.entries(par).forEach(([k,l])=>{h+=`<div class="chap"><b>${esc(k)}</b>`+l.map(n=>`<span class="notion${n.mods.length?"":" libre"}" title="${esc(n.titre)}${n.ns?" — "+n.ns+" sous-sections":""}">${esc(n.ref)} <i>${n.mods.length?esc(n.mods.map(x=>x==="histoire"?"hist.":x).join(", ")):"aucun module"}</i></span>`).join("")+`</div>`});
+ const libres=D.notions.filter(n=>!n.mods.length).length;
+ box.innerHTML=`<p class="chiffre"><b>${D.notions.length-libres}</b> notions rattachées · <b style="color:#a11">${libres}</b> sans module</p>`+h;
+ document.getElementById("choix").innerHTML=`<table class="matrice"><tr><td class="m"><b>Module</b></td><td class="m"><b>Type</b></td><td class="m"><b>Chemin</b></td><td class="m"><b>Objectifs</b></td><td class="m"><b>Sous-sections</b></td></tr>`+
+  D.choix.map(c=>`<tr><td class="m">${esc(c.module)}</td><td class="m">${esc(c.type)}</td><td class="m">${esc(c.nom)}</td><td class="m">${c.nobj||'<span style="color:#a11">aucun</span>'}</td><td class="m">${c.nnot?`<span class="fait">${c.nnot}</span>`:'<span style="color:#a11">à attribuer</span>'}</td></tr>`).join("")+`</table>`})();
+
+}
+</script></body></html>
