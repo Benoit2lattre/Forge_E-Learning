@@ -25,7 +25,7 @@ svg text{font-family:system-ui,sans-serif}
 .matrice td.m{padding:3px 8px;white-space:nowrap;background:#fff;border-bottom:1px solid var(--line)}
 .matrice td.c{width:36px;height:24px;text-align:center;font-size:11px;font-weight:600}
 .matrice tr.groupe td{background:#eef1f6;font-weight:600;padding:4px 8px}
-.coin{position:relative}.coin::after{content:"";position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:#e8590c;border:1px solid #fff}
+.coin{position:relative}.bandes{position:absolute;left:4px;right:4px;bottom:2px;display:flex;gap:2px}.bandes i{flex:1;height:4px;border-radius:2px;border:1px solid #fff}
 .lgf{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:4px 18px;font-size:13px;margin:8px 0}.lgf span{display:flex;align-items:center;gap:8px}
 .choix{font-size:12px;color:#8a4b00}
 .note{background:#fff8e6;border:1px solid #f1d58a;border-radius:8px;padding:10px 14px;font-size:14px}
@@ -59,7 +59,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
 <p class="mute">Le sigle en gras est celui des jauges et des cases. Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
 <div class="legende" id="legende"></div>
-<p class="mute" style="font-size:13px"><span style="display:inline-block;width:22px;height:5px;border-radius:2px;background:#e8a33d;vertical-align:middle"></span> petite bande en bas d'un module (point orange dans un coin dans « Toutes les versions ») : une partie du module (notion ou objectif) a un autre statut, dans la couleur de ce statut · <span class="choix">⇄</span> : une approche ou une variante est à choisir.</p>
+<p class="mute" style="font-size:13px"><span style="display:inline-block;width:22px;height:5px;border-radius:2px;background:#e8a33d;vertical-align:middle"></span> petite bande en bas d'un module ou d'une case (dans les deux vues) : une partie du module (notion ou objectif) a un autre statut, dans la couleur de ce statut · <span class="choix">⇄</span> : une approche ou une variante est à choisir.</p>
 </section>
 
 </div>
@@ -75,7 +75,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 
 </div>
 <div class="vue" id="v2" hidden><section><h2>Le plan complet, avec les versions dessus</h2>
-<p class="mute">Sigles et couleurs : voir la <a href="#" data-onglet="leg">légende des statuts</a>. Tous les modules du fonds en lignes, les versions en colonnes. Clique sur deux en-têtes pour voir ce qui change.</p>
+<p class="mute">Sigles et couleurs : voir la <a href="#" data-onglet="leg">légende des statuts</a>. Tous les modules du fonds en lignes, les versions en colonnes. Une petite bande en bas d'une case : une partie du module a un autre statut, dans la couleur de ce statut (détail au survol). <span class="choix">⇄</span> : une approche ou une variante est à choisir. Clique sur deux en-têtes pour voir ce qui change.</p>
 <div style="overflow-x:auto"><table class="matrice" id="matrice"></table></div>
 <div id="compare" class="note" style="margin-top:12px">Clique sur l'en-tête de deux versions pour voir ce qui change de l'une à l'autre.</div>
 </section>
@@ -240,7 +240,7 @@ const tb=document.getElementById("matrice");let h=`<tr><th></th>`+D.versions.map
 GROUPES.forEach(([a,b,n])=>{h+=`<tr class="groupe"><td colspan="${D.versions.length+1}">${esc(n)}</td></tr>`;
  mods.filter(m=>m.num>=a&&m.num<=b).forEach(m=>{h+=`<tr><td class="m">${m.num}. ${esc(m.titre.length>44?m.titre.slice(0,43)+"…":m.titre)}${m.appr.length||m.vari.length?' <span class="choix">⇄</span>':""}</td>`;
   D.versions.forEach(v=>{const e=v.modules[m.id];const st=e?e.statut:null;
-   h+=`<td class="c${e&&e.sauf?" coin":""}" title="${esc(v.titre)} — ${esc(m.titre)} : ${esc(st||"hors de cette version")}${e&&e.sauf?" (avec exceptions)":""}" style="background:${st?fond(st):"#fff"};color:${st?(ST[st].r?"#1d2433":ST[st].t):"#333"};${st?"":"box-shadow:inset 0 0 0 1px #e3e7ee"}">${st?`<span style="${ST[st].r?"background:#fff;border-radius:3px;padding:0 2px":""}">${ST[st].a}</span>`:""}</td>`});
+   h+=`<td class="c${e&&e.sauf?" coin":""}" title="${esc(v.titre)} — ${esc(m.titre)} : ${esc(st||"hors de cette version")}${e&&e.sauf?" (avec exceptions : "+esc(Object.entries(e.sauf).map(([k,x])=>k+" "+x).join(", "))+")":""}" style="background:${st?fond(st):"#fff"};color:${st?(ST[st].r?"#1d2433":ST[st].t):"#333"};${st?"":"box-shadow:inset 0 0 0 1px #e3e7ee"}">${st?`<span style="${ST[st].r?"background:#fff;border-radius:3px;padding:0 2px":""}">${ST[st].a}</span>`:""}${e&&e.sauf?`<span class="bandes">${Object.values(e.sauf).filter(x=>ST[x]).map(x=>`<i style="background:${ST[x].c}" title="${esc(x)}"></i>`).join("")}</span>`:""}</td>`});
   h+=`</tr>`})});
 tb.innerHTML=h;
 let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()=>{const i=+t.dataset.i;pick=pick.includes(i)?pick.filter(x=>x!==i):[...pick,i].slice(-2);
