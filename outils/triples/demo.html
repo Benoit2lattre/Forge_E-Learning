@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les triplés — démonstration des avatars</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&family=Manrope:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--fond:#F4F1EC;--surface:#FFFFFF;--bord:#D8D0C2;--texte:#2A2620;--texte2:#5E564A;--marque:#2B4F4A;--marque-texte:#FFFFFF;--puce:#E8E2D8}
+:root[data-nuit="1"]{--fond:#171B1A;--surface:#222827;--bord:#3A4341;--texte:#ECE8E1;--texte2:#B3ACA0;--marque:#8FB0A9;--marque-texte:#16302C;--puce:#2E3533}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:Manrope,system-ui,sans-serif;line-height:1.5}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;color:var(--marque);margin:0}
+h1{font-size:48px}h2{font-size:30px;margin-bottom:14px}
+p{margin:0}.discret{color:var(--texte2)}
+.code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+.barre{position:sticky;top:0;z-index:2;background:var(--fond);border-bottom:1px solid var(--bord);padding:12px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center}
+.groupe{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.groupe>span{font-size:14px;color:var(--texte2);margin-right:4px}
+button,select{font:inherit;font-size:14px;color:var(--texte);background:var(--surface);border:1px solid var(--bord);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+select{border-radius:10px}
+button[aria-pressed="true"]{background:var(--marque);color:var(--marque-texte);border-color:var(--marque)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--marque);outline-offset:2px}
+.grille3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.carte{background:var(--surface);border:1.5px solid var(--bord);border-radius:22px;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.carte .nom{font-size:32px;font-weight:700}
+.carte .cote{font-style:italic;color:var(--texte2);font-size:18px}
+.bandeau{background:#2B4F4A;color:#fff;border-radius:10px;padding:22px 28px;text-align:center;font-size:20px}
+.panneau{background:var(--surface);border:1px solid var(--bord);border-radius:16px;padding:20px 24px}
+.ligne{display:flex;gap:16px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bord)}
+.ligne:last-child{border-bottom:0}
+.ligne>.titre{width:120px;flex-shrink:0;padding-top:28px;font-weight:700;color:var(--marque)}
+.cases{display:flex;flex-wrap:wrap;gap:12px}
+.case{width:104px;display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--texte2);text-align:center}
+.attitudes{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px}
+.attitude{background:var(--surface);border:1px solid var(--bord);border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.attitude .txt{flex:1 1 220px;min-width:0}
+.attitude .nom{font-weight:700;font-size:18px}
+.atelier{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.apercu{background:var(--surface);border:1px solid var(--bord);border-radius:22px;padding:24px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.reglages{flex:1 1 360px;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
+.reglages label{font-size:14px;color:var(--texte2)}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;background:var(--puce);border-radius:10px;padding:12px 14px}
+svg{display:block}
+:root[data-nuit="1"] main svg{background:#F4F1EC;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="barre" role="toolbar" aria-label="Réglages d'affichage">
+  <div class="groupe" id="choixJeu"><span>Couleurs</span></div>
+  <div class="groupe" id="choixTeinte"><span>Teinte du thème</span></div>
+  <div class="groupe"><button type="button" id="nuit" aria-pressed="false">Mode nuit</button></div>
+</div>
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Les triplés</h1>
+    <p class="discret" style="font-size:18px;max-width:900px">Une même tête-sphère pour les trois, un visage composé de pièces interchangeables (sourcils, yeux, bouche), et tout ce qui distingue un triplé reste hors du visage&#160;: sur la tête, sur le buste ou à côté.</p>
+  </header>
+
+  <section aria-labelledby="t1">
+    <h2 id="t1">Mathis, Mériem et Phil</h2>
+    <div class="grille3" id="cartes"></div>
+    <p class="bandeau" style="margin-top:24px">Trois façons de comprendre, aucune meilleure que l'autre&#160;: <strong>trouve celle qui te parle et accroche-toi à elle.</strong></p>
+  </section>
+
+  <section aria-labelledby="t2">
+    <h2 id="t2">Les pièces du visage</h2>
+    <div class="panneau" id="pieces"></div>
+  </section>
+
+  <section aria-labelledby="t3">
+    <h2 id="t3">Douze attitudes prêtes à l'emploi</h2>
+    <div class="attitudes" id="attitudes"></div>
+  </section>
+
+  <section aria-labelledby="t4">
+    <h2 id="t4">Composer un avatar</h2>
+    <div class="atelier">
+      <div class="apercu" id="apercu"></div>
+      <div class="reglages">
+        <label for="fQui">Triplé</label><select id="fQui"></select>
+        <label for="fAtt">Attitude</label><select id="fAtt"></select>
+        <label for="fS">Sourcils</label><select id="fS"></select>
+        <label for="fY">Yeux</label><select id="fY"></select>
+        <label for="fB">Bouche</label><select id="fB"></select>
+        <label for="fBuste">Cadrage</label>
+        <select id="fBuste"><option value="1">tête et buste</option><option value="0">tête seule</option></select>
+        <span></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="telecharger">Télécharger le SVG</button>
+          <button type="button" id="copier">Copier la commande</button>
+        </div>
+        <label>Commande</label><pre class="code" id="commande"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const D = {"pieces": {"bouche/B1": "  <path d=\"M104 136 Q120 152 136 136\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>", "bouche/B2": "  <path d=\"M108 141 H132\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>", "bouche/B3": "  <path d=\"M114 140 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0\" fill=\"#3A5A78\" stroke=\"#3A5A78\" stroke-width=\"2\"/>", "bouche/B4": "  <path d=\"M100 134 H140 Q140 158 120 158 Q100 158 100 134 Z\" fill=\"#3A5A78\" stroke=\"#3A5A78\" stroke-width=\"2\"/>", "bouche/B5": "  <path d=\"M112 141 a8 10 0 1 0 16 0 a8 10 0 1 0 -16 0\" fill=\"#3A5A78\" stroke=\"#3A5A78\" stroke-width=\"2\"/>", "bouche/B6": "  <path d=\"M106 144 Q113 136 121 141 T136 137\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>", "bouche/B7": "  <path d=\"M106 146 Q120 134 134 146\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>", "mathis/accessoire": "  <path d=\"M214 146 L200 232 M214 146 L230 228 M214 140 V128\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"5\"/>\n  <path d=\"M230 228 L232 238\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"214\" cy=\"146\" r=\"6\" fill=\"#E4EDF2\" stroke=\"#3A5A78\" stroke-width=\"3\"/>", "mathis/buste": "  <path d=\"M56 240 C56 196 82 172 120 172 C158 172 184 196 184 240 Z\" fill=\"#E4EDF2\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M98 174 Q120 192 142 174\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M80 196 Q75 220 77 240 M160 196 Q165 220 163 240\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M102 210 Q104 204 110 204 H140 M113 204 V230 M131 204 Q128 226 138 229\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"10\"/>\n  <path d=\"M102 210 Q104 204 110 204 H140 M113 204 V230 M131 204 Q128 226 138 229\" fill=\"none\" stroke=\"#A8C4D6\" stroke-width=\"5\"/>", "mathis/coiffe": "  <path d=\"M52 58 C52 2 188 2 188 58 Q120 44 52 58 Z\" fill=\"#3A5A79\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M120 12 V34 M86 18 Q96 30 98 48 M154 18 Q144 30 142 48\" fill=\"none\" stroke=\"#E4EDF3\" stroke-width=\"3\"/>\n  <path d=\"M104 52 Q104 32 120 32 Q136 32 136 52 Q120 49 104 52 Z\" fill=\"#E4EDF2\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M107 44 H133\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <circle cx=\"120\" cy=\"9\" r=\"5\" fill=\"#3A5A79\" stroke=\"#3A5A78\" stroke-width=\"3\"/>", "meriem/accessoire": "  <g transform=\"translate(-8 2) rotate(25 215 200)\">\n    <rect x=\"210\" y=\"176\" width=\"10\" height=\"58\" rx=\"5\" fill=\"#3A5A78\"/>\n    <path d=\"M220 157.34 A10 10 0 1 1 210 157.34\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"9\" stroke-linecap=\"butt\"/>\n  <\/g>", "meriem/buste": "  <path d=\"M56 240 C56 196 82 172 120 172 C158 172 184 196 184 240 Z\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M120 182 V240\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M102 174 L110 194 L120 180 Z M138 174 L130 194 L120 180 Z\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M156.47 208.95 L160.72 209.32 L160.72 214.68 L156.47 215.05 L156.14 215.83 L158.89 219.1 L155.1 222.89 L151.83 220.14 L151.05 220.47 L150.68 224.72 L145.32 224.72 L144.95 220.47 L144.17 220.14 L140.9 222.89 L137.11 219.1 L139.86 215.83 L139.53 215.05 L135.28 214.68 L135.28 209.32 L139.53 208.95 L139.86 208.17 L137.11 204.9 L140.9 201.11 L144.17 203.86 L144.95 203.53 L145.32 199.28 L150.68 199.28 L151.05 203.53 L151.83 203.86 L155.1 201.11 L158.89 204.9 L156.14 208.17 Z\" fill=\"#3A5A78\" stroke=\"#3A5A78\" stroke-width=\"1.5\"/>\n  <circle cx=\"148\" cy=\"212\" r=\"3.5\" fill=\"#A8C4D6\"/>", "meriem/coiffe": "  <path d=\"M45 82 V62 C45 26 76 14 120 14 C164 14 195 26 195 62 V82\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"12\"/>\n  <path d=\"M45 82 V62 C45 26 76 14 120 14 C164 14 195 26 195 62 V82\" fill=\"none\" stroke=\"#E4EDF2\" stroke-width=\"4\"/>\n  <path d=\"M55 76 H38 Q26 78 26 90 L30 118 Q32 128 44 128 H55 Z\" fill=\"#3A5A79\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M185 76 H202 Q214 78 214 90 L210 118 Q208 128 196 128 H185 Z\" fill=\"#3A5A79\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <rect x=\"54\" y=\"92\" width=\"7\" height=\"16\" rx=\"3\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <rect x=\"179\" y=\"92\" width=\"7\" height=\"16\" rx=\"3\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"3\"/>", "phil/accessoire": "  <path d=\"M208 160 V182 L194 226 Q192 234 200 234 H232 Q240 234 238 226 L224 182 V160 Z\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M199 212 H233 L236 226 Q237 230 232 230 H200 Q195 230 196 226 Z\" fill=\"#A8C4D6\"/>\n  <path d=\"M204 160 H228\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <circle cx=\"222\" cy=\"146\" r=\"3\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"2.5\"/>\n  <circle cx=\"212\" cy=\"136\" r=\"2\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"2.5\"/>", "phil/buste": "  <path d=\"M56 240 C56 196 82 172 120 172 C158 172 184 196 184 240 Z\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <path d=\"M104 175 L120 206 L136 175 Z\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M98 176 L120 220 L142 176\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"4\"/>\n  <circle cx=\"120\" cy=\"230\" r=\"3.5\" fill=\"#3A5A78\"/>\n  <rect x=\"140\" y=\"206\" width=\"22\" height=\"16\" rx=\"3\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <path d=\"M148 196 V210\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"4\"/>", "phil/coiffe": "  <path d=\"M60 54 Q120 26 180 54\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>\n  <path d=\"M108 40 H132\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"5\"/>\n  <circle cx=\"96\" cy=\"40\" r=\"13\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"5\"/>\n  <circle cx=\"144\" cy=\"40\" r=\"13\" fill=\"#A8C4D6\" stroke=\"#3A5A78\" stroke-width=\"5\"/>", "sourcils/S0": "", "sourcils/S1": "  <path d=\"M77 76 Q92 72 107 76\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>\n  <path d=\"M163 76 Q148 72 133 76\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>", "sourcils/S2": "  <path d=\"M77 68 Q92 58 107 68\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>\n  <path d=\"M163 68 Q148 58 133 68\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>", "sourcils/S3": "  <path d=\"M77 70 Q92 74 107 82\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>\n  <path d=\"M163 70 Q148 74 133 82\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>", "sourcils/S4": "  <path d=\"M77 82 Q92 74 107 70\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>\n  <path d=\"M163 82 Q148 74 133 70\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>", "sourcils/S5": "  <path d=\"M77 68 Q92 58 107 68\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>\n  <path d=\"M163 76 Q148 72 133 76\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"7\"/>", "tete": "  <circle cx=\"120\" cy=\"96\" r=\"72\" fill=\"#E4EDF2\" stroke=\"#3A5A78\" stroke-width=\"4\"/>", "yeux/Y1": "  <circle cx=\"92\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"92\" cy=\"106\" r=\"9\" fill=\"#3A5A78\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"148\" cy=\"106\" r=\"9\" fill=\"#3A5A78\"/>", "yeux/Y2": "  <circle cx=\"92\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"98\" cy=\"104\" r=\"9\" fill=\"#3A5A78\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"154\" cy=\"104\" r=\"9\" fill=\"#3A5A78\"/>", "yeux/Y3": "  <circle cx=\"92\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"92\" cy=\"104\" r=\"12\" fill=\"#3A5A78\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"17\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"12\" fill=\"#3A5A78\"/>\n  <path d=\"M88 94.5 L89.76 98.24 L93.5 100 L89.76 101.76 L88 105.5 L86.24 101.76 L82.5 100 L86.24 98.24 Z M96 105.4 L96.83 107.17 L98.6 108 L96.83 108.83 L96 110.6 L95.17 108.83 L93.4 108 L95.17 107.17 Z M144 94.5 L145.76 98.24 L149.5 100 L145.76 101.76 L144 105.5 L142.24 101.76 L138.5 100 L142.24 98.24 Z M152 105.4 L152.83 107.17 L154.6 108 L152.83 108.83 L152 110.6 L151.17 108.83 L149.4 108 L151.17 107.17 Z\" fill=\"#FFFFFF\"/>", "yeux/Y4": "  <circle cx=\"92\" cy=\"104\" r=\"19\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"92\" cy=\"104\" r=\"6\" fill=\"#3A5A78\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"19\" fill=\"#FFFFFF\" stroke=\"#3A5A78\" stroke-width=\"3\"/>\n  <circle cx=\"148\" cy=\"104\" r=\"6\" fill=\"#3A5A78\"/>", "yeux/Y5": "  <path d=\"M79 109 Q92 91 105 109\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>\n  <path d=\"M135 109 Q148 91 161 109\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>", "yeux/Y6": "  <path d=\"M79 101 Q92 117 105 101\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>\n  <path d=\"M135 101 Q148 117 161 101\" fill=\"none\" stroke=\"#3A5A78\" stroke-width=\"6\"/>"}, "triples": {"mathis": {"nom": "Mathis", "cote": "côté math", "accroche": "« Une matrice, je sais faire : je choisis une base et je calcule. »", "attributs": ["casquette à l'envers", "t-shirt col rond avec π", "compas"], "couleur": "Slate2"}, "meriem": {"nom": "Mériem", "cote": "côté mécanique", "accroche": "« J'écris l'objet d'abord, en tenseurs ; la base viendra après. »", "attributs": ["casque antibruit", "chemise avec engrenage", "clé plate"], "couleur": "Terracota"}, "phil": {"nom": "Phil", "cote": "côté physique", "accroche": "« D'accord, mais à quoi ça sert ? Montrez-moi l'objet réel. »", "attributs": ["lunettes de protection relevées", "blouse", "erlenmeyer"], "couleur": "Gold"}}, "attitudes": {"bienvenue": {"nom": "Bienvenue", "code": "S1-Y1-B1", "usage": "Ouverture de séance, présentation d'une notion."}, "explique": {"nom": "J'explique", "code": "S1-Y1-B5", "usage": "Bulle d'explication, commentaire d'une étape."}, "reflechit": {"nom": "Je réfléchis", "code": "S5-Y2-B3", "usage": "Question posée à l'étudiant, temps de réflexion."}, "concentration": {"nom": "Concentration", "code": "S3-Y1-B2", "usage": "Calcul en cours, étape délicate d'une démonstration."}, "eureka": {"nom": "Eurêka", "code": "S2-Y4-B3", "usage": "Résultat inattendu, lien qui apparaît entre deux notions."}, "enthousiasme": {"nom": "Enthousiasme", "code": "S2-Y3-B4", "usage": "Bonne réponse, félicitations."}, "satisfaction": {"nom": "Satisfaction", "code": "S1-Y5-B1", "usage": "Résultat vérifié, fin de démonstration."}, "sceptique": {"nom": "Sceptique", "code": "S5-Y2-B6", "usage": "« Vraiment ? » : hypothèse à vérifier, ordre de grandeur."}, "coince": {"nom": "Ça coince", "code": "S3-Y2-B6", "usage": "Blocage, contre-exemple, cas limite."}, "piege": {"nom": "Attention, piège", "code": "S4-Y4-B7", "usage": "Erreur fréquente (avec la couleur Attention)."}, "pas_grave": {"nom": "Pas grave", "code": "S4-Y3-B1", "usage": "Après une erreur, pour encourager à recommencer."}, "pause": {"nom": "Pause", "code": "S1-Y6-B1", "usage": "Récapitulatif, respiration entre deux sections."}}, "jeux": {"_lisez_moi": "Trois teintes par avatar : trait (contours, traits du visage), demi (demi-teinte : pi, verres, liquide, chemise), fond (tête, t-shirt). Les noms sont ceux des profils LaTeX de Forge ; les valeurs hexadécimales servent quand aucun profil n'est donné.", "couleurs_de_reference": {"trait": "#3A5A78", "demi": "#A8C4D6", "fond": "#E4EDF2", "plein": "#3A5A79", "detail": "#E4EDF3", "blanc": "#FFFFFF"}, "triples": {"mathis": {"profil": "Slate2", "trait": "#3A5A78", "demi": "#A8C4D6", "fond": "#E4EDF2"}, "meriem": {"profil": "Terracota", "trait": "#A8562B", "demi": "#E3AD87", "fond": "#F6E4D6"}, "phil": {"profil": "Gold", "trait": "#8A6A1E", "demi": "#DDBE7C", "fond": "#F5E9CC"}}, "tmc": {"vert": {"profil": "Teal", "trait": "#2B4F4A", "demi": "#8FB0A9", "fond": "#DCE8E5"}, "bleu": {"profil": "Navy", "trait": "#14213D", "demi": "#8E9BB5", "fond": "#E3E7EF"}, "violet": {"profil": "Prune", "trait": "#4F2B4B", "demi": "#B996B1", "fond": "#EFE4EC"}}, "trait": {"trait": "#2A2620", "demi": "#FFFFFF", "fond": "#FFFFFF"}}};
+const NB = ' ';
+const etat = { jeu: 'triples', teinte: 'vert' };
+try { const n = localStorage.getItem('triples-nuit'); if (n !== null) document.documentElement.dataset.nuit = n; else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.nuit = '1'; } catch (e) {}
+
+function couleurs(qui) {
+  const j = D.jeux; let c;
+  if (etat.jeu === 'trait') c = { ...j.trait };
+  else if (etat.jeu === 'triples' && j.triples[qui]) c = { ...j.triples[qui] };
+  else c = { ...j.tmc[etat.teinte] };
+  c.plein = etat.jeu === 'trait' ? '#FFFFFF' : c.trait;
+  c.detail = etat.jeu === 'trait' ? c.trait : c.fond;
+  return c;
+}
+function code3(code) { const m = code.match(/[SYB]\d/g); return { S: m[0], Y: m[1], B: m[2] }; }
+function avatar(qui, code, taille, buste = true) {
+  const { S, Y, B } = code3(code), perso = !!D.triples[qui];
+  const ordre = [];
+  if (perso && buste) ordre.push(qui + '/buste');
+  ordre.push('tete', 'sourcils/' + S, 'yeux/' + Y, 'bouche/' + B);
+  if (perso) { ordre.push(qui + '/coiffe'); if (buste) ordre.push(qui + '/accessoire'); }
+  const ref = D.jeux.couleurs_de_reference, c = couleurs(qui), table = {};
+  for (const k of ['trait', 'demi', 'fond', 'plein', 'detail']) table[ref[k].toUpperCase()] = c[k];
+  const corps = ordre.map(n => '<g id="' + n.replace('/', '-') + '">' + D.pieces[n] + '</g>').join('');
+  const nom = perso ? D.triples[qui].nom : 'Visage';
+  return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (buste ? '0 0 240 240' : '34 2 172 172') + '" width="' + taille + '" height="' + taille +
+    '" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + nom + ' ' + S + '-' + Y + '-' + B + '"><title>' + nom + ' — ' + S + '-' + Y + '-' + B + '</title>' + corps + '</svg>')
+    .replace(/#[0-9A-Fa-f]{6}/g, h => table[h.toUpperCase()] || h);
+}
+function couleurNom(qui) { return couleurs(qui).trait; }
+function variantes(prefixe) { return Object.keys(D.pieces).filter(k => k.startsWith(prefixe + '/')).map(k => k.split('/')[1]); }
+
+const NOMS = { S0: 'aucun', S1: 'neutres', S2: 'levés', S3: 'froncés', S4: 'inquiets', S5: 'sceptique', Y1: 'ouverts', Y2: 'de côté', Y3: 'brillants', Y4: 'écarquillés', Y5: 'rieurs', Y6: 'fermés', B1: 'sourire', B2: 'neutre', B3: '«' + NB + 'o' + NB + '»', B4: 'rire', B5: 'parle', B6: 'moue', B7: 'triste' };
+
+function el(tag, attrs = {}, html = '') { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; }
+
+function rendreCartes() {
+  const z = document.getElementById('cartes'); z.innerHTML = '';
+  const codes = { mathis: 'S1-Y2-B1', meriem: 'S1-Y1-B5', phil: 'S5-Y1-B6' };
+  for (const [qui, t] of Object.entries(D.triples)) {
+    const c = couleurNom(qui), carte = el('div', { class: 'carte', style: 'border-color:' + c });
+    carte.innerHTML = avatar(qui, codes[qui] || 'S1-Y1-B1', 200) +
+      '<div class="nom" style="color:' + c + '">' + t.nom + '</div><div class="cote">' + t.cote + '</div>' +
+      '<p style="margin-top:8px">' + t.accroche + '</p><p class="code discret" style="margin-top:10px">' + t.attributs.join(' · ') + '</p>';
+    z.appendChild(carte);
+  }
+}
+function rendrePieces() {
+  const z = document.getElementById('pieces'); z.innerHTML = '';
+  const lignes = [['Sourcils', 'sourcils', c => c + '-Y1-B2'], ['Yeux', 'yeux', c => 'S1-' + c + '-B2'], ['Bouche', 'bouche', c => 'S1-Y1-' + c]];
+  for (const [titre, dossier, f] of lignes) {
+    const l = el('div', { class: 'ligne' }), cases = el('div', { class: 'cases' });
+    l.appendChild(el('div', { class: 'titre' }, titre));
+    for (const c of variantes(dossier)) cases.appendChild(el('div', { class: 'case' }, avatar('neutre', f(c), 88, false) + '<span class="code" style="color:var(--marque)">' + c + '</span><span>' + (NOMS[c] || '') + '</span>'));
+    l.appendChild(cases); z.appendChild(l);
+  }
+}
+function rendreAttitudes() {
+  const z = document.getElementById('attitudes'); z.innerHTML = '';
+  for (const [cle, a] of Object.entries(D.attitudes)) {
+    const b = el('div', { class: 'attitude' });
+    b.innerHTML = '<div class="txt"><div class="nom">' + a.nom + '</div><div class="code" style="color:var(--marque)">' + a.code + ' · ' + cle + '</div><p class="discret" style="font-size:14px">' + a.usage + '</p></div>' +
+      '<div style="display:flex;gap:4px">' + Object.keys(D.triples).map(q => avatar(q, a.code, 84)).join('') + '</div>';
+    z.appendChild(b);
+  }
+}
+const f = id => document.getElementById(id);
+function remplirAtelier() {
+  f('fQui').innerHTML = Object.entries(D.triples).map(([k, t]) => '<option value="' + k + '">' + t.nom + '</option>').join('') + '<option value="neutre">visage seul</option>';
+  f('fAtt').innerHTML = Object.entries(D.attitudes).map(([k, a]) => '<option value="' + k + '">' + a.nom + '</option>').join('') + '<option value="">sur mesure</option>';
+  for (const [id, d] of [['fS', 'sourcils'], ['fY', 'yeux'], ['fB', 'bouche']]) f(id).innerHTML = variantes(d).map(c => '<option value="' + c + '">' + c + ' — ' + (NOMS[c] || '') + '</option>').join('');
+  f('fAtt').addEventListener('change', () => { const a = D.attitudes[f('fAtt').value]; if (a) { const c = code3(a.code); f('fS').value = c.S; f('fY').value = c.Y; f('fB').value = c.B; } rendreAtelier(); });
+  for (const id of ['fS', 'fY', 'fB']) f(id).addEventListener('change', () => { const code = f('fS').value + '-' + f('fY').value + '-' + f('fB').value; const k = Object.keys(D.attitudes).find(k => D.attitudes[k].code === code); f('fAtt').value = k || ''; rendreAtelier(); });
+  for (const id of ['fQui', 'fBuste']) f(id).addEventListener('change', rendreAtelier);
+  f('fAtt').dispatchEvent(new Event('change'));
+  f('telecharger').addEventListener('click', () => {
+    const svg = avatar(f('fQui').value, code(), 240, f('fBuste').value === '1');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = f('fQui').value + '_' + (f('fAtt').value || code()) + '.svg'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  f('copier').addEventListener('click', () => { try { navigator.clipboard.writeText(f('commande').textContent); f('copier').textContent = 'Commande copiée'; setTimeout(() => f('copier').textContent = 'Copier la commande', 1500); } catch (e) {} });
+}
+function code() { return f('fS').value + '-' + f('fY').value + '-' + f('fB').value; }
+function rendreAtelier() {
+  const qui = f('fQui').value, buste = f('fBuste').value === '1';
+  f('apercu').innerHTML = avatar(qui, code(), 280, buste);
+  const att = f('fAtt').value;
+  let cmd = 'python triples.py avatar ' + qui + ' ' + (att ? att : '--code ' + code()) + ' --jeu ' + etat.jeu;
+  if (etat.jeu === 'tmc') cmd += ' --teinte ' + etat.teinte;
+  if (!buste) cmd += ' --tete';
+  f('commande').textContent = cmd;
+}
+function boutons(id, valeurs, cle, libelles) {
+  const z = f(id);
+  for (const v of valeurs) {
+    const b = el('button', { type: 'button', 'aria-pressed': String(etat[cle] === v) }, libelles[v]);
+    b.addEventListener('click', () => { etat[cle] = v; z.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); toutRendre(); });
+    z.appendChild(b);
+  }
+}
+function toutRendre() { rendreCartes(); rendrePieces(); rendreAttitudes(); rendreAtelier(); f('choixTeinte').style.opacity = etat.jeu === 'tmc' ? '1' : '.5'; }
+boutons('choixJeu', ['triples', 'tmc', 'trait'], 'jeu', { triples: 'Une couleur par triplé', tmc: 'Couleur du thème', trait: 'Trait seul' });
+boutons('choixTeinte', ['vert', 'bleu', 'violet'], 'teinte', { vert: 'Vert', bleu: 'Bleu', violet: 'Violet' });
+f('nuit').setAttribute('aria-pressed', String(document.documentElement.dataset.nuit === '1'));
+f('nuit').addEventListener('click', () => { const n = document.documentElement.dataset.nuit === '1' ? '0' : '1'; document.documentElement.dataset.nuit = n; f('nuit').setAttribute('aria-pressed', String(n === '1')); try { localStorage.setItem('triples-nuit', n); } catch (e) {} });
+remplirAtelier(); toutRendre();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "mathis": {
+    "nom": "Mathis",
+    "cote": "côté math",
+    "accroche": "« Une matrice, je sais faire : je choisis une base et je calcule. »",
+    "attributs": ["casquette à l'envers", "t-shirt col rond avec π", "compas"],
+    "couleur": "Slate2"
+  },
+  "meriem": {
+    "nom": "Mériem",
+    "cote": "côté mécanique",
+    "accroche": "« J'écris l'objet d'abord, en tenseurs ; la base viendra après. »",
+    "attributs": ["casque antibruit", "chemise avec engrenage", "clé plate"],
+    "couleur": "Terracota"
+  },
+  "phil": {
+    "nom": "Phil",
+    "cote": "côté physique",
+    "accroche": "« D'accord, mais à quoi ça sert ? Montrez-moi l'objet réel. »",
+    "attributs": ["lunettes de protection relevées", "blouse", "erlenmeyer"],
+    "couleur": "Gold"
+  }
+}

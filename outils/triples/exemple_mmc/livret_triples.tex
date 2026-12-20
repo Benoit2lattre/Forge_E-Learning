@@ -1,0 +1,369 @@
+% Livret des triplés — cours de MMC (exemple d'usage des triplés, voir ../README.md)
+% Version écrite (« book ») de la présentation de Mathis, Mériem et Phil.
+% Compilation : lualatex livret_triples.tex (deux passes pour la table des matières)
+% Le jeu de couleurs vient du profil Forge : changer \fichierprofil suffit.
+% Avatars : à générer d'abord dans avatars/ (dossier non suivi), en PDF :
+%   python scripts/triples/triples.py lot -o outils/triples/exemple_mmc/avatars/buste --profil <jeu .tex> --pdf
+%   python scripts/triples/triples.py lot -o outils/triples/exemple_mmc/avatars/tete --tete --profil <jeu .tex> --pdf
+\documentclass[11pt,a4paper]{article}
+
+%---------------------------------------------------------------- profil
+\newcommand{\fichierprofil}{../../../profils/Autre/BD_Green_ColorScheme}
+\newcommand{\dossierstyle}{../../../style/latex/}
+
+%---------------------------------------------------------------- paquets
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{french}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\usepackage{unicode-math}
+\setmathfont{TeX Gyre Pagella Math}
+\usepackage[margin=2.2cm,top=2cm,bottom=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx,booktabs,array}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% Jeu de couleurs du profil (définit roleMath, roleMeca, rolePhy, roleMC…)
+\makeatletter
+\def\input@path{{\dossierstyle}}
+\makeatother
+\input{\fichierprofil}
+
+\colorlet{c-mathis}{roleMath}
+\colorlet{c-meriem}{roleMeca}
+\colorlet{c-phil}{rolePhy}
+
+%---------------------------------------------------------------- mise en page
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{roleMC}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{roleMC}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries}{}{0em}{}
+\setlist{itemsep=0.2em,topsep=0.3em}
+
+%---------------------------------------------------------------- commandes
+% \tete[hauteur]{qui}{attitude} : tête seule ; \buste[hauteur]{qui}
+\newcommand{\tete}[3][1.15cm]{\raisebox{-0.35\height}{\includegraphics[height=#1]{avatars/tete/#2_#3}}}
+\newcommand{\buste}[2][4cm]{\includegraphics[height=#1]{avatars/buste/#2_bienvenue}}
+
+% \replique{qui}{attitude}{texte}{où dans le cours}
+\newcommand{\replique}[4]{%
+  \begin{tcolorbox}[enhanced,breakable=false,colback=c-#1!7,colframe=c-#1,
+      boxrule=0.6pt,arc=2mm,left=1.7cm,right=3mm,top=1.5mm,bottom=1.5mm,
+      overlay={\node[anchor=west] at ([xshift=1.5mm]frame.west)
+        {\includegraphics[height=1.25cm]{avatars/tete/#1_#2}};}]
+    \itshape #3\par
+    \ifx\relax#4\relax\else{\upshape\footnotesize\color{black!55}\hfill #4}\fi
+  \end{tcolorbox}}
+
+% Encadré « à rédiger » (plan des sections suivantes)
+\newtcolorbox{arediger}{colback=black!3,colframe=black!25,boxrule=0.4pt,arc=1mm,
+  fontupper=\small\sffamily,title={\sffamily\small À rédiger},coltitle=black!70,colbacktitle=black!8}
+
+% Carte d'identité d'un triplé
+\newcommand{\carte}[5]{% qui, nom, côté, accroche, attributs
+  \begin{tcolorbox}[enhanced,colback=white,colframe=c-#1,boxrule=1pt,arc=3mm,
+      sidebyside,lefthand width=4.3cm,sidebyside gap=6mm,
+      segmentation hidden]
+    \centering\buste[4.2cm]{#1}
+    \tcblower
+    {\sffamily\huge\bfseries\color{c-#1}#2}\par\vspace{0.1em}
+    {\sffamily\large #3}\par\vspace{0.6em}
+    {\itshape\large #4}\par\vspace{0.6em}
+    {\small\sffamily #5}
+  \end{tcolorbox}}
+
+%================================================================ document
+\setcounter{tocdepth}{2}
+\begin{document}
+
+\begin{center}
+  {\sffamily\small\color{black!60} Mécanique des milieux continus}\par\vspace{0.6em}
+  {\sffamily\Huge\bfseries\color{roleMC} Mathis, Mériem et Phil}\par\vspace{0.3em}
+  {\sffamily\Large Le livret des triplés}\par\vspace{1.2em}
+  \buste[3.4cm]{mathis}\hspace{0.8cm}\buste[3.4cm]{meriem}\hspace{0.8cm}\buste[3.4cm]{phil}
+\end{center}
+
+\vspace{0.5em}
+\tableofcontents
+
+%----------------------------------------------------------------
+\section{Pourquoi trois voix ?}
+
+La mécanique des milieux continus se trouve à la croisée de trois disciplines. Elle emprunte aux mathématiques leurs outils : vecteurs, tenseurs, matrices, calcul différentiel. Elle sert la mécanique de l'ingénieur, qui doit poser un problème, l'écrire proprement et le résoudre. Et elle décrit un objet physique bien réel, la matière qui se déforme, que l'on mesure en laboratoire.
+
+Chaque notion du cours peut donc se lire de trois façons, et aucune n'est meilleure que les autres. Un tenseur est, selon le point de vue, un tableau de nombres dans une base, un objet écrit sans base avec ses propres règles de calcul, ou la description d'un phénomène qu'on peut observer. Les trois lectures sont justes ; quand l'une bloque, une autre peut débloquer.
+
+Personne n'arrive en MMC avec les trois à la fois. Certains arrivent en calculateurs, à l'aise avec les matrices ; d'autres en praticiens, pressés d'écrire le problème ; d'autres encore avec la curiosité du réel et l'envie de savoir « à quoi ça sert ». Mathis, Mériem et Phil incarnent ces trois points de départ.
+
+\begin{tcolorbox}[enhanced,colback=roleMC!6,colframe=roleMC,boxrule=0.6pt,arc=2mm]
+\centering\itshape Vous ressemblez sûrement à l'un d'eux. Trouvez celui qui vous parle et accrochez-vous à lui ;\\ servez-vous des deux autres quand ils vous aident. Inutile de maîtriser les trois.
+\end{tcolorbox}
+
+\textbf{Comment lire ce livret.} Lisez-le une première fois d'une traite : il se lit en un quart d'heure. Revenez-y ensuite quand vous en avez besoin : la section~\ref{sec:fiches} présente chaque triplé, la section~\ref{sec:regards} les montre au travail sur un même exemple, et la section~\ref{sec:visages} sert de lexique pour comprendre leurs expressions.
+
+%----------------------------------------------------------------
+\section{Leur histoire}
+
+Mathis, Mériem et Phil sont triplés. Ils ont grandi ensemble, ont suivi les mêmes classes et se retrouvent aujourd'hui dans le même cours de mécanique des milieux continus, assis à la même table. Ils partagent la même question : comment décrire un milieu qui se déforme ? Mais chacun la prend par un bout différent.
+
+Mathis sort son cahier et pose une base. Mériem écrit l'objet en tenseurs et compte les indices. Phil demande à voir l'éprouvette. Ils se disputent rarement : à force de travailler côte à côte, ils ont compris que leurs méthodes se complètent. Quand Mathis bute sur un tenseur d'ordre~3, Mériem prend le relais ; quand Mériem doit sortir un nombre, Mathis calcule ; et quand les deux se perdent dans les indices, Phil leur rappelle ce qu'ils sont en train de décrire.
+
+Vous les reconnaîtrez à leurs attributs, pas à leur visage : les trois ont la même tête ronde, sans cheveux, et ce sont leurs accessoires et leur couleur qui les distinguent. Le genre de Phil (Philippe ou Philomène ?) n'est jamais dit : ce livret, comme le cours, désigne Phil par son prénom.
+
+%----------------------------------------------------------------
+\clearpage
+\section{Les fiches des triplés}\label{sec:fiches}
+
+Chaque fiche suit le même ordre : qui est le triplé, ce qu'il apporte, où il bute, ses répliques dans le cours, et un conseil si vous vous reconnaissez en lui.
+
+%................................................................
+\subsection{Mathis, côté math}
+
+\carte{mathis}{Mathis}{côté math}
+  {« Une matrice, je sais faire : je choisis une base et je calcule. »}
+  {\textbf{À quoi on le reconnaît} : une casquette à l'envers, un t-shirt marqué~π, un compas à la main.\\[0.3em]
+   \textbf{Sa couleur} : \textcolor{c-mathis}{\rule{0.9em}{0.9em}}, sur ses visages et ses répliques, dans tout le cours.}
+
+\subsubsection{Qui est Mathis}
+
+Mathis aime les mathématiques pour ce qu'elles ont de sûr : une fois la base choisie, tout devient un tableau de nombres, et un tableau de nombres, on sait le manipuler. Il est arrivé en MMC avec de bons réflexes d'algèbre linéaire : multiplier des matrices, calculer un déterminant, diagonaliser. Le compas qu'il tient est un instrument de géométrie exacte, et c'est bien ce qu'il cherche : un résultat juste, vérifiable ligne à ligne.
+
+\subsubsection{Ce qu'il apporte}
+
+\begin{itemize}
+  \item \textbf{Le calcul effectif.} Quand il faut un nombre, Mathis pose une base, écrit les matrices et calcule. C'est souvent par là que se termine un exercice.
+  \item \textbf{Les outils de l'algèbre linéaire.} Valeurs propres, matrices symétriques ou antisymétriques, matrices semblables : il connaît les théorèmes et sait quand ils s'appliquent. Dans le module~1, c'est lui qui cherche $[F]=[R][U]$, « avec $[R]$ une rotation et $[U]$ symétrique ».
+  \item \textbf{La vérification.} Un résultat écrit sans base peut toujours être contrôlé en composantes. Mathis est le garde-fou des calculs de Mériem.
+\end{itemize}
+
+\subsubsection{Où il bute}
+
+\begin{itemize}
+  \item \textbf{Au-delà de l'ordre~2.} Une matrice est un tableau à deux entrées. Pour un tenseur d'ordre~3 ou~4, il n'y a plus de tableau à dessiner : Mathis « s'arrête là ». C'est précisément là que la notation de Mériem devient indispensable.
+  \item \textbf{Le changement de base.} Pour Mathis, $[F]$ dans la base $b$ et $[F]$ dans la base $b'$ sont deux matrices différentes, reliées par une définition (elles sont semblables). Il lui faut un moment pour admettre que c'est le même objet, vu de deux endroits.
+  \item \textbf{L'objet derrière le calcul.} Absorbé par les composantes, il peut oublier ce que représente le tenseur. Phil se charge de le lui rappeler.
+\end{itemize}
+
+\subsubsection{Ses répliques dans le module 1}
+
+Dans le module~1 (tenseurs), Mathis parcourt un vrai chemin : il part de ses matrices, bute sur l'ordre~3, doute devant le changement de base, puis repart en sachant où se placent ses outils.
+
+\replique{mathis}{bienvenue}{« Une matrice, je sais faire : je choisis une base et je calcule. »}{Les triplés}
+\replique{mathis}{coince}{« Un ordre 3 ? Je m'arrête toujours là. »}{Produit doublement contracté}
+\replique{mathis}{reflechit}{« Moi, je cherche $[F]=[R][U]$, avec $[R]$ une rotation et $[U]$ symétrique. »}{Décomposition}
+\replique{mathis}{sceptique}{« $[F]$ dans $b$ et $[F]$ dans $b'$ sont des matrices semblables : c'est une définition mathématique. Pour moi, ce sont des matrices différentes. »}{Un tenseur, plusieurs matrices}
+\replique{mathis}{eureka}{« Pour trois matrices antisymétriques, je reconnais le produit mixte des trois vecteurs associés (au signe près). »}{Produits}
+\replique{mathis}{satisfaction}{« Une matrice, c'est un tenseur écrit dans une base. Mes résultats restent vrais, et changer de base donne une matrice semblable. »}{Que retenir}
+
+Sa dernière réplique résume ce qu'il a appris : ses matrices ne sont pas fausses, elles sont \emph{une} écriture du tenseur, parmi d'autres.
+
+\subsubsection{Si vous vous reconnaissez en Mathis}
+
+\begin{itemize}
+  \item Gardez vos réflexes de calcul : ils vous serviront à chaque application numérique et pour vérifier un résultat.
+  \item Avant de choisir une base, écrivez la relation entre tenseurs, sans composantes. Vous saurez ensuite quelle base rend le calcul le plus simple (c'est le conseil de Phil).
+  \item Comptez l'ordre des tenseurs avant de calculer. Si un ordre~3 ou~4 apparaît, passez à l'écriture de Mériem, avec $e_i\otimes e_j$, plutôt que de chercher un tableau.
+  \item Ne confondez pas « deux matrices différentes » et « deux objets différents ».
+\end{itemize}
+
+\textbf{Pour la suite.} Mathis se sentira chez lui dans le cours de méthode des éléments finis : on y assemble de grandes matrices, et tout ce qu'il a appris en MMC lui dira ce que ces matrices représentent.
+
+%................................................................
+\subsection{Mériem, côté mécanique}
+
+\carte{meriem}{Mériem}{côté mécanique}
+  {« J'écris l'objet d'abord, en tenseurs ; la base viendra après. »}
+  {\textbf{À quoi on la reconnaît} : un casque antibruit, une chemise marquée d'un engrenage, une clé plate à la main.\\[0.3em]
+   \textbf{Sa couleur} : \textcolor{c-meriem}{\rule{0.9em}{0.9em}}, sur ses visages et ses répliques, dans tout le cours.}
+
+\subsubsection{Qui est Mériem}
+
+Mériem a la tête bien faite et le sens pratique : elle veut devenir ingénieure, et elle sait qu'un ingénieur passe plus de temps à poser un problème qu'à le calculer. Son casque antibruit et sa clé plate disent d'où elle vient : l'atelier, où l'on regarde la pièce avant de sortir la calculette. En MMC, elle commence toujours par écrire l'objet lui-même, avec ses vecteurs de base $e_i\otimes e_j$, sans choisir de base particulière. La base viendra après, quand il faudra un nombre.
+
+\subsubsection{Ce qu'elle apporte}
+
+\begin{itemize}
+  \item \textbf{L'écriture sans base.} Un tenseur s'écrit $T = T_{ij}\, e_i\otimes e_j$, quel que soit son ordre. Là où Mathis s'arrête à l'ordre~2, Mériem « ajoute un indice et un~$\otimes$ ».
+  \item \textbf{Une seule règle de calcul.} « Le point contracte les deux indices les plus proches. » Avec elle, les produits simplement et doublement contractés se calculent tous de la même façon.
+  \item \textbf{La prévision de l'ordre du résultat.} Elle compte les indices avant de calculer : on additionne les ordres, on retire~2 par point (donc~4 pour «~:~») et rien pour~$\otimes$. Une erreur d'écriture se voit avant le premier calcul.
+  \item \textbf{Le changement de base par projections.} Plutôt que d'écrire toute la matrice de passage, elle écrit terme à terme les projections $e'_i\cdot e_k$ d'une base sur l'autre.
+\end{itemize}
+
+\subsubsection{Où elle bute}
+
+\begin{itemize}
+  \item \textbf{Le calcul final.} Pour obtenir un nombre, il faut bien choisir une base et calculer des composantes : là, Mériem a besoin des outils de Mathis.
+  \item \textbf{Les indices muets.} Une somme cachée dans une notation peut tromper, même elle : dans $\lambda_i\, e_i\otimes e'_i$, l'indice~$i$ ne compte qu'une fois. Elle le signale elle-même comme un piège.
+  \item \textbf{Le sens physique.} À force d'indices, l'objet réel peut disparaître derrière l'écriture. Phil est là pour le faire réapparaître.
+\end{itemize}
+
+\subsubsection{Ses répliques dans le module 1}
+
+Dans le module~1, Mériem est celle qui ne s'arrête jamais : elle prolonge l'écriture aux ordres supérieurs, repère les pièges de notation et reconnaît les tenseurs qu'on retrouvera plus tard dans le cours.
+
+\replique{meriem}{bienvenue}{« J'écris l'objet d'abord, en tenseurs ; la base viendra après. »}{Les triplés}
+\replique{meriem}{satisfaction}{« Moi, j'ajoute un indice et un $\otimes$. »}{Ordres 3 et 4}
+\replique{meriem}{piege}{« Ici, $\lambda_i e_i$ compte pour un seul indice $i$ : avec $e'_i$, il en reste bien deux. C'est une somme. »}{Décomposition}
+\replique{meriem}{eureka}{« ${}^tF\cdot F$, je le reconnais : c'est le tenseur des dilatations de Cauchy-Green. Nous le retrouverons avec les déformations. »}{Décomposition}
+\replique{meriem}{explique}{« Pour moi, c'est le même objet, écrit de trois façons. Et entre $b$ et $b'$, il est diagonal. »}{Un tenseur, plusieurs matrices}
+\replique{meriem}{satisfaction}{« Un tenseur s'écrit sans choisir de base, avec $e_i\otimes e_j$, et une seule règle : le point contracte les deux indices les plus proches. »}{Que retenir}
+
+Là où Mathis change d'avis en cours de route, Mériem ne change pas : elle montre que sa méthode tient d'un bout à l'autre, et qu'elle rejoint celle de Mathis dès qu'on choisit une base.
+
+\subsubsection{Si vous vous reconnaissez en Mériem}
+
+\begin{itemize}
+  \item Gardez le réflexe d'écrire la relation entre tenseurs avant toute composante : c'est la forme sous laquelle les résultats du cours sont donnés.
+  \item Comptez les ordres à chaque ligne ; c'est la vérification la moins chère qui soit.
+  \item Méfiez-vous des sommes implicites : quand un indice apparaît deux fois, demandez-vous sur quoi porte la somme.
+  \item Pour finir un exercice, n'hésitez pas à passer en matrices : la méthode de Mathis est tout aussi acceptable, et souvent plus rapide pour obtenir un nombre.
+\end{itemize}
+
+\textbf{Pour la suite.} Les tenseurs que Mériem reconnaît dans le module~1 reviennent tous : ${}^tF\cdot F$ avec les déformations, $\sigma:d$ avec la puissance intérieure, les tenseurs d'ordre~4 avec les lois de comportement. Sa notation est celle de tout le reste du cours.
+
+%................................................................
+\subsection{Phil, côté physique}
+
+\carte{phil}{Phil}{côté physique}
+  {« D'accord, mais à quoi ça sert ? Montrez-moi l'objet réel. »}
+  {\textbf{À quoi on reconnaît Phil} : des lunettes de protection relevées sur le front, une blouse de labo, un erlenmeyer à la main.\\[0.3em]
+   \textbf{Sa couleur} : \textcolor{c-phil}{\rule{0.9em}{0.9em}}, sur ses visages et ses répliques, dans tout le cours.}
+
+\subsubsection{Qui est Phil}
+
+Phil, c'est Philippe ou Philomène ? On ne le dit jamais, et cela ne change rien. Ce qui compte, c'est le labo. Phil y passe ses journées, lunettes relevées sur le front, à faire des essais et à regarder la matière se déformer. Phil ne s'intéresse aux calculs que s'ils décrivent quelque chose qu'on peut toucher ou mesurer. Sa première question devant un tenseur n'est pas « comment l'écrire ? » mais « qu'est-ce que c'est, en vrai ? ».
+
+\subsubsection{Ce que Phil apporte}
+
+\begin{itemize}
+  \item \textbf{Le sens.} « Le tenseur, c'est l'objet ; la matrice, c'est sa photo prise depuis un repère. » Cette phrase de Phil règle en une image la question qui gênait Mathis.
+  \item \textbf{Le choix du repère.} Puisque changer de repère ne change pas l'objet, autant choisir celui où la photo est la plus simple : cartésien sur une partie carrée, cylindrique sur un tube.
+  \item \textbf{Le lien avec le réel.} Une rotation et des allongements, « c'est ce que subit un petit morceau de matière » ; une matrice antisymétrique, c'est la rotation d'un solide. Phil relie chaque résultat à quelque chose qu'on peut voir.
+  \item \textbf{Les dimensions.} Une contrainte est une force par unité de surface, une déformation n'a pas d'unité, une vitesse de déformation s'exprime en s$^{-1}$. Phil vérifie que chaque terme d'une égalité a la même dimension : dans tout le cours, c'est Phil qui veille à la cohérence des unités.
+  \item \textbf{L'annonce de la suite.} Phil sait où servira chaque outil : l'ordre~4 avec les lois de comportement, la puissance intérieure, le repère cylindrique pour tout ce qui tourne.
+\end{itemize}
+
+\subsubsection{Où Phil bute}
+
+\begin{itemize}
+  \item \textbf{Le formalisme.} Les pages d'écriture sans image paraissent longues à Phil, qui risque de sauter les étapes ; or c'est là que se cachent les erreurs.
+  \item \textbf{Le calcul.} Une bonne intuition ne donne pas un nombre. Pour conclure un exercice, Phil a besoin de la méthode de Mathis ou de celle de Mériem.
+  \item \textbf{L'intuition trompeuse.} Ce qui « se voit » n'est pas toujours juste : l'ordre de grandeur et le dessin aident à douter, pas à démontrer.
+\end{itemize}
+
+\subsubsection{Ses répliques dans le module 1}
+
+Dans le module~1, Phil parle peu mais au bon moment : à chaque fois qu'un outil mathématique prend un sens physique, et à la fin, pour donner rendez-vous à la séance suivante.
+
+\replique{phil}{bienvenue}{« D'accord, mais à quoi ça sert ? Montrez-moi l'objet réel. »}{Les triplés}
+\replique{phil}{explique}{« L'ordre 4, nous le reverrons quand nous parlerons des lois de comportement. »}{Ordres 3 et 4}
+\replique{phil}{eureka}{« Une rotation et des allongements $\lambda_i$ : c'est ce que subit un petit morceau de matière. On le reverra avec le gradient de la transformation. »}{Décomposition}
+\replique{phil}{explique}{« Le tenseur, c'est l'objet ; la matrice, c'est sa photo prise depuis un repère. Changer de repère, c'est changer d'angle de vue, pas d'objet. »}{Un tenseur, plusieurs matrices}
+\replique{phil}{eureka}{« $\Omega\wedge v$, c'est la vitesse d'un point d'un solide qui tourne : la partie antisymétrique, c'est la rotation. »}{Antisymétrie et rotation}
+\replique{phil}{enthousiasme}{« Vous vouliez l'objet réel ? La prochaine fois : un petit morceau de matière qui se déforme. »}{Pour la suite}
+
+La première et la dernière réplique de Phil se répondent : la question posée au début du module trouve sa réponse au module suivant.
+
+\subsubsection{Si vous vous reconnaissez en Phil}
+
+\begin{itemize}
+  \item Gardez vos questions « à quoi ça sert ? » : elles vous aideront à retenir, et à détecter un résultat absurde.
+  \item Avant un calcul, faites un dessin et choisissez le repère où l'objet est le plus simple.
+  \item Acceptez de passer par l'écriture de Mériem ou les matrices de Mathis : l'intuition guide le calcul, elle ne le remplace pas.
+  \item Vérifiez vos résultats par la cohérence des unités (chaque terme d'une égalité doit avoir la même dimension), par un ordre de grandeur ou par un cas simple que vous savez interpréter.
+\end{itemize}
+
+\textbf{Pour la suite.} Phil sera à son affaire quand le cours parlera des déformations, des contraintes et surtout des lois de comportement : c'est là que les essais en laboratoire rejoignent les tenseurs.
+
+%----------------------------------------------------------------
+\section{Trois regards sur un même objet}\label{sec:regards}
+
+Prenons un exemple du module~1 : le tenseur $F$ de la décomposition $F=R\cdot U$, écrit dans deux bases, $b$ et $b'$. On obtient deux matrices. Faut-il y voir deux objets, ou un seul ? Chacun des triplés répond à sa manière : un objet, deux bases, trois regards.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+ & \tete[0.9cm]{mathis}{sceptique}\ \textbf{\color{c-mathis}Mathis} & \tete[0.9cm]{meriem}{explique}\ \textbf{\color{c-meriem}Mériem} & \tete[0.9cm]{phil}{explique}\ \textbf{\color{c-phil}Phil} \\
+\midrule
+\textbf{Ce qu'on y voit} & deux matrices semblables, donc deux matrices différentes & un seul objet, écrit de deux façons & un objet photographié depuis deux repères \\
+\textbf{Ce qu'on écrit} & $[F]_{b'} = [P]^{-1}[F]_b[P]$ & $F = F_{ij}\, e_i\otimes e_j = F'_{ij}\, e'_i\otimes e'_j$ & un dessin, et le repère où la photo est la plus simple \\
+\textbf{Ce qu'on vérifie} & que les deux matrices ont les mêmes valeurs propres & l'ordre de chaque terme, et les projections $e'_i\cdot e_k$ & le sens physique : une rotation et des allongements \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Aucun des trois n'a tort. Mathis a raison de dire que les matrices sont différentes : ce sont bien deux tableaux de nombres. Mériem a raison de dire que l'objet est le même : il s'écrit sans choisir de base. Et Phil donne la clé qui met Mathis et Mériem d'accord :
+
+\replique{phil}{explique}{« Le tenseur, c'est l'objet ; choisissez le repère où il est le plus simple avant de calculer avec la méthode de Mathis ou de Mériem. »}{Que retenir}
+
+Les trois regards ne s'opposent pas : ils se succèdent. C'est la démarche que le cours vous propose pour chaque exercice : \textbf{regarder l'objet} comme Phil, \textbf{l'écrire} comme Mériem, \textbf{calculer} comme Mathis, ou comme Mériem si vous préférez. Matrices ou tenseurs : les deux méthodes sont acceptables, quoi qu'il arrive.
+
+%----------------------------------------------------------------
+\section{Le langage des visages}\label{sec:visages}
+
+Les triplés ont tous les trois la même palette d'expressions : douze attitudes, construites avec les mêmes sourcils, les mêmes yeux et la même bouche. Une attitude ne dit rien de la personne ; elle vous dit ce qui se passe dans le cours à cet endroit, et ce que vous avez intérêt à faire.
+
+\newcommand{\ligneattitude}[4]{\tete[1cm]{#1}{#2} & \textbf{#3} & #4 \\}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\centering\arraybackslash}m{1.2cm} >{\raggedright\arraybackslash}m{2.9cm} >{\raggedright\arraybackslash}X}
+\toprule
+ & \textbf{Attitude} & \textbf{Ce qu'elle signale, et ce que vous faites} \\
+\midrule
+\multicolumn{3}{l}{\sffamily\small\color{roleMC} Ouvrir et expliquer} \\
+\ligneattitude{mathis}{bienvenue}{Bienvenue}{Une séance ou une notion commence. Repérez de quoi il va être question.}
+\ligneattitude{meriem}{explique}{J'explique}{Un commentaire sur une étape. Lisez-le avant de passer à la suite : il dit souvent pourquoi on fait ce qu'on fait.}
+\ligneattitude{phil}{pause}{Pause}{Un récapitulatif. Vérifiez que vous pourriez le redire avec vos propres mots.}
+\midrule
+\multicolumn{3}{l}{\sffamily\small\color{roleMC} Réfléchir} \\
+\ligneattitude{mathis}{reflechit}{Je réfléchis}{Une question vous est posée. Cherchez la réponse avant de lire la suite.}
+\ligneattitude{meriem}{concentration}{Concentration}{Un calcul ou une étape délicate. Ralentissez et refaites-la sur papier.}
+\ligneattitude{phil}{sceptique}{Sceptique}{« Vraiment ? » Une hypothèse ou un résultat à vérifier : unités, ordre de grandeur, cas simple.}
+\midrule
+\multicolumn{3}{l}{\sffamily\small\color{roleMC} Bloquer ou se tromper} \\
+\ligneattitude{mathis}{coince}{Ça coince}{Un blocage, un contre-exemple, une limite de la méthode. C'est le signal qu'une autre façon de faire va être utile.}
+\ligneattitude{meriem}{piege}{Attention, piège}{Une erreur fréquente arrive. Relisez la ligne avant de continuer ; dans les formules, le piège est souvent coloré en couleur « attention ».}
+\ligneattitude{phil}{pas_grave}{Pas grave}{Après une erreur. Recommencez : se tromper fait partie de l'apprentissage.}
+\midrule
+\multicolumn{3}{l}{\sffamily\small\color{roleMC} Réussir} \\
+\ligneattitude{mathis}{eureka}{Eurêka}{Un lien apparaît entre deux notions, ou un objet connu se reconnaît. Notez-le : c'est ce qui se retient le mieux.}
+\ligneattitude{meriem}{enthousiasme}{Enthousiasme}{Une bonne réponse, ou une suite prometteuse.}
+\ligneattitude{phil}{satisfaction}{Satisfaction}{Un résultat vérifié, une démonstration terminée. Vous pouvez vous appuyer dessus.}
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Chaque attitude existe pour les trois triplés ; le tableau ne montre qu'un exemple de chacune.
+
+%----------------------------------------------------------------
+\section{Où vous les croiserez}
+
+\begin{itemize}
+  \item \textbf{Dans les capsules interactives.} Les triplés apparaissent en buste quand ils se présentent, puis en tête devant chacune de leurs répliques, avec l'attitude qui correspond à ce qu'ils disent. Dans les colonnes « côté math » et « côté mécanique », vous retrouvez la méthode de Mathis et celle de Mériem côte à côte. Plus loin dans le cours, certains exercices seront même résolus de trois façons, une par triplé : à côté du calcul de Mathis et de l'écriture de Mériem, vous verrez le raisonnement physique de Phil, qui donne souvent le résultat le plus vite.
+  \item \textbf{Dans la version écrite du cours.} Les mêmes répliques, avec les mêmes visages : ce que vous avez vu dans la capsule se retrouve à l'identique sur le papier.
+  \item \textbf{Sur Moodle.} Une page de présentation, version courte de ce livret, vous rappelle qui est qui. Les triplés reviennent dans certaines activités (voir la section suivante).
+\end{itemize}
+
+\textbf{Leurs couleurs.} Chaque triplé garde sa couleur sur tous les supports : \textcolor{c-mathis}{\rule{0.8em}{0.8em}}~Mathis, \textcolor{c-meriem}{\rule{0.8em}{0.8em}}~Mériem, \textcolor{c-phil}{\rule{0.8em}{0.8em}}~Phil. Cette couleur vous aide à reconnaître d'un coup d'œil qui parle.
+
+%----------------------------------------------------------------
+\section{À vous de jouer}
+
+Les triplés ne sont pas qu'un décor : plusieurs activités du cours les mettent en jeu. Elles seront ouvertes sur Moodle au fil du semestre.
+
+\begin{itemize}
+  \item \textbf{Plutôt Mathis, Mériem ou Phil ?} À mi-parcours, un quiz sans note vous propose des situations du cours (« si l'exercice demande de\,\ldots{}, je préfère\,\ldots{} »). À la fin, vous découvrez votre profil, par exemple « plutôt Mériem, un peu Phil », avec des conseils pour travailler les deux autres regards.
+  \item \textbf{Une fiche de révision personnalisée.} À partir du plan du cours, les visages des triplés signalent ce qui est important, ce qui est un piège fréquent et ce qui est hors programme, avec une explication dans la voix de chacun.
+  \item \textbf{Le quatrième regard.} En bonus : et si un quatrième triplé arrivait au cours suivant, celui de la méthode des éléments finis, où les tenseurs deviennent des calculs numériques ? À vous d'imaginer son regard, ses attributs et sa première réplique.
+  \item \textbf{Les triplés vous répondent.} Sur le forum et dans les retours sur le cours, les visages des triplés indiquent le type de réponse : une explication, un piège à éviter, un encouragement.
+\end{itemize}
+
+\end{document}

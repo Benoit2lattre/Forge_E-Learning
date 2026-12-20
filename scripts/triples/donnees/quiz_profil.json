@@ -1,0 +1,51 @@
+{
+  "titre": "Plutôt Mathis, Mériem ou Phil ?",
+  "consigne": "Sept situations du cours, trois façons de s'y prendre. Les trois sont justes : il n'y a pas de mauvaise réponse, seulement une préférence. Choisissez celle que vous suivez le plus naturellement. Le quiz n'est pas noté.",
+  "questions": [
+    {"id": "q1", "texte": "On vous donne un tenseur T dans une base b, et on vous demande T dans une autre base b'.",
+     "reponses": {"mathis": "J'écris la matrice de passage [P] et je calcule [P]⁻¹[T][P].",
+                  "meriem": "J'écris T = Tᵢⱼ eᵢ⊗eⱼ et je projette les vecteurs d'une base sur l'autre.",
+                  "phil": "Je dessine les deux bases et je cherche les simplifications avant de projeter."}},
+    {"id": "q2", "texte": "Un calcul fait apparaître un tenseur d'ordre 3.",
+     "reponses": {"mathis": "Je ramène le calcul à des produits de matrices dès que je peux.",
+                  "meriem": "Je compte les indices et j'applique la règle du point.",
+                  "phil": "Je cherche la grandeur qu'il représente, pour retrouver un résultat connu à appliquer."}},
+    {"id": "q3", "texte": "Vous venez d'obtenir un résultat.",
+     "reponses": {"mathis": "Je le vérifie sur un cas numérique simple.",
+                  "meriem": "Je vérifie l'ordre de chaque terme de l'égalité.",
+                  "phil": "Je vérifie les unités et l'ordre de grandeur."}},
+    {"id": "q4", "texte": "Pour retenir une formule du cours…",
+     "reponses": {"mathis": "Je la redémontre en composantes.",
+                  "meriem": "Je retiens sa forme sans base, qui vaut dans tous les repères.",
+                  "phil": "Je l'associe à une image ou à une expérience."}},
+    {"id": "q5", "texte": "L'exercice porte sur un tube sous pression.",
+     "reponses": {"mathis": "J'écris les composantes dans la base cartésienne, que je maîtrise.",
+                  "meriem": "J'écris les équations sans base, puis je choisis le repère.",
+                  "phil": "Je prends tout de suite le repère cylindrique : la géométrie l'impose."}},
+    {"id": "q6", "texte": "Dans une séance de cours, ce qui vous accroche le plus…",
+     "reponses": {"mathis": "Une démonstration propre, ligne à ligne.",
+                  "meriem": "Une méthode qui marche à chaque fois.",
+                  "phil": "Une application concrète."}},
+    {"id": "q7", "texte": "Vous êtes bloqué sur un exercice.",
+     "reponses": {"mathis": "Je cherche un exemple numérique pour voir ce qui se passe.",
+                  "meriem": "Je réécris l'énoncé avec les bons objets : vecteurs, tenseurs, ordres.",
+                  "phil": "Je fais un schéma de la situation physique."}}
+  ],
+  "conseils": {
+    "mathis": "Avant de choisir une base, écrivez la relation entre tenseurs ; passez à l'écriture de Mériem dès qu'un ordre 3 apparaît ; vérifiez les unités comme Phil.",
+    "meriem": "Terminez par un calcul en composantes quand il faut un nombre ; reliez chaque résultat à l'objet qu'il décrit.",
+    "phil": "Passez par l'écriture de Mériem ou les matrices de Mathis pour conclure ; l'intuition guide le calcul, elle ne le remplace pas."
+  },
+  "regard": {
+    "mathis": "Le regard de Mathis peut vous aider quand il faut sortir un nombre : une base, des matrices, un cas numérique simple.",
+    "meriem": "Le regard de Mériem peut vous aider quand les matrices ne suffisent plus : l'écriture sans base et la règle du point.",
+    "phil": "Le regard de Phil peut vous aider quand le calcul perd son sens : ce que représente l'objet, le bon repère, les unités."
+  },
+  "fiche": "Retrouvez la fiche de chaque triplé dans le livret, section 3.",
+  "mot_du_prof": [
+    "Étudiant, en arrivant en MMC, j'étais plutôt Mathis : à l'époque, je visualisais sans peine le théorème de Thalès en dimension n (sic). Au fil de l'année, je suis devenu Mériem : sa façon de voir m'est devenue plus facile avec le temps.",
+    "La vision de Phil, je ne l'ai vraiment comprise que le jour où j'ai dû enseigner ce cours : je n'en avais pas eu besoin avant. C'est pourtant par elle que j'introduis aujourd'hui les nouveaux résultats, avant leur écriture mathématique. Un « Mathis » peut oublier le sens et se concentrer sur les calculs qu'il maîtrise ; un « Phil » que les mathématiques ont rebuté reste bloqué tant que la notion n'a pas de sens. Une promotion, comme la vôtre, est faite d'un mélange de « Mathis » et « Phil » avec des « Mériem » qui se découvrent.",
+    "Il n'y a donc pas un cours qui serait parfait pour tous : faire cours à tout le monde, c'est parler à tout le monde. Vous n'avez pas besoin de comprendre en détail les trois regards. Trouvez celui qui vous parle, servez-vous des autres quand ils vous aident, et posez vos questions sur ce que vous ne comprenez pas."
+  ],
+  "invitation": "Dans une promotion aussi variée, la question que vous n'osez pas poser est sûrement celle d'un autre. Posez-la : en séance, sur le forum du cours ou à la fin du cours."
+}

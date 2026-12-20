@@ -55,3 +55,10 @@ script_enregistrement.md
 
 # Versions de quiz rangées par l'Atelier Forge : le classeur modèle du cours de démonstration s'appelle modele_QuizForge
 !donnees/cours/**/quiz/*_QuizForge/
+
+# Triplés : avatars générés pour le livret d'exemple, fichiers de compilation LaTeX
+outils/triples/exemple_mmc/avatars/
+outils/triples/exemple_mmc/*.aux
+outils/triples/exemple_mmc/*.log
+outils/triples/exemple_mmc/*.out
+outils/triples/exemple_mmc/*.toc

@@ -1,0 +1,14 @@
+{
+  "bienvenue":     {"nom": "Bienvenue",        "code": "S1-Y1-B1", "usage": "Ouverture de séance, présentation d'une notion."},
+  "explique":      {"nom": "J'explique",       "code": "S1-Y1-B5", "usage": "Bulle d'explication, commentaire d'une étape."},
+  "reflechit":     {"nom": "Je réfléchis",     "code": "S5-Y2-B3", "usage": "Question posée à l'étudiant, temps de réflexion."},
+  "concentration": {"nom": "Concentration",    "code": "S3-Y1-B2", "usage": "Calcul en cours, étape délicate d'une démonstration."},
+  "eureka":        {"nom": "Eurêka",           "code": "S2-Y4-B3", "usage": "Résultat inattendu, lien qui apparaît entre deux notions."},
+  "enthousiasme":  {"nom": "Enthousiasme",     "code": "S2-Y3-B4", "usage": "Bonne réponse, félicitations."},
+  "satisfaction":  {"nom": "Satisfaction",     "code": "S1-Y5-B1", "usage": "Résultat vérifié, fin de démonstration."},
+  "sceptique":     {"nom": "Sceptique",        "code": "S5-Y2-B6", "usage": "« Vraiment ? » : hypothèse à vérifier, ordre de grandeur."},
+  "coince":        {"nom": "Ça coince",        "code": "S3-Y2-B6", "usage": "Blocage, contre-exemple, cas limite."},
+  "piege":         {"nom": "Attention, piège", "code": "S4-Y4-B7", "usage": "Erreur fréquente (avec la couleur Attention)."},
+  "pas_grave":     {"nom": "Pas grave",        "code": "S4-Y3-B1", "usage": "Après une erreur, pour encourager à recommencer."},
+  "pause":         {"nom": "Pause",            "code": "S1-Y6-B1", "usage": "Récapitulatif, respiration entre deux sections."}
+}

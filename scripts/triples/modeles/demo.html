@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les triplés — démonstration des avatars</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&family=Manrope:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--fond:#F4F1EC;--surface:#FFFFFF;--bord:#D8D0C2;--texte:#2A2620;--texte2:#5E564A;--marque:#2B4F4A;--marque-texte:#FFFFFF;--puce:#E8E2D8}
+:root[data-nuit="1"]{--fond:#171B1A;--surface:#222827;--bord:#3A4341;--texte:#ECE8E1;--texte2:#B3ACA0;--marque:#8FB0A9;--marque-texte:#16302C;--puce:#2E3533}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:Manrope,system-ui,sans-serif;line-height:1.5}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;color:var(--marque);margin:0}
+h1{font-size:48px}h2{font-size:30px;margin-bottom:14px}
+p{margin:0}.discret{color:var(--texte2)}
+.code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+.barre{position:sticky;top:0;z-index:2;background:var(--fond);border-bottom:1px solid var(--bord);padding:12px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center}
+.groupe{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.groupe>span{font-size:14px;color:var(--texte2);margin-right:4px}
+button,select{font:inherit;font-size:14px;color:var(--texte);background:var(--surface);border:1px solid var(--bord);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+select{border-radius:10px}
+button[aria-pressed="true"]{background:var(--marque);color:var(--marque-texte);border-color:var(--marque)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--marque);outline-offset:2px}
+.grille3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.carte{background:var(--surface);border:1.5px solid var(--bord);border-radius:22px;padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.carte .nom{font-size:32px;font-weight:700}
+.carte .cote{font-style:italic;color:var(--texte2);font-size:18px}
+.bandeau{background:#2B4F4A;color:#fff;border-radius:10px;padding:22px 28px;text-align:center;font-size:20px}
+.panneau{background:var(--surface);border:1px solid var(--bord);border-radius:16px;padding:20px 24px}
+.ligne{display:flex;gap:16px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bord)}
+.ligne:last-child{border-bottom:0}
+.ligne>.titre{width:120px;flex-shrink:0;padding-top:28px;font-weight:700;color:var(--marque)}
+.cases{display:flex;flex-wrap:wrap;gap:12px}
+.case{width:104px;display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--texte2);text-align:center}
+.attitudes{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px}
+.attitude{background:var(--surface);border:1px solid var(--bord);border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.attitude .txt{flex:1 1 220px;min-width:0}
+.attitude .nom{font-weight:700;font-size:18px}
+.atelier{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.apercu{background:var(--surface);border:1px solid var(--bord);border-radius:22px;padding:24px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.reglages{flex:1 1 360px;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
+.reglages label{font-size:14px;color:var(--texte2)}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;background:var(--puce);border-radius:10px;padding:12px 14px}
+svg{display:block}
+:root[data-nuit="1"] main svg{background:#F4F1EC;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="barre" role="toolbar" aria-label="Réglages d'affichage">
+  <div class="groupe" id="choixJeu"><span>Couleurs</span></div>
+  <div class="groupe" id="choixTeinte"><span>Teinte du thème</span></div>
+  <div class="groupe"><button type="button" id="nuit" aria-pressed="false">Mode nuit</button></div>
+</div>
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Les triplés</h1>
+    <p class="discret" style="font-size:18px;max-width:900px">Une même tête-sphère pour les trois, un visage composé de pièces interchangeables (sourcils, yeux, bouche), et tout ce qui distingue un triplé reste hors du visage&#160;: sur la tête, sur le buste ou à côté.</p>
+  </header>
+
+  <section aria-labelledby="t1">
+    <h2 id="t1">Mathis, Mériem et Phil</h2>
+    <div class="grille3" id="cartes"></div>
+    <p class="bandeau" style="margin-top:24px">Trois façons de comprendre, aucune meilleure que l'autre&#160;: <strong>trouve celle qui te parle et accroche-toi à elle.</strong></p>
+  </section>
+
+  <section aria-labelledby="t2">
+    <h2 id="t2">Les pièces du visage</h2>
+    <div class="panneau" id="pieces"></div>
+  </section>
+
+  <section aria-labelledby="t3">
+    <h2 id="t3">Douze attitudes prêtes à l'emploi</h2>
+    <div class="attitudes" id="attitudes"></div>
+  </section>
+
+  <section aria-labelledby="t4">
+    <h2 id="t4">Composer un avatar</h2>
+    <div class="atelier">
+      <div class="apercu" id="apercu"></div>
+      <div class="reglages">
+        <label for="fQui">Triplé</label><select id="fQui"></select>
+        <label for="fAtt">Attitude</label><select id="fAtt"></select>
+        <label for="fS">Sourcils</label><select id="fS"></select>
+        <label for="fY">Yeux</label><select id="fY"></select>
+        <label for="fB">Bouche</label><select id="fB"></select>
+        <label for="fBuste">Cadrage</label>
+        <select id="fBuste"><option value="1">tête et buste</option><option value="0">tête seule</option></select>
+        <span></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="telecharger">Télécharger le SVG</button>
+          <button type="button" id="copier">Copier la commande</button>
+        </div>
+        <label>Commande</label><pre class="code" id="commande"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const D = /*__DONNEES__*/null;
+const NB = ' ';
+const etat = { jeu: 'triples', teinte: 'vert' };
+try { const n = localStorage.getItem('triples-nuit'); if (n !== null) document.documentElement.dataset.nuit = n; else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.nuit = '1'; } catch (e) {}
+
+function couleurs(qui) {
+  const j = D.jeux; let c;
+  if (etat.jeu === 'trait') c = { ...j.trait };
+  else if (etat.jeu === 'triples' && j.triples[qui]) c = { ...j.triples[qui] };
+  else c = { ...j.tmc[etat.teinte] };
+  c.plein = etat.jeu === 'trait' ? '#FFFFFF' : c.trait;
+  c.detail = etat.jeu === 'trait' ? c.trait : c.fond;
+  return c;
+}
+function code3(code) { const m = code.match(/[SYB]\d/g); return { S: m[0], Y: m[1], B: m[2] }; }
+function avatar(qui, code, taille, buste = true) {
+  const { S, Y, B } = code3(code), perso = !!D.triples[qui];
+  const ordre = [];
+  if (perso && buste) ordre.push(qui + '/buste');
+  ordre.push('tete', 'sourcils/' + S, 'yeux/' + Y, 'bouche/' + B);
+  if (perso) { ordre.push(qui + '/coiffe'); if (buste) ordre.push(qui + '/accessoire'); }
+  const ref = D.jeux.couleurs_de_reference, c = couleurs(qui), table = {};
+  for (const k of ['trait', 'demi', 'fond', 'plein', 'detail']) table[ref[k].toUpperCase()] = c[k];
+  const corps = ordre.map(n => '<g id="' + n.replace('/', '-') + '">' + D.pieces[n] + '</g>').join('');
+  const nom = perso ? D.triples[qui].nom : 'Visage';
+  return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (buste ? '0 0 240 240' : '34 2 172 172') + '" width="' + taille + '" height="' + taille +
+    '" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + nom + ' ' + S + '-' + Y + '-' + B + '"><title>' + nom + ' — ' + S + '-' + Y + '-' + B + '</title>' + corps + '</svg>')
+    .replace(/#[0-9A-Fa-f]{6}/g, h => table[h.toUpperCase()] || h);
+}
+function couleurNom(qui) { return couleurs(qui).trait; }
+function variantes(prefixe) { return Object.keys(D.pieces).filter(k => k.startsWith(prefixe + '/')).map(k => k.split('/')[1]); }
+
+const NOMS = { S0: 'aucun', S1: 'neutres', S2: 'levés', S3: 'froncés', S4: 'inquiets', S5: 'sceptique', Y1: 'ouverts', Y2: 'de côté', Y3: 'brillants', Y4: 'écarquillés', Y5: 'rieurs', Y6: 'fermés', B1: 'sourire', B2: 'neutre', B3: '«' + NB + 'o' + NB + '»', B4: 'rire', B5: 'parle', B6: 'moue', B7: 'triste' };
+
+function el(tag, attrs = {}, html = '') { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; }
+
+function rendreCartes() {
+  const z = document.getElementById('cartes'); z.innerHTML = '';
+  const codes = { mathis: 'S1-Y2-B1', meriem: 'S1-Y1-B5', phil: 'S5-Y1-B6' };
+  for (const [qui, t] of Object.entries(D.triples)) {
+    const c = couleurNom(qui), carte = el('div', { class: 'carte', style: 'border-color:' + c });
+    carte.innerHTML = avatar(qui, codes[qui] || 'S1-Y1-B1', 200) +
+      '<div class="nom" style="color:' + c + '">' + t.nom + '</div><div class="cote">' + t.cote + '</div>' +
+      '<p style="margin-top:8px">' + t.accroche + '</p><p class="code discret" style="margin-top:10px">' + t.attributs.join(' · ') + '</p>';
+    z.appendChild(carte);
+  }
+}
+function rendrePieces() {
+  const z = document.getElementById('pieces'); z.innerHTML = '';
+  const lignes = [['Sourcils', 'sourcils', c => c + '-Y1-B2'], ['Yeux', 'yeux', c => 'S1-' + c + '-B2'], ['Bouche', 'bouche', c => 'S1-Y1-' + c]];
+  for (const [titre, dossier, f] of lignes) {
+    const l = el('div', { class: 'ligne' }), cases = el('div', { class: 'cases' });
+    l.appendChild(el('div', { class: 'titre' }, titre));
+    for (const c of variantes(dossier)) cases.appendChild(el('div', { class: 'case' }, avatar('neutre', f(c), 88, false) + '<span class="code" style="color:var(--marque)">' + c + '</span><span>' + (NOMS[c] || '') + '</span>'));
+    l.appendChild(cases); z.appendChild(l);
+  }
+}
+function rendreAttitudes() {
+  const z = document.getElementById('attitudes'); z.innerHTML = '';
+  for (const [cle, a] of Object.entries(D.attitudes)) {
+    const b = el('div', { class: 'attitude' });
+    b.innerHTML = '<div class="txt"><div class="nom">' + a.nom + '</div><div class="code" style="color:var(--marque)">' + a.code + ' · ' + cle + '</div><p class="discret" style="font-size:14px">' + a.usage + '</p></div>' +
+      '<div style="display:flex;gap:4px">' + Object.keys(D.triples).map(q => avatar(q, a.code, 84)).join('') + '</div>';
+    z.appendChild(b);
+  }
+}
+const f = id => document.getElementById(id);
+function remplirAtelier() {
+  f('fQui').innerHTML = Object.entries(D.triples).map(([k, t]) => '<option value="' + k + '">' + t.nom + '</option>').join('') + '<option value="neutre">visage seul</option>';
+  f('fAtt').innerHTML = Object.entries(D.attitudes).map(([k, a]) => '<option value="' + k + '">' + a.nom + '</option>').join('') + '<option value="">sur mesure</option>';
+  for (const [id, d] of [['fS', 'sourcils'], ['fY', 'yeux'], ['fB', 'bouche']]) f(id).innerHTML = variantes(d).map(c => '<option value="' + c + '">' + c + ' — ' + (NOMS[c] || '') + '</option>').join('');
+  f('fAtt').addEventListener('change', () => { const a = D.attitudes[f('fAtt').value]; if (a) { const c = code3(a.code); f('fS').value = c.S; f('fY').value = c.Y; f('fB').value = c.B; } rendreAtelier(); });
+  for (const id of ['fS', 'fY', 'fB']) f(id).addEventListener('change', () => { const code = f('fS').value + '-' + f('fY').value + '-' + f('fB').value; const k = Object.keys(D.attitudes).find(k => D.attitudes[k].code === code); f('fAtt').value = k || ''; rendreAtelier(); });
+  for (const id of ['fQui', 'fBuste']) f(id).addEventListener('change', rendreAtelier);
+  f('fAtt').dispatchEvent(new Event('change'));
+  f('telecharger').addEventListener('click', () => {
+    const svg = avatar(f('fQui').value, code(), 240, f('fBuste').value === '1');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = f('fQui').value + '_' + (f('fAtt').value || code()) + '.svg'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  f('copier').addEventListener('click', () => { try { navigator.clipboard.writeText(f('commande').textContent); f('copier').textContent = 'Commande copiée'; setTimeout(() => f('copier').textContent = 'Copier la commande', 1500); } catch (e) {} });
+}
+function code() { return f('fS').value + '-' + f('fY').value + '-' + f('fB').value; }
+function rendreAtelier() {
+  const qui = f('fQui').value, buste = f('fBuste').value === '1';
+  f('apercu').innerHTML = avatar(qui, code(), 280, buste);
+  const att = f('fAtt').value;
+  let cmd = 'python triples.py avatar ' + qui + ' ' + (att ? att : '--code ' + code()) + ' --jeu ' + etat.jeu;
+  if (etat.jeu === 'tmc') cmd += ' --teinte ' + etat.teinte;
+  if (!buste) cmd += ' --tete';
+  f('commande').textContent = cmd;
+}
+function boutons(id, valeurs, cle, libelles) {
+  const z = f(id);
+  for (const v of valeurs) {
+    const b = el('button', { type: 'button', 'aria-pressed': String(etat[cle] === v) }, libelles[v]);
+    b.addEventListener('click', () => { etat[cle] = v; z.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); toutRendre(); });
+    z.appendChild(b);
+  }
+}
+function toutRendre() { rendreCartes(); rendrePieces(); rendreAttitudes(); rendreAtelier(); f('choixTeinte').style.opacity = etat.jeu === 'tmc' ? '1' : '.5'; }
+boutons('choixJeu', ['triples', 'tmc', 'trait'], 'jeu', { triples: 'Une couleur par triplé', tmc: 'Couleur du thème', trait: 'Trait seul' });
+boutons('choixTeinte', ['vert', 'bleu', 'violet'], 'teinte', { vert: 'Vert', bleu: 'Bleu', violet: 'Violet' });
+f('nuit').setAttribute('aria-pressed', String(document.documentElement.dataset.nuit === '1'));
+f('nuit').addEventListener('click', () => { const n = document.documentElement.dataset.nuit === '1' ? '0' : '1'; document.documentElement.dataset.nuit = n; f('nuit').setAttribute('aria-pressed', String(n === '1')); try { localStorage.setItem('triples-nuit', n); } catch (e) {} });
+remplirAtelier(); toutRendre();
+</script>
+</body>
+</html>

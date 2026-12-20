@@ -1,0 +1,18 @@
+{
+  "_lisez_moi": "Trois teintes par avatar : trait (contours, traits du visage), demi (demi-teinte : pi, verres, liquide, chemise), fond (tête, t-shirt). Les noms sont ceux des profils LaTeX de Forge ; les valeurs hexadécimales servent quand aucun profil n'est donné.",
+  "couleurs_de_reference": {
+    "trait": "#3A5A78", "demi": "#A8C4D6", "fond": "#E4EDF2",
+    "plein": "#3A5A79", "detail": "#E4EDF3", "blanc": "#FFFFFF"
+  },
+  "triples": {
+    "mathis": {"profil": "Slate2",    "trait": "#3A5A78", "demi": "#A8C4D6", "fond": "#E4EDF2"},
+    "meriem": {"profil": "Terracota", "trait": "#A8562B", "demi": "#E3AD87", "fond": "#F6E4D6"},
+    "phil":   {"profil": "Gold",      "trait": "#8A6A1E", "demi": "#DDBE7C", "fond": "#F5E9CC"}
+  },
+  "tmc": {
+    "vert":   {"profil": "Teal",  "trait": "#2B4F4A", "demi": "#8FB0A9", "fond": "#DCE8E5"},
+    "bleu":   {"profil": "Navy",  "trait": "#14213D", "demi": "#8E9BB5", "fond": "#E3E7EF"},
+    "violet": {"profil": "Prune", "trait": "#4F2B4B", "demi": "#B996B1", "fond": "#EFE4EC"}
+  },
+  "trait": {"trait": "#2A2620", "demi": "#FFFFFF", "fond": "#FFFFFF"}
+}
