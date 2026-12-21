@@ -1,0 +1,96 @@
+% Mise en page des fiches de révision et du Schéma (scripts/fiches/schema.py).
+% Chargé par le document que schema.py écrit ; \fichierprofil et \dossierstyle y sont définis.
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{french}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+% Commandes du cours (une seule source : style/latex/ppt_commandes.tex).
+% Sa dernière ligne fait \include du jeu de couleurs de PowerPoint : neutralisée ici,
+% le jeu de couleurs vient du profil.
+\makeatletter
+\def\input@path{{\dossierstyle}}
+\let\fiche@include\include
+\renewcommand{\include}[1]{}
+\input{ppt_commandes}
+\let\include\fiche@include
+\makeatother
+\usepackage[a4paper,margin=2cm,top=1.8cm,bottom=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{microtype}
+
+\usepackage{newpxmath}
+\input{\fichierprofil}
+% Notations du cours : \notation ne sert qu'à schema.py ; les commandes propres au cours sont définies ici.
+\newcommand{\notation}[4]{}
+\input{\fichiernotations}
+% Notations d'un collègue ou d'une école (\renewcommand seulement), si schema.py --notations.
+\ifdefined\fichiervariante\input{\fichiervariante}\fi
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{roleMC}}{}{0em}{}
+\titlespacing*{\section}{0pt}{0pt}{0.6em}
+
+% ---------------------------------------------------------------- une fiche
+% \debutfiche{m01} : titre du module (lu dans le fonds), bandeau de statut, numérotation (1.1), (1.2)…
+\newif\ifschema
+\newcommand{\debutfiche}[1]{%
+  \ifschema\clearpage\fi
+  \setcounter{equation}{0}%
+  \edef\fichenum{\csname num-#1\endcsname}%
+  \renewcommand{\theequation}{\fichenum.\arabic{equation}}%
+  \section*{{\color{black!45}Module \csname num-#1\endcsname}\quad\csname titre-#1\endcsname}%
+  \addcontentsline{toc}{section}{\csname num-#1\endcsname.~\csname titre-#1\endcsname}%
+  \ifcsname statut-#1\endcsname\bandeau{\csname statut-#1\endcsname}{\csname statutcourt-#1\endcsname}\fi
+  \ifcsname notations-#1\endcsname
+    \begin{notations}\csname notations-#1\endcsname\end{notations}\fi}
+\newcommand{\finfiche}{\par}
+
+% Ligne de la table des matières sans page (module hors programme, fiche à écrire)
+\newcommand{\tocsanspage}[2]{\par\noindent{\small #1 {\color{black!50}(#2)}}\par\smallskip}
+
+% Bandeau de statut (Schéma d'une version seulement)
+\newcommand{\bandeau}[2]{%
+  \begin{tcolorbox}[colback=roleMC!7,colframe=roleMC!7,arc=1mm,boxrule=0pt,
+      left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\sffamily\small]
+    \textbf{#2}\hfill{\color{black!60}#1}
+  \end{tcolorbox}}
+
+% Tableau des notations (lignes calculées par schema.py)
+\newenvironment{notations}
+  {\par\noindent\small\renewcommand{\arraystretch}{1.25}%
+   \tabularx{\linewidth}{>{\centering\arraybackslash}p{4.2cm}X}
+   \toprule\textsf{\textbf{Notation}} & \textsf{\textbf{Signification}}\\\midrule}
+  {\bottomrule\endtabularx\par\medskip}
+
+% Objectif du module : texte lu dans le fonds, jamais recopié
+\newcommand{\objectif}[1]{%
+  \par\medskip\noindent
+  {\sffamily\small\bfseries\color{roleMC}\csname #1\endcsname}\par\smallskip}
+
+% Point du résumé, à la manière du Schéma
+\newcommand{\point}[1]{\par\noindent\hangindent=1.2em\hangafter=1
+  \makebox[1.2em][l]{\color{roleMC}\scriptsize$\blacksquare$}#1\par}
+
+% Résultat à retenir : encadré dans l'équation
+\newcommand{\aretenir}[1]{\fcolorbox{roleMC}{roleMC!6}{$\displaystyle #1$}}
+
+% Pour aller plus loin : non exigible
+\newtcolorbox{pourallerplusloin}{enhanced,colback=black!3,colframe=black!18,boxrule=0.4pt,arc=1mm,
+  title={\sffamily\small Pour aller plus loin \textendash{} non exigible},
+  coltitle=black!70,colbacktitle=black!7,fontupper=\small}
+
+% Index des notations du Schéma
+\newenvironment{indexnotations}
+  {\clearpage\section*{Index des notations}\addcontentsline{toc}{section}{Index des notations}
+   \small\renewcommand{\arraystretch}{1.25}%
+   \tabularx{\linewidth}{>{\centering\arraybackslash}p{4.2cm}Xr}
+   \toprule\textsf{\textbf{Notation}} & \textsf{\textbf{Signification}} & \textsf{\textbf{Module}}\\\midrule}
+  {\bottomrule\endtabularx}
