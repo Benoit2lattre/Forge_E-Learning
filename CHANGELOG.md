@@ -10,6 +10,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 
 - **Import** ponctuel d'une carte du fonds (classeur) vers `data/cours/<cours>/trame/` : fonds (notions, modules, objectifs, approches et variantes), cadres, une version par colonne de cadre, signalements (`scripts/trameforge/import_carte.py`).
 - **Trame du cours** (bouton de l'écran Cours, page en lecture) : une version en entier (graphe des prérequis, flèches selon l'état et ce que la version fournit), toutes les versions (modules × versions, comparaison de deux versions), compléter le fonds (notions sans module, approches sans sous-sections).
+- **Séances et exercices** : exercices du fonds (`trame/exercices.yaml` : ce qu'ils requièrent, ce que leur énoncé fournit) et compléments d'une version écrits à la main (`trame/complements/<version>.yaml` : exceptions au grain de l'objectif, rôle des exercices, séances avec leur socle et leur réservoir) ; nouvel onglet de la page et feuille de l'export Excel. Premier remplissage : les 7 PC de MS101.
 - **Exporter en Excel** la trame pour la relire ou la partager (`trame/export_trame.xlsx`).
 
 ### Atelier Forge 0.6 — organiser une capsule, annoncer avant de lancer

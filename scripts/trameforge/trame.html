@@ -35,6 +35,12 @@ svg text{font-family:system-ui,sans-serif}
 .notion.libre{border:2px solid #d62828;color:#a11}.notion i{font-style:normal;color:var(--mute)}
 .fait{color:#1b7f3b;font-weight:600}
 ol.q li{margin:6px 0}
+.sea{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}.sea h3{margin:0 0 6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols>div>b{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.ex{border-left:4px solid #1f3a5f;background:var(--info);border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13.5px}
+.ex.res{border-left-color:#9aa3b2}.ex.manque{border-left-color:#d62828}.ex .q{color:var(--mute)}.ex .role{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin-left:6px}
+.ex .det{font-size:12.5px;color:var(--mute);margin-top:2px}.ex .mq{color:#a11;font-weight:600}
+
 
 header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header .t{flex:1;min-width:260px}
 header button{font:inherit;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:4px 12px;cursor:pointer}
@@ -54,6 +60,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <button role="tab" data-vue="leg" aria-selected="false">Statuts (légende)</button>
 <button role="tab" data-vue="v1" aria-selected="true">Une version</button>
 <button role="tab" data-vue="v2" aria-selected="false">Toutes les versions</button>
+<button role="tab" data-vue="v4" aria-selected="false">Séances et exercices</button>
 <button role="tab" data-vue="v3" aria-selected="false">Compléter le fonds</button>
 </nav>
 <div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
@@ -81,6 +88,11 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 </section>
 
 </div>
+<div class="vue" id="v4" hidden><section><h2>Séances et exercices d'une version</h2>
+<p class="mute">Pour chaque séance : le <b>socle</b> (les points de passage obligatoires) et le <b>réservoir</b> (le reste, choisi selon le groupe ; tout le réservoir peut devenir un exercice SCORM). Le partage entre séance et autonomie n'est pas dans la trame : il change d'un groupe à l'autre. Un exercice <b style="color:#a11">en rouge</b> demande quelque chose que la version ne traite pas et qu'aucun énoncé d'une séance précédente ne fournit.</p>
+<div class="bandeau"><label>Version : <select id="choixSeances"></select></label></div>
+<div id="seances"></div>
+</section></div>
 <div class="vue" id="v3" hidden><section><h2>Compléter le fonds : les associations qui manquent</h2>
 <p class="mute">Pour remplir le tableau des notions, pas pour lire une version. Chaque notion de Salençon (et H.1 à H.4) avec le ou les modules qui la couvrent ; <b style="color:#a11">en rouge</b>, celles qui ne sont rattachées à aucun module. En dessous, les approches et variantes qui attendent leurs sous-sections.</p>
 <div id="notions"></div>
@@ -234,6 +246,21 @@ function info(id,ext){const v=D.versions[sel.value];const m=byId[id];const e=v.m
  h+=`<span style="grid-column:1/-1;font-weight:600">Colonne « Pris ailleurs »</span><span><i class="pastille" style="background:#eef0f3;border:1px dashed #b9c0cc"></i>vu dans le cours précédent (en entier, ou en partie)</span><span><i class="pastille" style="background:#fff;border:2px solid #d62828"></i>absent de cette version et du cours précédent</span>`;
  h+=`<span style="grid-column:1/-1" class="mute">Un module en impasse n'exige rien : ses prérequis ne sont pas tracés.</span>`;l.innerHTML=h})();
 sel.addEventListener("change",dessine);dessine();
+
+// séances et exercices
+{const sel2=document.getElementById("choixSeances");const avec=D.versions.filter(v=>v.seances&&v.seances.length);
+ const zone=document.getElementById("seances");
+ if(!avec.length){zone.innerHTML='<p class="mute">Aucune version n\'a encore ses séances. Elles s\'écrivent dans <code>trame/complements/&lt;version&gt;.yaml</code>, les exercices dans <code>trame/exercices.yaml</code>.</p>';sel2.disabled=true}
+ avec.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v.titre;sel2.appendChild(o)});
+ const nomRef=r=>{if(r.startsWith("obj-"))return r.slice(4);const m=byId[r];return m?m.num+". "+m.titre:r};
+ const carte=(e,res)=>`<div class="ex${res?" res":""}${e.manque.length?" manque":""}"><b>${esc(e.titre||e.id)}</b>${e.questions?` <span class="q">· questions ${e.questions.map(esc).join(", ")}</span>`:` <span class="q">· tout</span>`}<span class="role">${esc(e.role)}${e.exigible?"":" · hors examen"}${e.aussi?" · "+esc(e.aussi):""}</span>
+  ${e.pourquoi?`<div>${esc(e.pourquoi)}</div>`:""}
+  <div class="det">${e.requiert.length?"requiert : "+e.requiert.map(r=>esc(nomRef(r))).join(" ; "):"ne requiert rien du cours"}${e.fournit.length?" — l'énoncé fournit : "+e.fournit.map(r=>esc(nomRef(r))).join(" ; "):""}</div>
+  ${e.couvert_par&&e.couvert_par.length?`<div class="det">ce que le cours ne traite pas est fourni par ${e.couvert_par.map(esc).join(" ; ")}</div>`:""}
+  ${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`;
+ function seancesDessine(){const v=avec[sel2.value];if(!v)return;
+  zone.innerHTML=v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div></div>`).join("")}
+ sel2.addEventListener("change",seancesDessine);seancesDessine();}
 // matrice
 const GROUPES=[[1,2,"Outils"],[3,10,"Cinématique et conservation de la masse"],[11,19,"Efforts et contraintes"],[20,22,"Thermodynamique et comportement"],[23,26,"Élasticité"],[27,30,"Structures et ouverture"]];
 const tb=document.getElementById("matrice");let h=`<tr><th></th>`+D.versions.map((v,i)=>`<th class="v" data-i="${i}" style="cursor:pointer">${esc(v.titre)}</th>`).join("")+`</tr>`;

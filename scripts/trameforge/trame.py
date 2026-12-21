@@ -1,14 +1,17 @@
 """TrameForge — lecture de la trame d'un cours (pour la page en lecture de l'Atelier) et export en Excel.
 
 La trame est écrite par ``import_carte.py`` dans ``data/cours/<cours>/trame/`` : ``fonds.yaml``, ``cadres.yaml``,
-``versions/<id>.yaml`` et ``import_signalements.yaml``. Ce module ne l'écrit jamais.
+``versions/<id>.yaml`` et ``import_signalements.yaml``. Ce module ne l'écrit jamais. S'y ajoutent deux sortes de
+fichiers écrits à la main, que l'import ne touche pas : ``exercices.yaml`` (les exercices du fonds : ce qu'ils
+requièrent, ce que leur énoncé fournit) et ``complements/<version>.yaml`` (exceptions au grain de l'objectif, rôle
+des exercices, séances avec leur socle et leur réservoir).
 
 - ``lire(cours)`` rend ce qu'il faut à la page ``trame.html`` : modules (prérequis, rappels, approches et variantes),
   versions (cadre, statut de chaque module avec ses exceptions, trame détaillée), notions et leurs modules,
   approches et variantes à compléter, signalements de l'import.
 - ``exporter(cours)`` écrit ``trame/export_trame.xlsx`` pour relire hors de l'Atelier ou partager avec d'autres
   enseignants : modules × versions, notions × versions (comme la carte du fonds), objectifs, approches et variantes,
-  cadres, signalements. Les couleurs sont celles de la page.
+  séances et exercices, cadres, signalements. Les couleurs sont celles de la page.
 
 Commande : ``python scripts/trameforge/trame.py <cours> [--exporter]``
 
@@ -55,7 +58,65 @@ def charger(cours: str):
     versions = [_yaml(f) for f in sorted((d / "versions").glob("*.yaml"))]
     versions.sort(key=lambda v: (ordre.index(v.get("cadre")) if v.get("cadre") in ordre else 99, v["id"]))
     sig = (_yaml(d / "import_signalements.yaml") or {}).get("signalements", [])
+    comp = {c.get("version"): c for c in (_yaml(f) for f in sorted((d / "complements").glob("*.yaml"))) if c}
+    for v in versions:
+        c = comp.get(v["id"])
+        if not c:
+            continue
+        for e in v.get("modules", []):
+            if e["module"] in (c.get("sauf") or {}):
+                e["sauf"] = {**(e.get("sauf") or {}), **c["sauf"][e["module"]]}
+        v["complements"] = c
     return d, fonds, cadres, versions, sig
+
+
+PRESENT = lambda st: bool(st) and st != "impasse"  # noqa: E731
+
+
+def _module_de(ref: str) -> str:
+    return "m" + ref.split("-")[1].split(".")[0] if ref.startswith("obj-") else ref
+
+
+def seances(d: Path, v: dict) -> list:
+    """Séances d'une version, avec pour chaque exercice ce qui lui manque : un prérequis ni traité dans la version,
+    ni fourni par l'énoncé d'un exercice du socle d'une séance précédente (ou de la même, plus haut)."""
+    c = v.get("complements") or {}
+    if not c.get("seances"):
+        return []
+    ex = {e["id"]: e for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", [])}
+    statut = {e["module"]: e for e in v.get("modules", [])}
+
+    def vu(ref):
+        e = statut.get(_module_de(ref))
+        if not e:
+            return False
+        if ref.startswith("obj-") and ref in (e.get("sauf") or {}):
+            return PRESENT(e["sauf"][ref])
+        if not ref.startswith("obj-"):
+            return PRESENT(e["statut"]) and e["statut"] != "évoqué"
+        return PRESENT(e["statut"])
+
+    fourni, sortie = {}, []
+    roles = c.get("exercices") or {}
+    for s in c["seances"]:
+        out = {"id": s["id"], "titre": s.get("titre"), "note": s.get("note"), "socle": [], "reservoir": []}
+        for cle in ("socle", "reservoir"):
+            for it in s.get(cle) or []:
+                e = ex.get(it["exercice"], {"titre": it["exercice"], "inconnu": True})
+                manque = [r for r in e.get("requiert", []) if not vu(r) and r not in fourni and _module_de(r) not in fourni]
+                par = sorted({f"{fourni.get(r) or fourni.get(_module_de(r))}" for r in e.get("requiert", [])
+                              if not vu(r) and (r in fourni or _module_de(r) in fourni)})
+                r = roles.get(it["exercice"], {})
+                out[cle].append({"id": it["exercice"], "titre": e.get("titre"), "questions": it.get("questions"),
+                                 "pourquoi": it.get("pourquoi"), "requiert": e.get("requiert", []),
+                                 "fournit": e.get("fournit", []), "note": e.get("note"), "inconnu": e.get("inconnu", False),
+                                 "role": r.get("role", "entraînement"), "aussi": r.get("aussi"),
+                                 "exigible": r.get("exigible", True), "manque": manque, "couvert_par": par})
+                if cle == "socle":
+                    for f in e.get("fournit", []):
+                        fourni.setdefault(f, f"{s['id']} : {e.get('titre')}")
+        sortie.append(out)
+    return sortie
 
 
 def _section(ref: str) -> str:
@@ -86,6 +147,7 @@ def lire(cours: str) -> dict:
                                  "approche": e.get("approche"), "variante": e.get("variante"),
                                  "seance": t.get("seance"), "signal": t.get("signalement"), "reponse": t.get("reponse")}
         sortie.append({"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"),
+                       "seances": seances(d, v),
                        "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres")},
                        "modules": mods})
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
@@ -203,6 +265,26 @@ def exporter(cours: str) -> Path:
     ws.row_dimensions[1].height = 20
     ws.column_dimensions["C"].width = 40
     ws.column_dimensions["D"].width = 40
+
+    # 4 bis. Séances et exercices (versions qui ont leurs compléments)
+    lignes = [(v, se) for v in versions for se in seances(d, v)]
+    if lignes:
+        ws = wb.create_sheet("Séances et exercices")
+        ws.append(["Version", "Séance", "Place", "Exercice", "Questions", "Rôle", "Examen", "Pourquoi",
+                   "Requiert", "L'énoncé fournit", "Manque"])
+        for c in ws[1]:
+            c.font = gras
+        for v, se in lignes:
+            for place in ("socle", "reservoir"):
+                for e in se[place]:
+                    ws.append([v.get("titre") or v["id"], f"{se['id']} — {se.get('titre') or ''}",
+                               "socle" if place == "socle" else "réservoir", e["titre"],
+                               ", ".join(e["questions"]) if e["questions"] else "tout", e["role"],
+                               "oui" if e["exigible"] else "hors examen", e.get("pourquoi") or "",
+                               " ; ".join(e["requiert"]), " ; ".join(e["fournit"]), " ; ".join(e["manque"])])
+        for col, w in zip("ABCDEFGHIJK", (14, 34, 10, 40, 12, 22, 12, 50, 26, 26, 20)):
+            ws.column_dimensions[col].width = w
+        ws.freeze_panes = "A2"
 
     # 5. Cadres
     ws = wb.create_sheet("Cadres")
