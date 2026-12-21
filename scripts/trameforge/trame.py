@@ -166,6 +166,7 @@ def lire(cours: str) -> dict:
                                  "seance": t.get("seance"), "signal": t.get("signalement"), "reponse": t.get("reponse")}
         sortie.append({"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"),
                        "seances": seances(d, v), "hors_seance": hors_seance(d, v),
+                       "limites": (v.get("complements") or {}).get("limites") or [],
                        "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres")},
                        "modules": mods})
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
