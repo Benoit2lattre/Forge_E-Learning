@@ -37,6 +37,7 @@ svg text{font-family:system-ui,sans-serif}
 ol.q li{margin:6px 0}
 .sea{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}.sea h3{margin:0 0 6px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols>div>b{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.hsBarre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:6px 0 10px}.hsBarre input{min-width:220px}#hsListe details{margin:4px 0;border-top:1px solid var(--trait,#e3e7ee);padding-top:4px}#hsListe summary{cursor:pointer;font-size:13.5px}
 .ex{border-left:4px solid #1f3a5f;background:var(--info);border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13.5px}
 .ex.res{border-left-color:#9aa3b2}.ex.manque{border-left-color:#d62828}.ex .q{color:var(--mute)}.ex .role{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin-left:6px}
 .ex .det{font-size:12.5px;color:var(--mute);margin-top:2px}.ex .mq{color:#a11;font-weight:600}
@@ -258,11 +259,36 @@ sel.addEventListener("change",dessine);dessine();
   ${e.couvert_par&&e.couvert_par.length?`<div class="det">ce que le cours ne traite pas est fourni par ${e.couvert_par.map(esc).join(" ; ")}</div>`:""}
   ${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`;
  function seancesDessine(){const v=avec[sel2.value];if(!v)return;
-  const hs=v.hors_seance||[];const TYP={examen:"Sujets d'examen",rattrapage:"Rattrapages",oral:"Oraux","Salençon":"Exercices du Salençon",TD:"Autres exercices"};
-  const horsTxt=hs.length?`<div class="sea"><h3>Hors séance : le réservoir des sujets</h3><p class="mute">Exercices du fonds qu'aucune séance de cette version ne place (sujets d'examen, rattrapages, oraux, exercices du Salençon). En rouge, ce qui demande un module ou un objectif que la version ne traite pas.</p>${Object.keys(TYP).map(t=>{const l=hs.filter(e=>(e.type||"TD")===t);return l.length?`<b style="font-size:12px;color:var(--mute);text-transform:uppercase">${TYP[t]} (${l.length})</b>`+l.map(e=>`<div class="ex res${e.manque.length?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${esc(e.source||"")}</span><div class="det">requiert : ${e.requiert.map(r=>esc(nomRef(r))).join(" ; ")||"rien"}</div>${e.manque.length?`<div class="mq">manque dans cette version : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`).join(""):""}).join("")}</div>`:"";
+  const hs=v.hors_seance||[];
+  const horsTxt=hs.length?`<div class="sea"><h3>Hors séance : le réservoir des sujets</h3><p class="mute">Exercices du fonds qu'aucune séance de cette version ne place (sujets d'examen, rattrapages, oraux, exercices du Salençon). En rouge, ce qui demande un module ou un objectif que la version ne traite pas.</p>
+   <div class="hsBarre">Ranger par <select id="hsTri"><option value="type">type de sujet</option><option value="module">module principal</option><option value="source">source</option></select>
+   Afficher <select id="hsFiltre"><option value="tous">tout</option><option value="ok">seulement ce qui est utilisable</option><option value="manque">seulement ce qui manque (rouge)</option></select>
+   <input id="hsCherche" type="search" placeholder="chercher (titre, module, note…)"> <button type="button" id="hsTout">tout déplier</button> <span id="hsCompte" class="mute"></span></div>
+   <div id="hsListe"></div></div>`:"";
   const lim=(v.limites||[]).length?`<p class="note"><b>Limites connues de cette version</b><br>${v.limites.map(esc).join("<br>")}</p>`:"";
-  if(!(v.seances||[]).length){zone.innerHTML=lim+`<p class="mute">Cette version n'a pas encore ses séances (elles s'écrivent dans <code>trame/complements/${esc(v.id)}.yaml</code>).</p>`+horsTxt;return}
-  zone.innerHTML=lim+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div></div>`).join("")+horsTxt}
+  if(!(v.seances||[]).length){zone.innerHTML=lim+`<p class="mute">Cette version n'a pas encore ses séances (elles s'écrivent dans <code>trame/complements/${esc(v.id)}.yaml</code>).</p>`+horsTxt}
+  else zone.innerHTML=lim+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div></div>`).join("")+horsTxt;
+  if(!hs.length)return;
+  ["hsTri","hsFiltre"].forEach(k=>{document.getElementById(k).value=HS[k];document.getElementById(k).addEventListener("change",e=>{HS[k]=e.target.value;hsDessine(hs)})});
+  const q=document.getElementById("hsCherche");q.value=HS.q;q.addEventListener("input",()=>{HS.q=q.value;hsDessine(hs)});
+  document.getElementById("hsTout").addEventListener("click",()=>{const d=[...document.querySelectorAll("#hsListe details")];const o=!d.every(x=>x.open);d.forEach(x=>x.open=o)});
+  hsDessine(hs)}
+ const HS={hsTri:"type",hsFiltre:"tous",q:""};
+ const TYP={examen:"Sujets d'examen",rattrapage:"Rattrapages",oral:"Oraux","Salençon":"Exercices du Salençon",TD:"Autres exercices"};
+ const modDe=r=>r.startsWith("obj-")?"m"+r.slice(4,6):r;
+ const tome=e=>{const m=/tome (\d)/.exec(e.source||"");const c=/_ex_([ivx]+)_/.exec(e.id||"");return (m?"Salençon tome "+m[1]:"Salençon")+(c?", chapitre "+c[1].toUpperCase():"")};
+ function hsCle(e){const t=e.type||"TD";
+  if(HS.hsTri==="module"){const ms=(e.requiert||[]).map(modDe).filter(x=>byId[x]).sort((a,b)=>byId[b].num-byId[a].num);
+   return ms.length?{k:String(byId[ms[0]].num).padStart(3,"0"),t:byId[ms[0]].num+". "+byId[ms[0]].titre}:{k:"000",t:"Ne requiert rien du cours"}}
+  if(HS.hsTri==="source"){if(t==="Salençon"){const x=tome(e);return{k:"9"+x,t:x}}const y=/(20\d\d)/.exec((e.titre||"")+" "+(e.source||""));return{k:"1"+t+(y?y[1]:""),t:TYP[t]+(y?" "+y[1]:"")}}
+  return{k:String(Object.keys(TYP).indexOf(t)),t:TYP[t]||t}}
+ function hsDessine(hs){const q=HS.q.trim().toLowerCase();
+  const l=hs.filter(e=>HS.hsFiltre==="tous"||(HS.hsFiltre==="ok")===!e.manque.length).filter(e=>!q||[e.titre,e.source,e.note,...(e.requiert||[]).map(nomRef)].join(" ").toLowerCase().includes(q));
+  const g={};l.forEach(e=>{const c=hsCle(e);(g[c.k]=g[c.k]||{t:c.t,l:[]}).l.push(e)});
+  document.getElementById("hsCompte").textContent=`${l.length} sur ${hs.length}, dont ${l.filter(e=>e.manque.length).length} en rouge`;
+  const ouvert=!!q||Object.keys(g).length===1;
+  document.getElementById("hsListe").innerHTML=Object.keys(g).sort().map(k=>{const G=g[k];G.l.sort((a,b)=>a.manque.length-b.manque.length||(a.titre||"").localeCompare(b.titre||"","fr",{numeric:true}));const r=G.l.filter(e=>e.manque.length).length;
+   return `<details${ouvert?" open":""}><summary><b>${esc(G.t)}</b> <span class="mute">— ${G.l.length}${r?`, dont <span style="color:#d62828">${r} en rouge</span>`:""}</span></summary>`+G.l.map(e=>`<div class="ex res${e.manque.length?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${esc(e.source||"")}</span><div class="det">requiert : ${(e.requiert||[]).map(r=>esc(nomRef(r))).join(" ; ")||"rien"}</div>${e.manque.length?`<div class="mq">manque dans cette version : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`).join("")+`</details>`}).join("")||'<p class="mute">Rien ne correspond.</p>'}
  sel2.addEventListener("change",seancesDessine);seancesDessine();}
 // matrice
 const GROUPES=[[1,2,"Outils"],[3,10,"Cinématique et conservation de la masse"],[11,19,"Efforts et contraintes"],[20,22,"Thermodynamique et comportement"],[23,26,"Élasticité"],[27,30,"Structures et ouverture"]];
