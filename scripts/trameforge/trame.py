@@ -77,13 +77,8 @@ def _module_de(ref: str) -> str:
     return "m" + ref.split("-")[1].split(".")[0] if ref.startswith("obj-") else ref
 
 
-def seances(d: Path, v: dict) -> list:
-    """Séances d'une version, avec pour chaque exercice ce qui lui manque : un prérequis ni traité dans la version,
-    ni fourni par l'énoncé d'un exercice du socle d'une séance précédente (ou de la même, plus haut)."""
-    c = v.get("complements") or {}
-    if not c.get("seances"):
-        return []
-    ex = {e["id"]: e for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", [])}
+def _vu(v: dict):
+    """Ce que la version traite : un module requis demande plus qu'« évoqué » ; un objectif, au moins « évoqué »."""
     statut = {e["module"]: e for e in v.get("modules", [])}
 
     def vu(ref):
@@ -95,6 +90,29 @@ def seances(d: Path, v: dict) -> list:
         if not ref.startswith("obj-"):
             return PRESENT(e["statut"]) and e["statut"] != "évoqué"
         return PRESENT(e["statut"])
+    return vu
+
+
+def hors_seance(d: Path, v: dict) -> list:
+    """Exercices du fonds qu'aucune séance de la version ne place (examens, rattrapages, oraux…), avec ce qui leur
+    manquerait dans cette version : de quoi choisir un réservoir pour une autre version."""
+    places = {it["exercice"] for s in ((v.get("complements") or {}).get("seances") or [])
+              for cle in ("socle", "reservoir") for it in (s.get(cle) or [])}
+    vu = _vu(v)
+    return [{"id": e["id"], "titre": e.get("titre"), "type": e.get("type", "TD"), "source": e.get("source"),
+             "note": e.get("note"), "requiert": e.get("requiert", []), "fournit": e.get("fournit", []),
+             "manque": [r for r in e.get("requiert", []) if not vu(r) and r not in e.get("fournit", [])]}
+            for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", []) if e["id"] not in places]
+
+
+def seances(d: Path, v: dict) -> list:
+    """Séances d'une version, avec pour chaque exercice ce qui lui manque : un prérequis ni traité dans la version,
+    ni fourni par l'énoncé d'un exercice du socle d'une séance précédente (ou de la même, plus haut)."""
+    c = v.get("complements") or {}
+    if not c.get("seances"):
+        return []
+    ex = {e["id"]: e for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", [])}
+    vu = _vu(v)
 
     fourni, sortie = {}, []
     roles = c.get("exercices") or {}
@@ -147,7 +165,7 @@ def lire(cours: str) -> dict:
                                  "approche": e.get("approche"), "variante": e.get("variante"),
                                  "seance": t.get("seance"), "signal": t.get("signalement"), "reponse": t.get("reponse")}
         sortie.append({"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"),
-                       "seances": seances(d, v),
+                       "seances": seances(d, v), "hors_seance": hors_seance(d, v),
                        "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres")},
                        "modules": mods})
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
