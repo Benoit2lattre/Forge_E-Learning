@@ -630,7 +630,7 @@ def _seance_traduction(yaml_chap: Path, langue: str, sections=None):
                     proposes = {}                                   # traduction validée : proposée aux textes non relus
                     for m in data.get("elements") or []:            # qui disent la même chose
                         if m.get("fait") and m.get("relu"):
-                            proposes.update((x["cle"], x) for x in COH.proposer(trad.get("elements") or [], m.get("cle")))
+                            proposes.update((x["cle"], x) for x in COH.proposer(trad.get("elements") or [], m.get("cle"), self.langue))
                     if n:
                         if not self.copie_faite:
                             shutil.copy2(self.fichier, self.fichier.with_name(f"{self.langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
@@ -642,7 +642,7 @@ def _seance_traduction(yaml_chap: Path, langue: str, sections=None):
                             "proposes": [{"cle": k, "cible": x["cible"], "propose": x["propose"], "glo": glo.get(k, 0)}
                                          for k, x in proposes.items()]}
                 if nom == "ailleurs":                               # autres textes qui disent la même chose
-                    return {"ok": True, "textes": COH.ailleurs(self._elements(), data.get("cle"), data.get("cible"))}
+                    return {"ok": True, "textes": COH.ailleurs_lot(self._elements(), data.get("textes"))}
                 if nom == "importer":
                     lignes = []
                     k = importer(self.yaml, self.langue, journal=lignes.append)

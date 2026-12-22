@@ -1,0 +1,54 @@
+<!-- « Même texte ailleurs » dans un relecteur de traduction (inséré par scripts/commun/glossaire.py avant </body>).
+     Ailleurs.dessiner(zone, p) montre la proposition reçue et les autres traductions du même texte. p : {propose: {de, avant}
+     ou null, textes (réponse de /api/ailleurs), lieu: clé → nom lisible, poser: texte → …, retablir: () → …,
+     aller: clé → fonction ou null, rendre: (élément, texte) → affiche les formules (facultatif), replie: vrai pour ne montrer la liste que si une traduction diffère}. -->
+<style>
+.ail{margin:6px 0;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ail:empty{display:none}
+.ail .ail-t{font-size:12px;opacity:.75;margin:0 0 3px}
+.ail summary.ail-t{cursor:pointer}
+.ail .ail-l{display:flex;gap:4px 8px;align-items:baseline;flex-wrap:wrap;padding:3px 8px;border-left:3px solid rgba(127,127,127,.45);margin:3px 0}
+.ail .ail-l.differe{border-color:#C8741E;background:rgba(200,116,30,.12)}
+.ail .ail-l.propose{border-color:#C9975A;background:rgba(224,185,137,.2)}
+.ail .ail-ou{opacity:.75}
+.ail .ail-en{flex:1;min-width:200px;overflow-wrap:anywhere}
+.ail button{font:12px system-ui,sans-serif;border:1px solid rgba(127,127,127,.6);background:transparent;color:inherit;border-radius:5px;padding:1px 8px;cursor:pointer}
+.ail button:hover{background:rgba(127,127,127,.15)}
+.pt.propose{background:#E0B989!important;border-color:#E0B989!important}
+</style>
+<script>
+"use strict";
+window.Ailleurs = (() => {
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const nu = t => String(t || "").replace(/<\/?\d+>/g, "");
+  function ligne(cls, ou, avant, texte, boutons, rendre) {
+    const l = el("div", "ail-l " + cls), t = el("span", "ail-en"), s = el("span"); if (rendre) rendre(s, texte); else s.textContent = texte;
+    t.append(avant, s); l.append(el("span", "ail-ou", ou), t);
+    for (const [nom, titre, f] of boutons) { const b = el("button", "", nom); b.type = "button"; b.title = titre; b.onclick = f; l.append(b); }
+    return l;
+  }
+  function dessiner(z, p) {
+    z.classList.add("ail"); z.textContent = "";
+    if (p.propose) { const a = p.propose.avant;
+      z.append(ligne("propose", "Proposé d'après : " + p.lieu(p.propose.de), a ? "avant : " : "", nu(a),
+        a ? [["Rétablir l'ancienne", "Reprendre la traduction d'avant la proposition", p.retablir]] : [], p.rendre)); }
+    const xs = p.textes || []; if (!xs.length) return;
+    const d = xs.filter(x => x.differe).length;
+    const titre = xs[0].proche ? "Texte proche sur la même diapositive"
+      : `Même texte ailleurs (${xs.length})` + (d ? ` — ${d} traduit${d > 1 ? "s" : ""} autrement` : "");
+    let c = z; if (p.replie) { c = el("details"); c.open = d > 0; z.append(c); }
+    c.append(el(p.replie ? "summary" : "div", "ail-t", titre));
+    for (const x of xs.slice(0, 6)) { const b = [], va = p.aller(x.cle);
+      if (x.reprise) b.push(["Reprendre ici", "Mettre cette traduction dans le texte affiché", () => p.poser(x.reprise)]);
+      if (va) b.push(["Y aller", "Afficher ce texte", va]);
+      c.append(ligne(x.differe ? "differe" : "", (x.relu ? "✓ " : "") + p.lieu(x.cle), "", x.en, b, p.rendre)); }
+    if (xs.length > 6) c.append(el("div", "ail-t", "… et " + (xs.length - 6) + " autres."));
+  }
+  async function chercher(textes) {                          // textes : [{cle, cible}] → {clé: [autres textes]}
+    try { const r = await (await fetch("/api/ailleurs", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ textes }) })).json(); return r.ok ? r.textes : {}; } catch (e) { return {}; }
+  }
+  const annonce = n => n ? `Traduction proposée à ${n} autre${n > 1 ? "s" : ""} texte${n > 1 ? "s" : ""}, à relire.` : "";
+  return { dessiner, chercher, annonce };
+})();
+</script>

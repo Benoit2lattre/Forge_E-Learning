@@ -99,7 +99,7 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
     </div>
     <details id="d-apercu" open><summary>Aperçu de la question traduite, telle que l'étudiant la verra</summary><div id="apercu" class="apercu"></div></details>
     <p class="aide">Les formules sont des étiquettes verrouillées : traduisez le texte autour. Pour déplacer une formule, coupez-la (<kbd>Ctrl</kbd>+<kbd>X</kbd>) et collez-la (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ou réinsérez-la avec les boutons sous la case ; double-clic sur une formule pour corriger son LaTeX.
-    <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. Chaque modification est enregistrée dans le classeur.</p>
+    <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. « Relue » propose les traductions de la question aux questions non relues qui disent la même chose (point sable) ; elles restent à relire. Chaque modification est enregistrée dans le classeur.</p>
   </div>
 </main>
 <script>
@@ -136,8 +136,24 @@ function affiche(el, s) {                    /* texte avec formules, en lecture 
 function caret(n) { const sel = getSelection(); if (!sel.rangeCount) return; const r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(n);
   r.setStartAfter(n); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
 
+/* ---------- même texte ailleurs : propositions reçues, comparaison sous chaque case ---------- */
+const trouver = cle => { for (let k = 0; k < Q.length; k++) if (cle.startsWith(Q[k].id + "/")) { const c = Q[k].champs.find(x => Q[k].id + "/" + x.cle === cle); if (c) return { k, c }; } return null; };
+const lieu = cle => { const t = trouver(cle); return t ? Q[t.k].titre + " · " + t.c.nom : cle; };
+function recevoir(xs) { let n = 0;
+  for (const x of xs || []) { const t = trouver(x.cle); if (!t || Q[t.k].relu || t.c.modifie) continue;
+    Object.assign(t.c, { tr: x.cible, propose: x.propose, brouillon: false }); n++; }
+  return n; }
+let tourAilleurs = 0, minuteurA = null;
+async function comparer() {
+  if (!window.Ailleurs) return; const q = Q[i], tour = ++tourAilleurs, cs = q.champs.filter(c => c.zone);
+  const r = await Ailleurs.chercher(cs.map(c => ({ cle: q.id + "/" + c.cle, cible: c.brouillon ? "" : c.tr })));
+  if (tour !== tourAilleurs || Q[i] !== q) return;
+  for (const c of cs) Ailleurs.dessiner(c.zone, { propose: q.relu ? null : c.propose, textes: r[q.id + "/" + c.cle], lieu, replie: true, rendre: affiche, poser: c.poser,
+    retablir: () => c.poser(c.propose.avant), aller: cle => { const t = trouver(cle); return !t || t.k === i ? null : () => aller(t.k); } });
+}
+
 /* ---------- navigation ---------- */
-const etatQ = q => q.relu ? "relu" : q.champs.some(c => c.tr) ? "tr" : "";
+const etatQ = q => !q.relu && q.champs.some(c => c.propose) ? "propose" : q.relu ? "relu" : q.champs.some(c => c.tr) ? "tr" : "";
 function nav() {
   const z = $("nav"); z.textContent = ""; let sec = null;
   Q.forEach((q, k) => { if ($("filtre").checked && q.relu && k !== i) return;
@@ -178,7 +194,9 @@ function carte() {
       const ed = document.createElement("div"); ed.className = "ed"; ed.contentEditable = "true"; ed.spellcheck = true; ed.lang = D.langue;
       const vide = !ch.tr; remplir(ed, ch.tr || ch.fr); if (vide) { ed.classList.add("afaire"); ed.title = "Texte français à remplacer par la traduction"; }
       let glo = null;                                                // glossaire du cours : termes du texte, écarts
-      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, cel); apercu(); planifier(); if (glo) glo.maj(); };
+      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; ch.propose = null; message(""); verifier(ch, cel); apercu(); planifier(); if (glo) glo.maj();
+        clearTimeout(minuteurA); minuteurA = setTimeout(comparer, 1100); };
+      ch.poser = t => { remplir(ed, t); ed.oninput(); ed.focus(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
           const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) f.appendChild(document.createTextNode(x.nodeValue));
@@ -192,6 +210,7 @@ function carte() {
       if (window.Glossaire && Glossaire.actif) {
         glo = Glossaire.bloc({ cle: `${q.titre}/${ch.cle}`, source: ch.fr, cible: () => ch.brouillon ? "" : ch.tr, compte: n => { if (ch.glo !== n) { ch.glo = n; nav(); } } });
         cel.appendChild(glo.el); }
+      ch.zone = document.createElement("div"); cel.appendChild(ch.zone);
       const fs = [...new Set(formules(ch.fr))].filter(f => !f.startsWith("<"));
       if (fs.length) { const o = document.createElement("div"); o.className = "outils"; o.append("Réinsérer : ");
         for (const f of fs) { const b = document.createElement("button"); b.type = "button"; b.title = "Insérer cette formule au curseur"; b.appendChild(rendre(f));
@@ -201,7 +220,7 @@ function carte() {
     }
     tb.appendChild(tr);
   }
-  apercu(); message("");
+  apercu(); message(""); comparer();
   const premier = c.querySelector(".ed"); if (premier) premier.focus();
 }
 function verifier(ch, cel) {                  /* mêmes formules des deux côtés ? */
@@ -241,7 +260,7 @@ async function enregistrer(relu) {
   const corps = { id: q.id, champs }; if (relu !== undefined) corps.relu = relu;
   try { const r = await (await fetch("/api/enregistrer", { method: "POST", body: JSON.stringify(corps) })).json();
     if (!r.ok) { message(r.message, true); return false; }
-    for (const c of q.champs) c.modifie = false; if (relu !== undefined) q.relu = relu; message("Enregistré dans le classeur."); nav(); return true;
+    for (const c of q.champs) c.modifie = false; if (relu !== undefined) q.relu = relu; const n = recevoir(r.proposes); message("Enregistré dans le classeur." + (n ? " " + Ailleurs.annonce(n) : "")); nav(); return true;
   } catch (e) { message("Le serveur ne répond plus : relancez « quizforge traduire ».", true); return false; }
 }
 async function marquer(relu) {
@@ -250,7 +269,7 @@ async function marquer(relu) {
     if (reste.length) { message(`Encore en français : ${reste.map(c => c.nom).join(", ")}.`, true); return; }
     const diff = q.champs.filter(c => formules(c.fr).sort().join("\n") !== formules(c.tr || "").sort().join("\n"));
     if (diff.length && !confirm(`Formules différentes du français dans : ${diff.map(c => c.nom).join(", ")}. Marquer quand même relue ?`)) return; }
-  if (await enregistrer(relu)) { carte(); suivante(1); }
+  if (await enregistrer(relu)) { const dit = $("etat").textContent; carte(); suivante(1); message(dit); }
 }
 $("b-fait").onclick = () => marquer(true);
 $("b-arelire").onclick = () => marquer(false);

@@ -314,13 +314,13 @@ def compte(nom: str) -> int:
 
 
 # --------------------------------------------------------------------------------------------- relecteurs (serveurs locaux)
-BLOC = Path(__file__).resolve().with_name("glossaire_relecteur.html")
+BLOCS = [Path(__file__).resolve().with_name(n) for n in ("glossaire_relecteur.html", "ailleurs_relecteur.html")]
 
 
 def avec_bloc(page) -> bytes:
-    """Page d'un relecteur avec le bloc « glossaire » (styles et script ``Glossaire``) avant ``</body>``."""
+    """Page d'un relecteur avec les blocs communs (styles et scripts ``Glossaire`` et ``Ailleurs``) avant ``</body>``."""
     t = page.decode("utf-8") if isinstance(page, bytes) else str(page)
-    b = BLOC.read_text(encoding="utf-8") if BLOC.is_file() else ""
+    b = "".join(f.read_text(encoding="utf-8") for f in BLOCS if f.is_file())
     i = t.rfind("</body>")
     return (t[:i] + b + t[i:] if i >= 0 else t + b).encode("utf-8")
 

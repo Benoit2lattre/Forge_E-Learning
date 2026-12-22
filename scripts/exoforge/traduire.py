@@ -33,6 +33,7 @@ import chemins  # noqa: E402
 import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écrans de Forge)
 import traduction_fiche as T  # noqa: E402
 import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
+import coherence as COH  # noqa: E402  (même texte ailleurs : proposé, ou signalé s'il est traduit autrement)
 
 PAGE = ICI / "traduire.html"
 MOTEUR = ICI / "moteur" / "exercice.html"
@@ -114,7 +115,7 @@ class Seance:
                 groupes[g] = dict(info, champs=[])
                 ordre.append(g)
             groupes[g]["champs"].append({"chemin": e["chemin"], "nom": libelle(e["chemin"]), "fr": e.get("source") or "",
-                                         "tr": e.get("cible") or "", "relu": bool(e.get("relu"))})
+                                         "tr": e.get("cible") or "", "relu": bool(e.get("relu")), "propose": e.get("propose")})
         ecarts = GL.compter(self.glo, "exercice", self.glo_fichier,
                             [(c["chemin"], c["fr"], c["tr"]) for g in groupes.values() for c in g["champs"] if c["tr"]])
         for g in groupes.values():
@@ -141,21 +142,49 @@ class Seance:
             return ["conclusion"]
         return ["donnees"]
 
+    @staticmethod
+    def _elements(doc: dict) -> list[dict]:
+        """Textes de la fiche pour :mod:`coherence` (``cle`` : le chemin)."""
+        for e in doc.get("elements") or []:
+            e["cle"] = e["chemin"]
+        return doc.get("elements") or []
+
+    def ailleurs(self, data: dict) -> dict:
+        """Autres textes de la fiche qui disent la même chose que ceux affichés (``{textes: [{cle, cible}]}``)."""
+        return {"ok": True, "textes": COH.ailleurs_lot(self._elements(T.lire(self.fiche, self.langue)), data.get("textes"))}
+
     def enregistrer(self, data: dict) -> dict:
-        """``{champs: {chemin: texte}, relu: bool, groupe: [chemins]}`` → fichier de traduction de la fiche."""
+        """``{champs: {chemin: texte}, relu: bool, groupe: [chemins]}`` → fichier de traduction de la fiche.
+
+        Une étape marquée relue propose ses traductions aux textes non relus qui disent la même chose (``proposes``)."""
         with self.verrou:
             doc = T.lire(self.fiche, self.langue)
             par = {e["chemin"]: e for e in doc.get("elements") or []}
             for ch, texte in (data.get("champs") or {}).items():
                 if ch in par:                                       # phrase du code : espaces gardées (« ' ; puis… »)
-                    par[ch]["cible"] = texte if ch.startswith("code/") else T.normal(texte)
+                    t = texte if ch.startswith("code/") else T.normal(texte)
+                    if t != (par[ch].get("cible") or ""):
+                        par[ch]["cible"], par[ch]["retouche"] = t, True
+                        par[ch].pop("propose", None)
             if "relu" in data:
                 for ch in data.get("groupe") or []:
                     if ch in par:
                         par[ch]["relu"] = bool(data["relu"])
+                        if par[ch]["relu"]:
+                            par[ch].pop("propose", None)
+            proposes = {}
+            if data.get("relu"):
+                els = self._elements(doc)
+                for ch in data.get("groupe") or []:
+                    proposes.update((x["cle"], x) for x in COH.proposer(els, ch, self.langue))
+                for e in els:
+                    e.pop("cle", None)
             T.ecrire(self.fiche, self.langue, doc, sauvegarde=not getattr(self, "copie", False))
             self.copie = True
-            return {"ok": True, "message": "enregistré"}
+            glo = GL.compter(self.glo, "exercice", self.glo_fichier,
+                             [(k, x.get("source"), x.get("cible")) for k, x in proposes.items()]) if proposes else {}
+            return {"ok": True, "message": "enregistré",
+                    "proposes": [{"cle": k, "cible": x["cible"], "propose": x["propose"], "glo": glo.get(k, 0)} for k, x in proposes.items()]}
 
     def apercu(self, langue: str) -> str:
         """Page de l'exercice construite, traduite (``langue`` cible) ou d'origine (``fr``), pour le cadre d'aperçu."""
@@ -197,6 +226,8 @@ def ouvrir(fiche: Path, langue: str = "en", port: int = 8778, navigateur: bool =
             d = json.loads(corps or b"{}")
             if chemin == "/api/enregistrer":
                 return self._json(s.enregistrer(d))
+            if chemin == "/api/ailleurs":
+                return self._json(s.ailleurs(d))
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()

@@ -94,7 +94,7 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
     </div>
     <p class="aide">Les formules (fond beige) et les expressions de tirage (fond bleu, <code>{=…}</code>) sont verrouillées : traduisez le texte autour. Une « phrase calculée » est fabriquée par le code de la fiche : ses valeurs (fond bleu) peuvent être déplacées, ou retirées si la langue n'en a pas besoin (un pluriel).
       Pour déplacer une formule, coupez-la (<kbd>Ctrl</kbd>+<kbd>X</kbd>) et collez-la (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ou réinsérez-la avec les boutons sous la case ; double-clic sur une formule pour corriger son LaTeX.
-      <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. Chaque modification est enregistrée dans le fichier de traduction de la fiche ; à droite, l'exercice réel est reconstruit à chaque enregistrement.</p>
+      <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> relue · <kbd>Alt</kbd>+<kbd>→</kbd> suivante · <kbd>Alt</kbd>+<kbd>←</kbd> précédente. « Relue » propose les traductions de l'étape aux textes non relus qui disent la même chose (point sable) ; ils restent à relire. Chaque modification est enregistrée dans le fichier de traduction de la fiche ; à droite, l'exercice réel est reconstruit à chaque enregistrement.</p>
   </div>
   <div id="droite">
     <div class="barre"><span>Exercice, résolu, valeurs tirées :</span>
@@ -138,9 +138,25 @@ const affiche = remplir;
 function caret(n) { const sel = getSelection(); if (!sel.rangeCount) return; const r = sel.getRangeAt(0); r.deleteContents(); r.insertNode(n);
   r.setStartAfter(n); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
 
+/* ---------- même texte ailleurs : propositions reçues, comparaison sous chaque case ---------- */
+const trouver = cle => { for (let k = 0; k < G.length; k++) { const c = G[k].champs.find(x => x.chemin === cle); if (c) return { k, c }; } return null; };
+const lieu = cle => { const t = trouver(cle); return t ? G[t.k].nom + " · " + t.c.nom : cle; };
+function recevoir(xs) { let n = 0;
+  for (const x of xs || []) { const t = trouver(x.cle); if (!t || t.c.relu || t.c.modifie) continue;
+    Object.assign(t.c, { tr: x.cible, propose: x.propose, glo: x.glo, brouillon: false }); n++; }
+  return n; }
+let tourAilleurs = 0, minuteurA = null;
+async function comparer() {
+  if (!window.Ailleurs) return; const g = G[i], tour = ++tourAilleurs, cs = g.champs.filter(c => c.zone);
+  const r = await Ailleurs.chercher(cs.map(c => ({ cle: c.chemin, cible: c.brouillon ? "" : c.tr })));
+  if (tour !== tourAilleurs || G[i] !== g) return;
+  for (const c of cs) Ailleurs.dessiner(c.zone, { propose: c.relu ? null : c.propose, textes: r[c.chemin], lieu, replie: true, rendre: affiche, poser: c.poser,
+    retablir: () => c.poser(c.propose.avant), aller: cle => { const t = trouver(cle); return !t || t.k === i ? null : () => aller(t.k); } });
+}
+
 /* ---------- navigation ---------- */
 const relu = g => g.champs.every(c => c.relu);
-const etatG = g => relu(g) ? "relu" : g.champs.some(c => c.tr) ? "tr" : "";
+const etatG = g => !relu(g) && g.champs.some(c => c.propose) ? "propose" : relu(g) ? "relu" : g.champs.some(c => c.tr) ? "tr" : "";
 function nav() {
   const z = $("nav"); z.textContent = "";
   G.forEach((g, k) => { if ($("filtre").checked && relu(g) && k !== i) return;
@@ -159,7 +175,7 @@ function majFin() {
     "La version rangée dans le cours contient alors le paquet traduit avec le paquet français.";
 }
 async function aller(k) { if (k < 0 || k >= G.length) return; await enregistrer(); i = k; carte(); nav(); $("zone").scrollTop = 0; viser(); }
-function suivante(sens = 1) { let k = i + sens; if ($("filtre").checked) while (k >= 0 && k < G.length && relu(G[k])) k += sens; aller(k); }
+async function suivante(sens = 1) { let k = i + sens; if ($("filtre").checked) while (k >= 0 && k < G.length && relu(G[k])) k += sens; await aller(k); }
 
 /* ---------- les textes d'une étape ---------- */
 function carte() {
@@ -177,7 +193,9 @@ function carte() {
       const ed = document.createElement("div"); ed.className = "ed"; ed.contentEditable = "true"; ed.spellcheck = true; ed.lang = D.langue;
       const vide = !ch.tr; remplir(ed, ch.tr || ch.fr); if (vide) { ed.classList.add("afaire"); ed.title = "Texte français à remplacer par la traduction"; ch.brouillon = true; }
       let glo = null;                                                // glossaire du cours : termes du texte, écarts
-      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; message(""); verifier(ch, d); planifier(); if (glo) glo.maj(); };
+      ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; ch.propose = null; message(""); verifier(ch, d); planifier(); if (glo) glo.maj();
+        clearTimeout(minuteurA); minuteurA = setTimeout(comparer, 700); };
+      ch.poser = t => { remplir(ed, t); ed.oninput(); ed.focus(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
           const tour = n => { for (const x of n.childNodes) { if (x.nodeType === 3) f.appendChild(document.createTextNode(x.nodeValue));
@@ -190,6 +208,7 @@ function carte() {
       if (window.Glossaire && Glossaire.actif) {
         glo = Glossaire.bloc({ cle: ch.chemin, source: ch.fr, cible: () => ch.brouillon ? "" : ch.tr, compte: n => { if (ch.glo !== n) { ch.glo = n; nav(); } } });
         d.appendChild(glo.el); }
+      ch.zone = document.createElement("div"); d.appendChild(ch.zone);
       const fs = [...new Set((ch.fr.match(MOTIF) || []))].filter(f => !f.startsWith("<"));
       if (fs.length) { const o = document.createElement("div"); o.className = "outils"; o.append("Réinsérer : ");
         for (const f of fs) { const b = document.createElement("button"); b.type = "button"; b.title = "Insérer au curseur"; b.appendChild(rendre(f));
@@ -199,7 +218,7 @@ function carte() {
     }
     c.appendChild(d);
   }
-  message("");
+  message(""); comparer();
   const premier = c.querySelector(".ed"); if (premier) premier.focus({ preventScroll: true });
 }
 function verifier(ch, d) {
@@ -231,7 +250,7 @@ async function enregistrer(relu_) {
   const corps = { champs }; if (relu_ !== undefined) { corps.relu = relu_; corps.groupe = g.champs.map(c => c.chemin); }
   try { const r = await (await fetch("/api/enregistrer", { method: "POST", body: JSON.stringify(corps) })).json();
     if (!r.ok) { message(r.message, true); return false; }
-    for (const c of g.champs) { c.modifie = false; if (relu_ !== undefined) c.relu = relu_; } message("Enregistré."); nav(); return true;
+    for (const c of g.champs) { c.modifie = false; if (relu_ !== undefined) c.relu = relu_; } const n = recevoir(r.proposes); message(n ? "Enregistré. " + Ailleurs.annonce(n) : "Enregistré."); nav(); return true;
   } catch (e) { message("Le serveur ne répond plus : relancez traduire.py.", true); return false; }
 }
 async function marquer(r) {
@@ -240,7 +259,7 @@ async function marquer(r) {
     if (reste.length) { message(`Encore en français : ${reste.map(c => c.nom).join(", ")}.`, true); return; }
     const diff = g.champs.filter(c => formules(c.fr).sort().join("\n") !== formules(c.tr || "").sort().join("\n"));
     if (diff.length && !confirm(`Formules ou expressions différentes du français dans : ${diff.map(c => c.nom).join(", ")}. Marquer quand même relue ?`)) return; }
-  if (await enregistrer(r)) { charger(); carte(); suivante(1); }
+  if (await enregistrer(r)) { const dit = $("etat").textContent; charger(); carte(); await suivante(1); message(dit); }
 }
 $("b-fait").onclick = () => marquer(true);
 $("b-arelire").onclick = () => marquer(false);

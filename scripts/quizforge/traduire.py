@@ -12,6 +12,10 @@ au premier enregistrement, et rien n'est écrit tant que le classeur est ouvert 
 ``--depuis <traductions/en.yaml>`` reprend, pour les cases vides, la traduction faite dans une capsule (clés
 ``question/<banque>/<titre>/<chemin>``) ; elle arrive « à relire ».
 
+Une question marquée relue propose ses traductions aux questions non relues qui disent la même chose (``coherence.py``).
+Le classeur n'a pas de place pour le dire : les cases proposées, et celles retouchées à la main (jamais remplacées), sont
+notées à côté, dans ``<classeur>.<langue>.relecture.json``.
+
 Licence : GPL v3.
 """
 from __future__ import annotations
@@ -32,6 +36,7 @@ PAGE = ICI / "traduire.html"
 sys.path.insert(0, str(ICI.parent / "capsuleforge"))
 import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écrans de Forge)
 import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
+import coherence as COH  # noqa: E402  (même texte ailleurs : proposé, ou signalé s'il est traduit autrement)
 
 # colonnes de texte à traduire (en-têtes normalisés) ; réponses, valeurs, codes, étiquettes et images ne se traduisent pas
 TRADUISIBLE = re.compile(r"question|retroaction( generale)?|feedback( general| juste| faux)?|unite|reponse attendue"
@@ -141,6 +146,51 @@ class Seance:
         self.depuis = depuis
         self.glo = GL.pour_fichier(classeur, self.langue)      # None sans glossaire du cours
         self.glo_fichier = GL.rel(classeur)
+        self.f_etat = classeur.with_name(f"{classeur.stem}.{self.langue}.relecture.json")
+        self._lus = (0, [])
+
+    # ------------------------------------------------------------------ même texte ailleurs
+    def _etat(self) -> dict:
+        try:
+            return json.loads(self.f_etat.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _elements(self, wb) -> list[dict]:
+        """Textes du classeur pour :mod:`coherence` (``cle`` : ``onglet:ligne/en-tête``), avec leur état noté."""
+        etat, out = self._etat(), []
+        for ws in wb.worksheets:
+            c = colonnes(ws, self.langue)
+            if not c:
+                continue
+            for r in range(c["ligne"] + 1, ws.max_row + 1):
+                relu = bool(c["relu"] and Q.txt(ws.cell(r, c["relu"]).value))
+                for jf, jtr, h in c["paires"]:
+                    fr, tr = Q.txt(ws.cell(r, jf).value), Q.txt(ws.cell(r, jtr).value)
+                    if not fr or formule_seule(fr):
+                        continue
+                    x = {"cle": f"{ws.title}:{r}/{h}", "source": fr, "cible": tr, "relu": relu, "case": (ws.title, r, jtr)}
+                    e = etat.get(x["cle"]) or {}
+                    if e.get("fr") == fr and e.get("tr") == tr and not relu:      # sinon : case ou ligne changée depuis
+                        x.update({k: e[k] for k in ("retouche", "propose") if e.get(k)})
+                    out.append(x)
+        return out
+
+    def _noter(self, els: list[dict]) -> None:
+        d = {x["cle"]: {"fr": x["source"], "tr": x["cible"], **{k: x[k] for k in ("retouche", "propose") if x.get(k)}}
+             for x in els if not x["relu"] and (x.get("retouche") or x.get("propose"))}
+        if d:
+            self.f_etat.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        elif self.f_etat.is_file():
+            self.f_etat.write_text("{}", encoding="utf-8")
+
+    def ailleurs(self, data: dict) -> dict:
+        """Autres textes du classeur qui disent la même chose que ceux affichés (``{textes: [{cle, cible}]}``)."""
+        with self.verrou:
+            m = self.f.stat().st_mtime_ns
+            if self._lus[0] != m:
+                self._lus = (m, self._elements(self._ouvrir()))
+            return {"ok": True, "textes": COH.ailleurs_lot(self._lus[1], data.get("textes"))}
 
     # ------------------------------------------------------------------ classeur
     def _ouvrir(self):
@@ -211,6 +261,7 @@ class Seance:
         rapport: list = []
         qs = {re.sub(r"\s+", " ", q["source"].split("›", 1)[1]).strip(): q for q in Q.lire_excel(self.f, rapport=rapport)}
         wb = self._ouvrir()
+        prop = {x["cle"]: x["propose"] for x in self._elements(wb) if x.get("propose")}
         out = []
         for ws in wb.worksheets:
             c = colonnes(ws, self.langue)
@@ -224,7 +275,8 @@ class Seance:
                 for jf, jtr, h in c["paires"]:
                     fr = Q.txt(ws.cell(r, jf).value)
                     if fr:
-                        champs.append({"col": jtr, "nom": _libelle(h), "cle": h, "fr": fr, "tr": Q.txt(ws.cell(r, jtr).value)})
+                        champs.append({"col": jtr, "nom": _libelle(h), "cle": h, "fr": fr, "tr": Q.txt(ws.cell(r, jtr).value),
+                                       "propose": prop.get(f"{ws.title}:{r}/{h}")})
                 section = next((t for t in q.get("tags") or [] if re.fullmatch(r"m\d+-s\d+", str(t))), "")
                 out.append({"id": f"{ws.title}:{r}", "onglet": ws.title, "ligne": r, "titre": q.get("titre"), "type": q["type"],
                             "section": section, "relu": bool(c["relu"] and Q.txt(ws.cell(r, c["relu"]).value)),
@@ -245,6 +297,7 @@ class Seance:
             r = int(ligne)
             c = colonnes(ws, self.langue)
             permises = {jt for _, jt, _ in c["paires"]}
+            avant = {x["cle"]: x for x in self._elements(wb)}
             change = False                                # rien ne change : classeur (et sa date) intact
             for col, texte in (data.get("champs") or {}).items():
                 col = int(col)
@@ -258,10 +311,31 @@ class Seance:
                 if (ws.cell(r, c["relu"]).value or None) != v:
                     ws.cell(r, c["relu"], v)
                     change = True
+            els, proposes = self._elements(wb), {}
+            for x in els:
+                a = avant.get(x["cle"]) or {}
+                if x["relu"]:
+                    continue
+                if x["cible"] != a.get("cible"):          # changée dans la page : retouchée à la main
+                    x["retouche"] = True
+                else:
+                    x.update({k: a[k] for k in ("retouche", "propose") if a.get(k)})
+            if data.get("relu"):
+                for x in [x for x in els if x["case"][:2] == (onglet, r)]:
+                    proposes.update((y["cle"], y) for y in COH.proposer(els, x["cle"], self.langue))
+                for y in proposes.values():
+                    o, l, col = y["case"]
+                    wb[o].cell(l, col, y["cible"])
+                    change = True
             if not change:
                 return {"ok": True, "message": "inchangé"}
             err = self._sauver(wb)
-            return {"ok": not err, "message": err or "enregistré"}
+            if err:
+                return {"ok": False, "message": err}
+            self._noter(els)
+            self._lus = (self.f.stat().st_mtime_ns, els)
+            return {"ok": True, "message": "enregistré",
+                    "proposes": [{"cle": k, "cible": y["cible"], "propose": y["propose"]} for k, y in proposes.items()]}
 
 
 def _reponse(q: dict) -> str:
@@ -299,6 +373,8 @@ def ouvrir(classeur: Path, langue: str = "en", port: int = 8777, navigateur: boo
             d = json.loads(corps or b"{}")
             if chemin == "/api/enregistrer":
                 return self._json(s.enregistrer(d))
+            if chemin == "/api/ailleurs":
+                return self._json(s.ailleurs(d))
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()

@@ -272,11 +272,17 @@ def preparer(fiche: Path, langue: str, depuis: Path | None = None, journal=print
             if m and e.get("cible"):
                 capsule[m.group(1)] = e
     elts, n_cap, n_copie, n_perime = [], 0, 0, 0
+
+    def etat(x, e):                                      # texte retouché à la main, traduction proposée : gardés
+        if e and x["cible"] and x["cible"] == e.get("cible") and not x["relu"]:
+            x.update({k: e[k] for k in ("retouche", "propose") if e.get(k)})
+        return x
     for chemin, texte in textes_fiche(cfg):
         src = normal(texte)
         e = par_chemin.get(chemin)
         if e and normal(e.get("source")) == src:
             x = {"chemin": chemin, "source": src, "cible": e.get("cible") or "", "relu": bool(e.get("relu"))}
+            etat(x, e)
         elif e or src in par_texte:                       # texte modifié, ou déplacé : ancienne traduction, à relire
             v = par_texte.get(src) or e
             x = {"chemin": chemin, "source": src, "cible": v.get("cible") or "", "relu": bool(v.get("relu")) and src in par_texte}
@@ -297,6 +303,7 @@ def preparer(fiche: Path, langue: str, depuis: Path | None = None, journal=print
         e = par_chemin.get(chemin)
         if e and e.get("source") == texte:
             x = {"chemin": chemin, "source": texte, "cible": e.get("cible") or "", "relu": bool(e.get("relu"))}
+            etat(x, e)
         else:
             v = par_phrase.get((chemin.rsplit("/", 1)[0], texte))
             x = {"chemin": chemin, "source": texte, "cible": (v or {}).get("cible") or "", "relu": bool((v or {}).get("relu"))}

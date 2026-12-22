@@ -1,8 +1,8 @@
-"""CapsuleForge — cohérence d'une traduction : ne traduire qu'une fois ce qui est dit plusieurs fois.
+"""Cohérence d'une traduction : ne traduire qu'une fois ce qui est dit plusieurs fois.
 
-La même phrase est souvent dans la voix et dans une bulle. Les textes sont rapprochés par leur contenu (pas par
+Commun aux trois relecteurs (capsules, exercices, quiz). La même phrase est souvent dans la voix et dans une bulle. Les textes sont rapprochés par leur contenu (pas par
 l'animation) : chaque texte est coupé en morceaux (phrases, citations), comparés sans majuscules, guillemets, ponctuation
-finale ni balises de style.
+finale ni balises de style ; formules et expressions ``{=…}`` ne sont jamais coupées et se comparent telles quelles.
 
 - :func:`proposer` : une traduction validée est proposée aux textes non relus qui contiennent le même morceau. Ils
   restent « à relire » ; un texte relu, ou retouché à la main, n'est jamais modifié.
@@ -18,17 +18,24 @@ from __future__ import annotations
 import difflib
 import re
 
-BALISE = re.compile(r"</?\d+>")
-_B = r"(?:\s|</?\d+>)"
+_BAL = r"</?(?:\d+|[a-zA-Z][^<>]*)>"                         # balise de style numérotée, ou HTML (<br>, <b>…)
+BALISE = re.compile(_BAL)
+FORMULE = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]|\$\$.*?\$\$|\$[^$\n]+\$|\{=[^{}]*\}", re.S)
+_B = rf"(?:\s|{_BAL})"
 # coupure : ponctuation suivie d'un blanc, d'un guillemet, d'une balise ou de la fin, ou guillemet
 _COUPE = re.compile(rf"{_B}*(?:[.!?…:]+(?=[\s«»“”\"<]|$)|[«»“”\"])(?:{_B}|[«»“”\"]|[.!?…:]+(?=[\s«»“”\"<]|$))*")
 _BORD_G, _BORD_D = re.compile(rf"^{_B}+"), re.compile(rf"{_B}+$")
 MOTS_MIN, PROCHE = 3, 0.75
 
 
+def _masquer(t: str) -> str:
+    """Formules remplacées par autant de caractères neutres : leur ponctuation ne coupe pas le texte."""
+    return FORMULE.sub(lambda m: "\ue000" * len(m.group(0)), t)
+
+
 def morceaux(texte) -> list[tuple[int, int]]:
     """Place (début, fin) des morceaux du texte, sans la ponctuation, les guillemets et les balises qui les bordent."""
-    t, out, pos = str(texte or ""), [], 0
+    t, out, pos = _masquer(str(texte or "")), [], 0
     for a, b in [m.span() for m in _COUPE.finditer(t)] + [(len(t), len(t))]:
         s = t[pos:a]
         g, d = _BORD_G.match(s), _BORD_D.search(s)
@@ -41,9 +48,14 @@ def morceaux(texte) -> list[tuple[int, int]]:
 
 def cle_texte(t) -> str:
     """Forme comparée : sans balises, majuscules, guillemets ni ponctuation finale."""
-    t = BALISE.sub("", str(t or "")).replace("’", "'").lower()
+    formules: list[str] = []
+
+    def garder(m):
+        formules.append(" ".join(m.group(0).split()))
+        return f"\ue000{len(formules) - 1}\ue001"
+    t = BALISE.sub("", FORMULE.sub(garder, str(t or ""))).replace("’", "'").lower()
     t = re.sub(r"[.!?…:;,]+(?=\s|$)", " ", re.sub(r"[«»“”\"]", " ", t))
-    return " ".join(t.split())
+    return re.sub("\ue000(\\d+)\ue001", lambda m: formules[int(m.group(1))], " ".join(t.split()))
 
 
 def _cles(texte) -> list[str]:
@@ -52,7 +64,8 @@ def _cles(texte) -> list[str]:
 
 
 def _utile(cle: str, seul: bool) -> bool:
-    return bool(cle) and (seul or len(cle.split()) >= MOTS_MIN)
+    mots = re.findall(r"[^\W\d_][\w'\-]*", FORMULE.sub(" ", cle))       # une formule seule ne se traduit pas
+    return bool(mots) and (seul or len(mots) >= MOTS_MIN)
 
 
 def paires(e: dict) -> dict[str, str]:
@@ -83,7 +96,7 @@ def _virgule(t: str) -> str:
 
 def touche(e: dict) -> bool:
     """Vrai si une personne a déjà validé ou retouché ce texte."""
-    return bool(e.get("relu")) or "relecture" in str(e.get("moteur") or "")
+    return bool(e.get("relu") or e.get("retouche")) or "relecture" in str(e.get("moteur") or "")
 
 
 def _remplacer(e: dict, trad: dict[str, str]) -> str | None:
@@ -102,13 +115,13 @@ def _remplacer(e: dict, trad: dict[str, str]) -> str | None:
     return out if change else None
 
 
-def proposer(elements: list[dict], cle: str) -> list[dict]:
+def proposer(elements: list[dict], cle: str, langue: str = "en") -> list[dict]:
     """Propose la traduction de l'élément ``cle`` aux textes non relus qui disent la même chose ; renvoie ceux qui
     changent (modifiés sur place : ``cible``, ``propose: {de, avant}``)."""
     e = next((x for x in elements if x.get("cle") == cle), None)
     if not e or not e.get("cible"):
         return []
-    trad, faits = paires(e), []
+    trad, faits, connus = paires(e), [], None
     for x in elements:
         if x is e or touche(x):
             continue
@@ -116,6 +129,10 @@ def proposer(elements: list[dict], cle: str) -> list[dict]:
             n = e["cible"] if x.get("cible") != e["cible"] else None
         elif x.get("cible"):
             n = _remplacer(x, trad)
+        elif trad and cles_utiles(x.get("source")) & set(trad):       # texte vide : composé si tout le reste est relu
+            if connus is None:
+                connus = {**memoire([y for y in elements if y.get("relu")]), **trad}
+            n = composer(str(x["source"]), connus, langue)
         else:
             n = None
         if n is None:
@@ -171,6 +188,12 @@ def ailleurs(elements: list[dict], cle: str, cible: str | None = None) -> list[d
             out.append({"cle": x["cle"], "fr": BALISE.sub("", x["source"]), "en": BALISE.sub("", x["cible"]),
                         "relu": bool(x.get("relu")), "differe": False, "reprise": "", "proche": True})
     return sorted(out, key=lambda x: (not x["differe"], not x["relu"]))
+
+
+def ailleurs_lot(elements: list[dict], textes: list[dict]) -> dict[str, list]:
+    """:func:`ailleurs` pour plusieurs textes affichés ensemble (``[{cle, cible}]``) ; seulement ceux qui en ont."""
+    out = {t.get("cle"): ailleurs(elements, t.get("cle"), t.get("cible")) for t in textes or []}
+    return {k: v for k, v in out.items() if v}
 
 
 def memoire(elements: list[dict]) -> dict[str, str]:
