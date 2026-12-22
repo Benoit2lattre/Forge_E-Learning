@@ -113,8 +113,14 @@ def verifier_notations(entrees, creees, dossier_cours):
 
 
 def notations_de(fiche, entrees):
-    """Notations employées par une fiche, dans l'ordre de première apparition."""
+    """Notations employées par le texte neutre d'une fiche, dans l'ordre de première apparition.
+
+    Les apartés et les schémas explicatifs n'y comptent pas : le tableau est le même avec ou sans triplé."""
     texte = sans_commentaires(fiche.read_text(encoding="utf-8"))
+    for commande, n in (("regard", 3), ("schemaexplicatif", 2)):
+        while m := re.search(r"\\" + commande + r"(?![A-Za-z])", texte):
+            _, fin = arguments(texte, m.end(), n)
+            texte = texte[:m.start()] + texte[fin:]
     trouvees = []
     for e in entrees:
         d = e["declencheur"]
