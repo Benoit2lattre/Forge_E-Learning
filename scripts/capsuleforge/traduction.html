@@ -74,6 +74,16 @@ h3 button[hidden]{display:none}
 .aide{font-size:12px;color:var(--texte2);margin-top:12px;max-width:980px;width:100%}
 kbd{border:1px solid var(--bord);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--champ);font:12px ui-monospace,Consolas,monospace}
 #msg{font-size:13px;color:var(--texte2);min-height:1.4em;margin-top:8px;max-width:980px;width:100%}
+/* même texte ailleurs (voix, bulle, titre) : traductions côte à côte */
+#ailleurs{margin:8px 0;font-size:13px;color:var(--texte2)}
+#ailleurs:empty{display:none}
+#ailleurs h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px;font-weight:600}
+#ailleurs .ligne{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:4px 8px;border-left:3px solid var(--bord);margin:3px 0}
+#ailleurs .ligne.differe{border-color:var(--alerte);background:var(--alerte-fond)}
+#ailleurs .ligne.propose{border-color:var(--cadre);background:var(--ici)}
+#ailleurs .en{flex:1;min-width:220px;color:var(--texte)}
+#ailleurs button{border:1px solid var(--cadre);background:var(--champ);color:var(--encre);border-radius:5px;padding:1px 8px;font-size:12px}
+nav button.propose .etat{background:var(--sand);border-color:var(--sand)}
 #fin{max-width:980px;width:100%;text-align:center;padding:30px}
 #fin[hidden]{display:none}
 #fin button{border:0;border-radius:8px;background:var(--sand);color:#14213D;font-weight:600;padding:10px 20px;font-size:16px;margin:6px}
@@ -101,6 +111,7 @@ kbd{border:1px solid var(--bord);border-bottom-width:2px;border-radius:4px;paddi
           <div id="balises" hidden></div>
           <div id="cible" contenteditable="true" spellcheck="true" role="textbox" aria-labelledby="l-cible"></div></div>
       </div>
+      <div id="ailleurs"></div>
       <div class="voisine" id="apres"></div>
       <div class="actions">
         <button id="b-prec" title="Texte précédent (Ctrl+←)">← Précédent</button>
@@ -112,7 +123,7 @@ kbd{border:1px solid var(--bord);border-bottom-width:2px;border-radius:4px;paddi
     </div>
     <div id="fin" hidden><p id="fin-texte"></p><button id="b-importer2">Importer dans le chapitre</button></div>
     <div id="msg" role="status"></div>
-    <div class="aide"><kbd>Ctrl</kbd>+<kbd>Entrée</kbd> fait · <kbd>Ctrl</kbd>+<kbd>→</kbd> zap · <kbd>Ctrl</kbd>+<kbd>←</kbd> précédent · <kbd>Échap</kbd> écouter l'original. Tout est enregistré au fur et à mesure dans traductions/&lt;langue&gt;.yaml&#8239;; «&nbsp;Importer&nbsp;» le recopie dans le chapitre.</div>
+    <div class="aide"><kbd>Ctrl</kbd>+<kbd>Entrée</kbd> fait · <kbd>Ctrl</kbd>+<kbd>→</kbd> zap · <kbd>Ctrl</kbd>+<kbd>←</kbd> précédent · <kbd>Échap</kbd> écouter l'original. « Fait » propose la traduction aux textes non relus qui disent la même chose (point sable) ; ils restent à relire. Tout est enregistré au fur et à mesure dans traductions/&lt;langue&gt;.yaml&#8239;; «&nbsp;Importer&nbsp;» le recopie dans le chapitre.</div>
   </div>
 </main>
 <audio id="son" preload="none"></audio>
@@ -125,7 +136,7 @@ const $ = id => document.getElementById(id), son = $("son");
   document.documentElement.classList.toggle("nuit", v ? v === "nuit" : matchMedia("(prefers-color-scheme: dark)").matches); })();
 $("b-theme").onclick = () => { const n = document.documentElement.classList.toggle("nuit");
   try { localStorage.setItem("cf-theme", n ? "nuit" : "jour"); } catch (e) {} };
-let D = null, E = [], i = 0, aEnvoyer = {}, minuteur = 0, finSon = null, GLO = null;
+let D = null, E = [], i = 0, aEnvoyer = {}, minuteur = 0, minuteurA = 0, finSon = null, GLO = null;
 const NOMS = { fr: "français", en: "anglais", es: "espagnol", de: "allemand", it: "italien", pt: "portugais" };
 const media = r => "/media/" + r.split("/").map(encodeURIComponent).join("/");
 function message(t) { $("msg").textContent = t || ""; }
@@ -133,11 +144,47 @@ async function poster(chemin, corps) {
   const r = await fetch(chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps || {}) });
   return r.json();
 }
-function noter(e) { aEnvoyer[e.cle] = { cle: e.cle, cible: e.cible, relu: !!e.relu }; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 800); }
+function noter(e, fait) { aEnvoyer[e.cle] = { cle: e.cle, cible: e.cible, relu: !!e.relu, fait: !!fait }; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 800); }
 async function envoyer() {
   clearTimeout(minuteur); const lot = Object.values(aEnvoyer); if (!lot.length) return; aEnvoyer = {};
-  try { const r = await poster("/api/enregistrer", { elements: lot }); if (!r.ok) { message("Erreur\u00a0: " + r.message); lot.forEach(x => aEnvoyer[x.cle] = x); } }
+  try { const r = await poster("/api/enregistrer", { elements: lot }); if (!r.ok) { message("Erreur\u00a0: " + r.message); lot.forEach(x => aEnvoyer[x.cle] = x); }
+    else recevoir(r.proposes || []); }
   catch (e) { message("Serveur injoignable\u00a0: la fenêtre de commande est-elle encore ouverte\u202f?"); lot.forEach(x => aEnvoyer[x.cle] = x); }
+}
+/* même texte ailleurs : propositions reçues après « Fait », et comparaison sous la traduction */
+function recevoir(xs) {
+  let n = 0;
+  for (const x of xs) { const e = E.find(y => y.cle === x.cle); if (!e || e.relu || aEnvoyer[x.cle]) continue;
+    e.cible = x.cible; e.propose = x.propose; e.glo = x.glo; n++; }
+  if (n) message("Traduction proposée à " + n + " autre" + (n > 1 ? "s" : "") + " texte" + (n > 1 ? "s" : "") + ", à relire.");
+  return n;
+}
+const lieu = cle => { const e = E.find(y => y.cle === cle), c = e && e.contexte; return c ? [c.groupe, c.quoi].filter(Boolean).join(" · ") : cle; };
+function ligneAilleurs(classe, lieu_, texte, boutons) {
+  const l = document.createElement("div"); l.className = "ligne " + classe;
+  const a = document.createElement("span"); a.textContent = lieu_; const t = document.createElement("span"); t.className = "en"; t.textContent = texte;
+  l.append(a, t); for (const [nom, titre, f] of boutons) { const b = document.createElement("button"); b.type = "button"; b.textContent = nom; b.title = titre; b.onclick = f; l.append(b); }
+  return l;
+}
+function poserCible(t) { rendreCible(t); changer(); comparer(); $("cible").focus(); }
+let tourAilleurs = 0;
+async function comparer() {
+  const e = E[i], z = $("ailleurs"), tour = ++tourAilleurs; if (!e) return;
+  let r; try { r = await poster("/api/ailleurs", { cle: e.cle, cible: e.cible }); } catch (err) { return; }
+  if (tour !== tourAilleurs || E[i] !== e) return;
+  z.textContent = "";
+  if (e.propose && !e.relu) { const p = e.propose;
+    z.append(ligneAilleurs("propose", "Proposé d'après : " + lieu(p.de), p.avant ? "avant : " + sansB(p.avant) : "",
+      p.avant ? [["Rétablir l'ancienne", "Reprendre la traduction d'avant la proposition", () => { delete e.propose; poserCible(p.avant); }]] : [])); }
+  const xs = (r.ok && r.textes) || []; if (!xs.length) return;
+  const h = document.createElement("h3"), d = xs.filter(x => x.differe).length;
+  h.textContent = xs[0].proche ? "Texte proche sur la même diapositive" : "Même texte ailleurs" + (d ? " — " + d + " traduit" + (d > 1 ? "s" : "") + " autrement" : ""); z.append(h);
+  for (const x of xs.slice(0, 6)) { const b = [];
+    if (x.reprise) b.push(["Reprendre ici", "Mettre cette traduction dans le texte affiché", () => poserCible(x.reprise)]);
+    b.push(["Y aller", "Afficher ce texte", () => aller(E.findIndex(y => y.cle === x.cle))]);
+    if (E.findIndex(y => y.cle === x.cle) < 0) b.pop();        // hors des sections affichées
+    z.append(ligneAilleurs(x.differe ? "differe" : "", (x.relu ? "✓ " : "") + lieu(x.cle), x.en, b)); }
+  if (xs.length > 6) z.append("… et " + (xs.length - 6) + " autres.");
 }
 /* balises de style « <1>…</1> » : la mise en forme du diaporama suit la traduction ; celui qui traduit les place */
 const RX = /<(\/?)(\d+)>/g, sansB = t => String(t || "").replace(RX, "");
@@ -182,7 +229,7 @@ function envelopper(n) {
   const debut = r.cloneRange(); debut.collapse(true); debut.insertNode(puce(n, false));
   sel.removeAllRanges(); z.normalize(); changer(); message("");
 }
-function changer() { const e = E[i]; e.cible = lireCible(); e.modifie = true; noter(e); liste(); majBalises(); if (GLO) GLO.maj(); }
+function changer() { const e = E[i]; e.cible = lireCible(); e.modifie = true; delete e.propose; noter(e); liste(); clearTimeout(minuteurA); minuteurA = setTimeout(comparer, 600); majBalises(); if (GLO) GLO.maj(); }
 const visible = e => !$("filtre").checked || !e.relu;
 function progres() {
   const n = E.filter(e => e.relu).length; $("compte").textContent = n + " / " + E.length + " relus"; $("barre").style.width = (E.length ? 100 * n / E.length : 0) + "%";
@@ -194,6 +241,7 @@ function liste() {
     if (e.contexte.groupe !== g) { g = e.contexte.groupe; const h = document.createElement("h2"); h.textContent = g || "—"; z.appendChild(h); }
     const b = document.createElement("button"); b.className = (e.relu ? "relu" : "") + (k === i ? " ici" : "");
     b.innerHTML = "<span class='etat'></span><span></span>"; b.children[1].textContent = sansB(e.cible || e.source);
+    if (e.propose && !e.relu) b.classList.add("propose");    // traduction proposée d'après un texte validé
     if (e.glo) b.classList.add("ecart-glo");                 // écart au glossaire sans réponse : ⚑
     b.title = sansB(e.source) + (e.glo ? "\n⚑ " + e.glo + " écart(s) au glossaire sans réponse" : ""); b.onclick = () => aller(k); z.appendChild(b);
     if (k === i) setTimeout(() => b.scrollIntoView({ block: "nearest" }), 0);
@@ -218,6 +266,7 @@ function afficher() {
   $("b-orig").hidden = !(c.audio && c.debut_s != null); $("b-voix").hidden = !c.voix;
   $("b-voix").textContent = e.modifie ? "▶ Voix (avant correction)" : "▶ Voix";
   $("b-arelire").disabled = !e.relu;
+  $("ailleurs").textContent = ""; comparer();
   stop(); liste(); const t = $("cible"); t.focus(); const r = document.createRange(); r.selectNodeContents(t); r.collapse(false);
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
 }
@@ -229,9 +278,12 @@ function suivant() {
   const n = E.filter(e => !e.relu).length;
   $("fin-texte").textContent = n ? n + " texte(s) restent à relire (décochez «\u00a0Non relus seulement\u00a0» pour tout revoir)." : "Tout est relu. Il reste à importer la traduction dans le chapitre.";
 }
-function fait() { const e = E[i]; if (!e) return; if (!sansB(e.cible).trim()) { message("Traduction vide\u00a0: écrivez-la, ou «\u00a0Zap\u00a0» pour la laisser."); return; }
+let enCours = false;
+async function fait() { const e = E[i]; if (!e || enCours) return; if (!sansB(e.cible).trim()) { message("Traduction vide\u00a0: écrivez-la, ou «\u00a0Zap\u00a0» pour la laisser."); return; }
   if (!balisesOk(e.source, e.cible)) { message("Placez chaque balise de style\u00a0: sélectionnez les mots de la traduction, puis cliquez sur son numéro."); return; }
-  e.relu = true; noter(e); suivant(); }
+  e.relu = true; delete e.propose; noter(e, true); message("");
+  enCours = true; try { await envoyer(); } finally { enCours = false; }      // les propositions arrivent avant le texte suivant
+  suivant(); }
 function zap() { suivant(); }
 function stop() { son.pause(); finSon = null; $("b-orig").textContent = "▶ Écouter"; }
 function jouer(audio, d, f, bouton) {

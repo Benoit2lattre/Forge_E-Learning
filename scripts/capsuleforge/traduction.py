@@ -7,7 +7,8 @@
    ``--sections a,b`` limite le moteur à ces parties ou sections (les autres cibles vides restent vides) ;
    ``--estimer`` dit seulement combien de textes (et de caractères) le moteur aurait à traduire. Le moteur
    travaille par lots et le fichier est écrit après chaque lot : une traduction interrompue reprend où elle
-   s'était arrêtée. ``--relire`` ouvre l'écran de relecture (sans moteur), limité aux mêmes sections.
+   s'était arrêtée. Une phrase présente dans plusieurs textes (voix et bulle) n'est traduite qu'une fois
+   (``coherence.py``). ``--relire`` ouvre l'écran de relecture (sans moteur), limité aux mêmes sections.
 2. ``capsuleforge traduire <chapitre> --langue en --importer``
    recopie les cibles dans ``chapitre.yaml`` : le texte devient ``{fr: …, en: …}``. Une cible dont la source a changé
    depuis (phrase corrigée dans la relecture) est signalée et laissée de côté.
@@ -36,6 +37,7 @@ from pathlib import Path
 
 import yaml
 
+import coherence as COH
 import format_chapitre as F
 
 MOTEURS = ("aucun", "argos", "deepl")
@@ -370,6 +372,8 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print,
             x["relu"] = False                              # balises à placer par celui qui traduit
         if e and e.get("moteur"):
             x["moteur"] = e["moteur"]
+        if e and e.get("propose") and not x["relu"]:
+            x["propose"] = e["propose"]
         elts.append(x)
     for cle, texte, _ in list(elements_questions(chap, yaml_chap.parent, langue)) + list(elements_exercices(chap, yaml_chap.parent, langue)):
         source = " ".join(texte.split())
@@ -404,9 +408,34 @@ def preparer(yaml_chap: Path, langue: str, moteur: str = "aucun", journal=print,
     if vides and moteur != "aucun":
         journal(f"  {len(vides)} texte(s) à traduire par {moteur} ({sum(len(x['source']) for x in vides)} caractères)"
                 + (f", sections {', '.join(sections)}" if sections else "") + "…")
-        fait = 0
-        for i in range(0, len(vides), lot):
-            paquet = vides[i:i + lot]
+        fait, vus, seuls, repris = 0, set(COH.memoire(elts)), [], []     # une phrase déjà traduite, ou déjà dans la
+        for x in vides:                                                  # liste, n'est pas renvoyée au moteur
+            if COH.composable(x["source"], vus):
+                repris.append(x)
+            else:
+                seuls.append(x)
+                vus |= COH.cles_utiles(x["source"])
+
+        def reprendre(xs):
+            """Compose les textes déjà traduits par morceaux ; renvoie ceux qui restent au moteur."""
+            m, reste = COH.memoire(elts), []
+            for x in xs:
+                t = COH.composer(x["source"], m, langue)
+                if t and balises_ok(x["source"], t):
+                    x["cible"], x["moteur"], x["relu"] = t, "reprise", False
+                else:
+                    reste.append(x)
+            return reste
+        a_faire = list(seuls)
+        while a_faire or repris:
+            if not a_faire:                                              # moteur passé : on compose le reste
+                n0, a_faire, repris = len(repris), reprendre(repris), []
+                if n0 > len(a_faire):
+                    fait += n0 - len(a_faire)
+                    ecrire()
+                    journal(f"  repris de textes déjà traduits : {n0 - len(a_faire)}")
+                continue
+            paquet, a_faire = a_faire[:lot], a_faire[lot:]
             for x, t in zip(paquet, _traduire([x["source"] for x in paquet], src, langue, moteur)):
                 x["cible"], x["moteur"], x["relu"] = t, moteur, False
             fait += len(paquet)
@@ -548,6 +577,13 @@ def _seance_traduction(yaml_chap: Path, langue: str, sections=None):
             self.glo_fichier = GL.rel(yaml_chap)
             self.fichier = yaml_chap.parent / "traductions" / f"{langue}.yaml"
             self.copie_faite = False
+            self._lus = (0, [])                                     # éléments déjà lus, tant que le fichier ne change pas
+
+        def _elements(self) -> list:
+            m = self.fichier.stat().st_mtime_ns
+            if self._lus[0] != m:
+                self._lus = (m, self._lire_fichier()[1].get("elements") or [])
+            return self._lus[1]
 
         def _lire_fichier(self):
             texte = self.fichier.read_text(encoding="utf-8")
@@ -585,15 +621,28 @@ def _seance_traduction(yaml_chap: Path, langue: str, sections=None):
                         cible = " ".join(str(m.get("cible") or "").split())
                         if cible != e.get("cible"):
                             e["cible"] = cible
+                            e.pop("propose", None)
                             e["moteur"] = (e.get("moteur") + " + relecture") if e.get("moteur") and "relecture" not in e["moteur"] else e.get("moteur") or "relecture"
                         e["relu"] = bool(m.get("relu"))
+                        if e["relu"]:
+                            e.pop("propose", None)
                         n += 1
+                    proposes = {}                                   # traduction validée : proposée aux textes non relus
+                    for m in data.get("elements") or []:            # qui disent la même chose
+                        if m.get("fait") and m.get("relu"):
+                            proposes.update((x["cle"], x) for x in COH.proposer(trad.get("elements") or [], m.get("cle")))
                     if n:
                         if not self.copie_faite:
                             shutil.copy2(self.fichier, self.fichier.with_name(f"{self.langue}_{time.strftime('%Y%m%d_%H%M%S')}.yaml.bak"))
                             self.copie_faite = True
                         self.fichier.write_text(tete + yaml.dump(trad, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
-                    return {"ok": True, "message": f"{n} enregistré(s)"}
+                    glo = self.GL.compter(self.glo, "capsule", self.glo_fichier,
+                                          [(k, x.get("source"), x.get("cible")) for k, x in proposes.items()]) if proposes else {}
+                    return {"ok": True, "message": f"{n} enregistré(s)",
+                            "proposes": [{"cle": k, "cible": x["cible"], "propose": x["propose"], "glo": glo.get(k, 0)}
+                                         for k, x in proposes.items()]}
+                if nom == "ailleurs":                               # autres textes qui disent la même chose
+                    return {"ok": True, "textes": COH.ailleurs(self._elements(), data.get("cle"), data.get("cible"))}
                 if nom == "importer":
                     lignes = []
                     k = importer(self.yaml, self.langue, journal=lignes.append)
