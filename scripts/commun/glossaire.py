@@ -1,8 +1,8 @@
 """Glossaire d'un cours (``data/cours/<cours>/glossaire.yaml``, format ``forge-glossaire/1``) et écarts de traduction.
 
 Les relecteurs de traduction (capsule, exercices, questions) montrent, sous chaque texte, les termes du glossaire
-qu'il contient et leur traduction retenue. Un **écart** est signalé quand la traduction ne contient aucune forme
-admise du terme, ou contient une forme interdite. Un écart n'est pas une faute : le relecteur y répond
+qu'il contient et leur traduction retenue. Un **écart** est signalé quand la traduction contient moins de formes
+admises du terme que le texte n'a de fois le terme, ou contient une forme interdite. Un écart n'est pas une faute : le relecteur y répond
 
 - « normal ici » : accepté pour ce texte, tant que le texte (français et traduction) ne change pas ; ne compte pas ;
 - « à revoir pour le glossaire » : gardé avec son contexte jusqu'à ce que l'enseignant le classe, depuis l'écran
@@ -91,6 +91,15 @@ def _motif(forme: str, pluriel: str, feminin: bool = False) -> re.Pattern:
     return re.compile(r"(?<!\w)" + r"[\s\-]+".join(parts) + r"(?!\w)", re.I)
 
 
+def _compter(motifs: list, texte: str) -> int:
+    """Nombre de passages de ``texte`` qui suivent un des motifs (« frame of reference » compte une fois, pas deux)."""
+    pris = []
+    for a, b in sorted({m.span() for p in motifs for m in p.finditer(texte)}, key=lambda x: (x[0] - x[1], x[0])):
+        if not any(a < y and x < b for x, y in pris):
+            pris.append((a, b))
+    return len(pris)
+
+
 def _liste(v) -> list[str]:
     if v is None:
         return []
@@ -115,8 +124,11 @@ class Glossaire:
 
     def analyser(self, source, cible) -> list[dict]:
         """Termes du glossaire présents dans ``source`` (l'expression la plus longue l'emporte), chacun avec son état
-        dans ``cible`` : ``{terme, trouve (forme française), admises, interdits, note, ok, ecart}``. Sans traduction
-        (``cible`` vide), les termes sont donnés sans écart."""
+        dans ``cible`` : ``{terme, trouve (forme française), admises, interdits, note, ok, ecart, fois, traduits}``.
+        ``fois`` : nombre de fois où le terme est dans ``source`` ; ``traduits`` : nombre de formes admises dans
+        ``cible``. Écart si
+        ``traduits < fois`` : un terme répété doit être traduit chaque fois. Sans traduction (``cible`` vide), les
+        termes sont donnés sans écart."""
         s, c = normal(source), normal(cible)
         trouves = []
         for e in self.termes:
@@ -124,20 +136,24 @@ class Glossaire:
                 for m_ in e["_fr"]:
                     trouves += [(m.start(), m.end(), e, m.group(0)) for m in m_.finditer(s)]
         trouves.sort(key=lambda x: (-(x[1] - x[0]), x[0]))
-        pris, vus = [], {}
+        pris, vus, fois = [], {}, {}
         for a, b, e, f in trouves:
             if any(a < y and x < b for x, y in pris):
                 continue
             pris.append((a, b))
-            vus.setdefault(e["id"], (a, e, f))
+            fois[e["id"]] = fois.get(e["id"], 0) + 1
+            if e["id"] not in vus or a < vus[e["id"]][0]:
+                vus[e["id"]] = (a, e, f)
         termes = [x[1:] for x in sorted(vus.values(), key=lambda x: x[0])]
         couvert = [(m.start(), m.end()) for e, _ in termes for p in e["_en"] for m in p.finditer(c)]
         out = []
         for e, f in termes:
-            ok = any(p.search(c) for p in e["_en"])
+            n, k = fois[e["id"]], _compter(e["_en"], c)
+            ok = k >= n
             inter = sorted({m.group(0) for p in e["_int"] for m in p.finditer(c)
                             if not any(x <= m.start() and m.end() <= y for x, y in couvert)})
             out.append({"terme": e["id"], "trouve": f, "admises": e["en"], "interdits": inter, "note": e["note"],
+                        "fois": n, "traduits": min(k, n),
                         "ok": ok and not inter, "ecart": bool(c.strip()) and (not ok or bool(inter))})
         return out
 
@@ -542,23 +558,27 @@ def resume(dossier_cours: Path) -> dict:
 def reviser(dossier_cours: Path, p: dict) -> dict:
     """Révision d'un écart (écran Cours) : ``{id, choix, …}`` ; ``choix`` : ``traduction`` (``valeur`` ajoutée aux
     traductions admises de l'entrée), ``interdit`` (``valeur`` ajoutée aux formes interdites), ``note`` (``valeur``),
-    ``entree`` (``fr``, ``en``, ``note``, ``domaine`` : nouvelle entrée), ``rien``. L'écart est ensuite classé."""
+    ``entree`` (``fr``, ``en``, ``interdit``, ``note``, ``domaine`` : nouvelle entrée), ``rien``. L'écart est ensuite classé."""
     e = next((x for x in a_revoir(dossier_cours) if x.get("id") == p.get("id")), None)
     if not e:
         raise ValueError("écart inconnu ou déjà classé")
     choix, v = p.get("choix"), " ".join(str(p.get("valeur") or "").split())
+    decoupe = lambda x: [s for s in re.split(r"\s*[;,\n]\s*", str(x or "")) if s.strip()]   # « a ; b » ou « a, b »
     if choix == "traduction":
         ajouter_liste(dossier_cours, e["terme"], "en", v)
         suite = f"traduction admise ajoutée à {e['terme']} : {v}"
     elif choix == "interdit":
-        ajouter_liste(dossier_cours, e["terme"], "interdit", v)
+        if not decoupe(v):
+            raise ValueError("rien à ajouter")
+        for x in decoupe(v):
+            ajouter_liste(dossier_cours, e["terme"], "interdit", x)
         suite = f"forme interdite ajoutée à {e['terme']} : {v}"
     elif choix == "note":
         ajouter_note(dossier_cours, e["terme"], v)
         suite = f"note ajoutée à {e['terme']} : {v}"
     elif choix == "entree":
-        decoupe = lambda x: [s for s in re.split(r"\s*[;,\n]\s*", str(x or "")) if s.strip()]   # « a ; b » ou « a, b »
-        n = creer_entree(dossier_cours, decoupe(p.get("fr")), decoupe(p.get("en")), str(p.get("note") or ""), str(p.get("domaine") or "commun"))
+        n = creer_entree(dossier_cours, decoupe(p.get("fr")), decoupe(p.get("en")), str(p.get("note") or ""), str(p.get("domaine") or "commun"),
+                         decoupe(p.get("interdit")))
         suite = f"entrée créée : {n}"
     elif choix == "rien":
         suite = "rien à changer" + (f" ({v})" if v else "")

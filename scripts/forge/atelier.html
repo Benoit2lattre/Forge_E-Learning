@@ -842,7 +842,7 @@ function carteGlossaire(z, nom, g) {
 }
 function ecartGlossaire(e, changement) {
   const entree = (ph, v) => el("input", { type: "text", placeholder: ph, value: v || "" });
-  const f = { valeur: entree(""), fr: entree("formes françaises (séparées par , ou ;)"), en: entree("traductions admises (séparées par , ou ;)"), note: entree("note (facultative)") };
+  const f = { valeur: entree(""), fr: entree("formes françaises (séparées par , ou ;)"), en: entree("traductions admises (séparées par , ou ;)"), interdit: entree("formes interdites (facultatif, séparées par , ou ;)"), note: entree("note (facultative)") };
   const dom = el("select", { "aria-label": "Domaine" }, ["math", "meca", "phy", "commun"].map(x => el("option", { value: x }, x))); dom.value = e.domaine || "commun";
   const choix = el("select", { "aria-label": "Que faire de cet écart" },
     el("option", { value: "rien" }, "Rien à changer au glossaire"),
@@ -852,13 +852,13 @@ function ecartGlossaire(e, changement) {
     el("option", { value: "interdit" }, `Ajouter une forme interdite à « ${e.terme} »`));
   const champs = el("span", { class: "choix" });
   const montrer = () => { const c = choix.value;
-    f.valeur.placeholder = { traduction: "traduction admise (ex. line)", note: "texte de la note", interdit: "forme à refuser", rien: "raison (facultative)" }[c] || "";
-    champs.replaceChildren(...(c === "entree" ? [f.fr, f.en, dom, f.note] : [f.valeur])); };
+    f.valeur.placeholder = { traduction: "traduction admise (ex. line)", note: "texte de la note", interdit: "formes à refuser (séparées par , ou ;)", rien: "raison (facultative)" }[c] || "";
+    champs.replaceChildren(...(c === "entree" ? [f.fr, f.en, f.interdit, dom, f.note] : [f.valeur])); };
   choix.onchange = montrer; montrer();
   f.fr.value = (e.trouves || []).map(t => t.trouve).find(Boolean) || "";
   const coche = el("input", { type: "checkbox" }), erreur = el("span", { class: "sous" });
-  const tous = [choix, f.valeur, f.fr, f.en, f.note, dom];
-  const lire = () => ({ id: e.id, choix: choix.value, valeur: f.valeur.value, fr: f.fr.value, en: f.en.value, note: f.note.value, domaine: dom.value });
+  const tous = [choix, f.valeur, f.fr, f.en, f.interdit, f.note, dom];
+  const lire = () => ({ id: e.id, choix: choix.value, valeur: f.valeur.value, fr: f.fr.value, en: f.en.value, interdit: f.interdit.value, note: f.note.value, domaine: dom.value });
   const bloc = el("div", { class: "glo-ecart" });
   const figer = on => { tous.forEach(x => x.disabled = on); bloc.classList.toggle("retenu", on); };
   coche.onchange = () => {

@@ -38,13 +38,15 @@ window.Glossaire = (() => {
       z.append(el("span", "glo-t", "Glossaire :"));
       for (const t of termes) {
         const c = el("span", "glo-c" + (t.reponse === "normal" ? " normal" : t.reponse === "a_revoir" ? " revoir" : t.ecart ? " ecart" : t.ok ? " ok" : ""),
-          t.trouve + " → " + t.admises[0]);
+          t.trouve + " → " + t.admises[0] + (t.fois > 1 && t.ecart ? " " + t.traduits + "/" + t.fois : ""));
         c.title = "Traductions admises : " + t.admises.join(", ") + (t.note ? "\n" + t.note : ""); z.append(c);
       }
       for (const t of termes.filter(x => x.ecart)) {
         const e = el("div", "glo-e" + (t.reponse === "normal" ? " normal" : t.reponse === "a_revoir" ? " revoir" : ""));
         const b = el("b", "", t.trouve); e.append("Écart : ", b, " — ");
-        e.append(t.interdits.length ? "forme à éviter : « " + t.interdits.join(", ") + " »" : "aucune forme admise (" + t.admises.join(", ") + ")");
+        e.append(t.interdits.length ? "forme à éviter : « " + t.interdits.join(", ") + " »"
+          : t.traduits ? "traduit " + t.traduits + " fois sur " + t.fois + " (" + t.admises.join(", ") + ")"
+          : "aucune forme admise (" + t.admises.join(", ") + ")");
         if (t.reponse) {
           e.append(el("span", "glo-n", t.reponse === "normal" ? "· normal ici" : "· à revoir pour le glossaire"));
           const a = el("button", "", "Annuler"); a.type = "button"; a.onclick = () => decider(t, "aucune"); e.append(a);

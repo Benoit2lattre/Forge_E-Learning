@@ -48,12 +48,12 @@ Une entrée est une **notion**, pas un mot : une ligne par entrée, de préfér
 ## Ce que cherchent les relecteurs
 
 - **Formes françaises** : sans tenir compte des majuscules ; le pluriel est reconnu sur chaque mot (« valeurs propres » pour « valeur propre ») ; le féminin aussi (« contractée » pour « contracté », « matérielle » pour « matériel », « première » pour « premier ») : une entrée s'écrit donc au masculin singulier ; l'élision aussi (« l'indice ») ; un trait d'union vaut une espace. Les verbes ne sont pas conjugués : on liste les formes voulues (« tient en une ligne », « tenir en une ligne »).
-- **Traductions admises** : sans tenir compte des majuscules, pluriel reconnu (*matrix* ne donne pas *matrices* : l'écrire). Il suffit qu'une forme admise soit présente dans la traduction.
+- **Traductions admises** : sans tenir compte des majuscules, pluriel reconnu (*matrix* ne donne pas *matrices* : l'écrire). Un terme répété doit être traduit **chaque fois** : deux « repère » dans le texte d'origine demandent deux formes admises dans la traduction (*frame*, *reference frame*…).
 - **Formes interdites** : cherchées telles quelles, sans pluriel automatique.
 - **Ignorés** : les formules (`$…$`), les expressions de tirage `{=…}` et les balises (`<1>`, `<b>`).
 - **L'expression la plus longue l'emporte.** Dans « l'optimisation sous contraintes », si l'expression a son entrée, l'entrée « contrainte » ne s'applique pas à ce passage : *constrained optimization* est juste. Une forme interdite qui fait partie d'une traduction admise d'un autre terme du texte ne compte pas non plus.
 
-Un **écart** est signalé quand un terme du texte d'origine n'a aucune forme admise dans la traduction, ou quand la traduction contient une forme interdite. Un texte encore vide ne donne pas d'écart.
+Un **écart** est signalé quand la traduction a moins de formes admises que le texte d'origine n'a de fois le terme, ou quand elle contient une forme interdite. Pour un terme répété, l'étiquette donne le compte (« repère → frame 1/2 ») : l'écart reste tant que tout n'est pas traduit. Si l'anglais remplace une répétition par un pronom (*it*), répondre « Normal ici ». Un texte encore vide ne donne pas d'écart.
 
 ## Répondre à un écart (relecteurs)
 
