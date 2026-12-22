@@ -2,6 +2,8 @@
 
 Une fiche neutre par module (data/cours/<cours>/fiches/mXX.tex) ; ce script en tire :
   - la fiche d'un module seul :            --module m01
+  - les formulaires (examen, PDF) :         --formulaire tout | cylindrique | cylindrique,operateurs
+    pièces de data/cours/<cours>/formulaires/, séparables pour ne donner que la base utile
   - le Schéma d'une version du cours :     --version ensta_ms101
     toutes les fiches, dans l'ordre du fonds, chacune avec le statut du module dans
     la version ; un module en impasse n'apparaît que dans la table des matières.
@@ -152,10 +154,16 @@ def definitions(fonds, version, notations=None):
 
 
 NOTATIONS = None  # data/cours/<cours>/notations.tex, fixé par main()
+# Pièces de formulaire (data/cours/<cours>/formulaires/<pièce>.tex), dans l'ordre d'assemblage
+FORMULAIRES = {"operateurs": "opérateurs différentiels", "cartesien": "coordonnées cartésiennes",
+               "cylindrique": "coordonnées cylindriques", "spherique": "coordonnées sphériques"}
 VARIANTE = None   # data/cours/<cours>/notations_<nom>.tex (option --notations), ou None
+REGARD = ""       # mathis, meriem, phil, tous (option --regard), ou "" pour la fiche neutre
+AVATARS = RACINE / "outils" / "triples" / "exemple_mmc" / "avatars" / "tete"  # option --avatars
+TRIPLES = {"mathis": "Mathis", "meriem": "Mériem", "phil": "Phil"}
 
 
-def document(titre, sous_titre, corps, defs, schema):
+def document(titre, sous_titre, corps, defs, schema, genre="fiche de révision"):
     style = chemin_tex(RACINE / "style" / "latex")
     if schema:
         entete = "\n".join([
@@ -167,7 +175,7 @@ def document(titre, sous_titre, corps, defs, schema):
             r"\end{center}",
             r"\vspace{1em}\tableofcontents"])
     else:
-        entete = r"{\sffamily\small\color{black!55} Mécanique des milieux continus \textendash{} fiche de révision}\par\smallskip"
+        entete = r"{\sffamily\small\color{black!55} Mécanique des milieux continus \textendash{} " + genre + r"}\par\smallskip"
     return "\n".join([
         "% Écrit par scripts/fiches/schema.py : ne pas modifier, modifier les fiches.",
         r"\documentclass[10pt,a4paper]{article}",
@@ -175,6 +183,9 @@ def document(titre, sous_titre, corps, defs, schema):
         r"\newcommand{\dossierstyle}{" + style + "/}",
         r"\newcommand{\fichiernotations}{" + chemin_tex(NOTATIONS) + "}",
         (r"\newcommand{\fichiervariante}{" + chemin_tex(VARIANTE) + "}") if VARIANTE else "",
+        r"\newcommand{\regardactif}{" + REGARD + "}",
+        r"\newcommand{\dossieravatars}{" + chemin_tex(AVATARS) + "}",
+        r"\newcommand{\dossierschemas}{" + chemin_tex(NOTATIONS.parent / "fiches" / "schemas") + "}",
         r"\makeatletter\def\input@path{{" + chemin_tex(ICI) + "/}{" + style + r"/}}\makeatother",
         r"\input{fiche_style}",
         defs,
@@ -190,9 +201,14 @@ def main():
     choix = p.add_mutually_exclusive_group(required=True)
     choix.add_argument("--version", help="id d'une version de la trame (versions/<id>.yaml)")
     choix.add_argument("--module", help="id d'un module (fiche seule, sans statut)")
+    choix.add_argument("--formulaire", metavar="PIÈCES",
+                       help="tout, ou une liste parmi " + ", ".join(FORMULAIRES) + " (ex. cylindrique,operateurs)")
     p.add_argument("--cours", default="mmc")
     p.add_argument("-o", "--sortie", default=None, help="dossier de sortie (défaut : _brouillons/fiches, non suivi)")
     p.add_argument("--notations", metavar="NOM", help="notations d'un collègue ou d'une école : data/cours/<cours>/notations_<NOM>.tex")
+    p.add_argument("--regard", choices=list(TRIPLES) + ["tous"],
+                   help="fiche de révision : schémas explicatifs et apartés d'un triplé (tous : les trois, pour relire) ; sans : fiche neutre")
+    p.add_argument("--avatars", default=None, help="dossier des têtes des triplés en PDF (défaut : outils/triples/exemple_mmc/avatars/tete)")
     p.add_argument("--brouillon", action="store_true", help="lister aussi les modules sans fiche")
     a = p.parse_args()
 
@@ -202,7 +218,14 @@ def main():
     modules = {m["id"]: m for m in fonds["modules"]}
     sortie = Path(a.sortie) if a.sortie else RACINE / "_brouillons" / "fiches"
     sortie.mkdir(parents=True, exist_ok=True)
-    global NOTATIONS, VARIANTE
+    global NOTATIONS, VARIANTE, REGARD, AVATARS
+    if a.regard:
+        REGARD = a.regard
+        if a.avatars:
+            AVATARS = Path(a.avatars).resolve()
+        if not (AVATARS / "mathis_explique.pdf").exists():
+            raise SystemExit("Avatars introuvables dans " + str(AVATARS) + " ; les générer :\n"
+                             "  python scripts/triples/triples.py lot -o " + str(AVATARS) + " --tete --profil <jeu .tex> --pdf")
     NOTATIONS = dossier_cours / "notations.tex"
     if a.notations:
         VARIANTE = dossier_cours / ("notations_" + a.notations + ".tex")
@@ -211,16 +234,36 @@ def main():
     entrees, creees = lire_notations(NOTATIONS)
     verifier_notations(entrees, creees, dossier_cours)
 
-    if a.module:
+    if a.formulaire:
+        pieces = list(FORMULAIRES) if a.formulaire == "tout" else [x.strip() for x in a.formulaire.split(",") if x.strip()]
+        inconnues = [x for x in pieces if x not in FORMULAIRES]
+        if inconnues:
+            raise SystemExit("Pièce(s) inconnue(s) : " + ", ".join(inconnues) + " ; choisir parmi " + ", ".join(FORMULAIRES))
+        pieces = [x for x in FORMULAIRES if x in pieces]  # ordre fixe : opérateurs d'abord
+        dossier = dossier_cours / "formulaires"
+        corps = []
+        for x in pieces:
+            f = dossier / (x + ".tex")
+            if not f.exists():
+                raise SystemExit("Pas encore de formulaire : " + str(f))
+            corps.append(r"\input{" + chemin_tex(f) + "}")
+        nom = "formulaire_" + ("tout" if a.formulaire == "tout" else "_".join(pieces))
+        sous = ", ".join(FORMULAIRES[x] for x in pieces)
+        if len(pieces) > 1:
+            source = document("Formulaire", sous, "\n".join(corps), definitions(fonds, None), True)
+        else:
+            source = document("", "", corps[0], definitions(fonds, None), False, "formulaire")
+    elif a.module:
         if a.module not in modules:
             raise SystemExit(f"Module inconnu dans le fonds : {a.module}")
         f = fiches / f"{a.module}.tex"
         if not f.exists():
             raise SystemExit(f"Pas encore de fiche : {f}")
         m = modules[a.module]
-        nom = f"fiche_{a.module}"
+        nom = f"fiche_{a.module}" + ("_" + REGARD if REGARD else "")
         corps = rf"\input{{{chemin_tex(f)}}}"
-        source = document("", "", corps, definitions(fonds, None, {a.module: notations_de(f, entrees)}), False)
+        genre = "fiche de révision" + (" \\textendash{} avec " + TRIPLES[REGARD] if REGARD in TRIPLES else "")
+        source = document("", "", corps, definitions(fonds, None, {a.module: notations_de(f, entrees)}), False, genre)
     else:
         v = yaml.safe_load((dossier_cours / "trame" / "versions" / f"{a.version}.yaml").read_text(encoding="utf-8"))
         statuts = {x["module"]: x["statut"] for x in v["modules"]}
@@ -252,7 +295,7 @@ def main():
                     index.append(lignes_notations([e], modules[mid]["num"]))
         if index:
             corps.append(r"\begin{indexnotations}" + "".join(index) + r"\end{indexnotations}")
-        nom = f"schema_{a.version}"
+        nom = f"schema_{a.version}" + ("_" + REGARD if REGARD else "")
         source = document("Schéma", v.get("titre", a.version), "\n".join(corps),
                           definitions(fonds, statuts, incluses), True)
         print(f"{len(incluses)} fiche(s) ; {len(hors)} module(s) hors programme ; "

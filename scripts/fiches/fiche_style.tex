@@ -23,6 +23,8 @@
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec}
 \usepackage{microtype}
+\usepackage{tikz}
+\usepackage{etoolbox}
 
 \usepackage{newpxmath}
 \input{\fichierprofil}
@@ -52,6 +54,52 @@
   \ifcsname notations-#1\endcsname
     \begin{notations}\csname notations-#1\endcsname\end{notations}\fi}
 \newcommand{\finfiche}{\par}
+
+% ---------------------------------------------------------------- regards des triplés
+% \regard{mathis|meriem|phil}{attitude}{texte} : aparté d'un triplé, à la première personne.
+% Invisible dans la fiche neutre ; schema.py --regard <nom> n'affiche que celui-là, --regard tous les trois.
+% \regardactif et \dossieravatars sont définis par schema.py (avatars : têtes en PDF, nom_attitude.pdf).
+\providecommand{\regardactif}{}
+\providecommand{\dossieravatars}{.}
+\newcommand{\afficheregard}[3]{%
+  \ifstrequal{#1}{mathis}{\colorlet{tripleC}{roleMath}\def\tripleNom{Mathis}}{%
+    \ifstrequal{#1}{meriem}{\colorlet{tripleC}{roleMeca}\def\tripleNom{Mériem}}{%
+      \colorlet{tripleC}{rolePhy}\def\tripleNom{Phil}}}%
+  \par\smallskip\noindent
+  \begin{tcolorbox}[enhanced,sidebyside,lefthand width=1.15cm,sidebyside gap=2.5mm,
+      colback=tripleC!6,colframe=tripleC,boxrule=0.5pt,arc=1.5mm,
+      left=1.5mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small,fontlower=\small,
+      segmentation hidden,before skip=2pt,after skip=4pt,valign=center]
+    \includegraphics[width=1.15cm]{\dossieravatars/#1_#2.pdf}
+    \tcblower
+    {\sffamily\bfseries\color{tripleC}\tripleNom}\enspace #3
+  \end{tcolorbox}}
+\newcommand{\regard}[3]{%
+  \ifdefstring{\regardactif}{#1}{\afficheregard{#1}{#2}{#3}}{%
+    \ifdefstring{\regardactif}{tous}{\afficheregard{#1}{#2}{#3}}{}}\ignorespaces}
+
+% ---------------------------------------------------------------- schémas explicatifs
+% \schemaexplicatif{fichier}{légende} : figure TikZ de data/cours/<cours>/fiches/schemas/<fichier>.tex,
+% commune aux trois triplés, compréhensible sans aparté. Invisible dans la fiche neutre et le Schéma.
+\usetikzlibrary{arrows.meta}
+\providecommand{\dossierschemas}{schemas}
+\newcommand{\schemaexplicatif}[2]{%
+  \ifdefempty{\regardactif}{}{%
+    \par\smallskip\noindent
+    \begin{minipage}{\linewidth}\centering
+      \input{\dossierschemas/#1}\par\smallskip
+      \begin{minipage}{0.9\linewidth}\centering\small\color{black!75}#2\end{minipage}
+    \end{minipage}\par\medskip}\ignorespaces}
+
+% ---------------------------------------------------------------- une pièce de formulaire
+% \debutformulaire{Cy}{Coordonnées cylindriques} : titre, numérotation (Cy.1), (Cy.2)…
+\newcommand{\debutformulaire}[2]{%
+  \ifschema\clearpage\fi
+  \setcounter{equation}{0}%
+  \renewcommand{\theequation}{#1.\arabic{equation}}%
+  \section*{#2}\addcontentsline{toc}{section}{#2}}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{roleMC}}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.3em}
 
 % Ligne de la table des matières sans page (module hors programme, fiche à écrire)
 \newcommand{\tocsanspage}[2]{\par\noindent{\small #1 {\color{black!50}(#2)}}\par\smallskip}
