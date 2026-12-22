@@ -6,7 +6,12 @@ Une fiche neutre par module (data/cours/<cours>/fiches/mXX.tex) ; ce script en t
     pièces de data/cours/<cours>/formulaires/, séparables pour ne donner que la base utile
   - le Schéma d'une version du cours :     --version ensta_ms101
     toutes les fiches, dans l'ordre du fonds, chacune avec le statut du module dans
-    la version ; un module en impasse n'apparaît que dans la table des matières.
+    la version ; un module en impasse n'apparaît pas.
+  - la fiche d'un module pour une version : --module m02 --version ensta_ms101
+
+Numéros des modules : ceux du fonds (m01, m02…) sont des identifiants pour l'enseignant. Avec
+--version, les modules enseignés sont numérotés de 1 en 1 : les étudiants ne voient pas de trou.
+Dans une fiche, un renvoi s'écrit \\module{m04}. Sans --version, les numéros du fonds sont gardés.
 
 Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml), jamais recopiés.
 
@@ -14,7 +19,8 @@ Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml), jama
     python scripts/fiches/schema.py --module m01
 
 Écrit le .tex dans le dossier de sortie et le compile avec lualatex s'il est installé
-(deux passes, pour la table des matières). --brouillon liste aussi les modules sans fiche.
+(deux passes, pour la table des matières). --brouillon (pour l'enseignant) liste aussi, dans la table
+des matières, les modules sans fiche et les modules hors programme.
 """
 import argparse
 import re
@@ -112,15 +118,42 @@ def verifier_notations(entrees, creees, dossier_cours):
             print("Glossaire : id inconnu(s), entrée(s) à créer : " + ", ".join(inconnus))
 
 
+def texte_affiche(fiche, neutre):
+    """Texte d'une fiche sans ses commentaires, ni (neutre) ses apartés et ses schémas explicatifs."""
+    texte = sans_commentaires(fiche.read_text(encoding="utf-8"))
+    for commande, n in (("regard", 3), ("schemaexplicatif", 2)) if neutre else ():
+        while m := re.search(r"\\" + commande + r"(?![A-Za-z])", texte):
+            _, fin = arguments(texte, m.end(), n)
+            texte = texte[:m.start()] + texte[fin:]
+    return texte
+
+
+def numeroter(fonds, statuts):
+    """Numéro de chaque module pour les étudiants d'une version : 1, 2, 3… sans les modules en impasse
+    ni les modules absents. Sans version (statuts vide) : les numéros du fonds."""
+    if not statuts:
+        return {m["id"]: m["num"] for m in fonds["modules"]}
+    vus = [m["id"] for m in fonds["modules"]
+           if m["id"] in statuts and STATUTS.get(statut_principal(statuts[m["id"]]), ("", True))[1]]
+    return {mid: n for n, mid in enumerate(vus, 1)}
+
+
+def verifier_renvois(fiche, numeros, modules):
+    """Renvois \\module{…} : un id inconnu arrête tout ; un module non enseigné est signalé."""
+    cites = sorted(set(re.findall(r"\\module\{([^}]*)\}", texte_affiche(fiche, not REGARD))))
+    inconnus = [c for c in cites if c not in modules]
+    if inconnus:
+        raise SystemExit(f"{fiche.name} : module inconnu dans le fonds : " + ", ".join(inconnus))
+    for c in cites:
+        if c not in numeros:
+            print(f"{fiche.name} renvoie à {c} ({modules[c]['titre']}), non enseigné dans cette version : cité par son titre.")
+
+
 def notations_de(fiche, entrees):
     """Notations employées par le texte neutre d'une fiche, dans l'ordre de première apparition.
 
     Les apartés et les schémas explicatifs n'y comptent pas : le tableau est le même avec ou sans triplé."""
-    texte = sans_commentaires(fiche.read_text(encoding="utf-8"))
-    for commande, n in (("regard", 3), ("schemaexplicatif", 2)):
-        while m := re.search(r"\\" + commande + r"(?![A-Za-z])", texte):
-            _, fin = arguments(texte, m.end(), n)
-            texte = texte[:m.start()] + texte[fin:]
+    texte = texte_affiche(fiche, neutre=True)
     trouvees = []
     for e in entrees:
         d = e["declencheur"]
@@ -135,17 +168,19 @@ def lignes_notations(liste, module=None):
     return "".join(rf"${e['symbole']}$ & {e['sens']}" + (f" & {module}" if module else "") + r"\\" for e in liste)
 
 
-def ligne_toc(m, raison):
-    num = f"{m['num']}.~" if m.get("num") is not None else ""
+def ligne_toc(m, raison, num=None):
+    num = f"{num}.~" if num else ""
     return rf"\addtocontents{{toc}}{{\protect\tocsanspage{{{num}{tex(m['titre'])}}}{{{raison}}}}}"
 
 
-def definitions(fonds, version, notations=None):
+def definitions(fonds, version, notations=None, numeros=None):
     """Macros lues par fiche_style.tex : numéro, titre, objectifs et statut de chaque module."""
     lignes = []
+    numeros = numeros or numeroter(fonds, None)
     for m in fonds["modules"]:
         mid = m["id"]
-        lignes.append(rf"\expandafter\def\csname num-{mid}\endcsname{{{m['num']}}}")
+        if mid in numeros:
+            lignes.append(rf"\expandafter\def\csname num-{mid}\endcsname{{{numeros[mid]}}}")
         lignes.append(rf"\expandafter\def\csname titre-{mid}\endcsname{{{tex(m['titre'])}}}")
         for o in m.get("objectifs") or []:
             lignes.append(rf"\expandafter\def\csname {o['id']}\endcsname{{{tex(o['texte'])}}}")
@@ -204,8 +239,9 @@ def document(titre, sous_titre, corps, defs, schema, genre="fiche de révision")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    choix = p.add_mutually_exclusive_group(required=True)
-    choix.add_argument("--version", help="id d'une version de la trame (versions/<id>.yaml)")
+    p.add_argument("--version", help="id d'une version de la trame (versions/<id>.yaml) : son Schéma, "
+                   "ou avec --module la fiche numérotée pour ses étudiants")
+    choix = p.add_mutually_exclusive_group()
     choix.add_argument("--module", help="id d'un module (fiche seule, sans statut)")
     choix.add_argument("--formulaire", metavar="PIÈCES",
                        help="tout, ou une liste parmi " + ", ".join(FORMULAIRES) + " (ex. cylindrique,operateurs)")
@@ -215,8 +251,10 @@ def main():
     p.add_argument("--regard", choices=list(TRIPLES) + ["tous"],
                    help="fiche de révision : schémas explicatifs et apartés d'un triplé (tous : les trois, pour relire) ; sans : fiche neutre")
     p.add_argument("--avatars", default=None, help="dossier des têtes des triplés en PDF (défaut : outils/triples/exemple_mmc/avatars/tete)")
-    p.add_argument("--brouillon", action="store_true", help="lister aussi les modules sans fiche")
+    p.add_argument("--brouillon", action="store_true", help="pour l'enseignant : lister aussi les modules sans fiche et hors programme")
     a = p.parse_args()
+    if not (a.version or a.module or a.formulaire):
+        p.error("choisir --version, --module ou --formulaire")
 
     dossier_cours = RACINE / "data" / "cours" / a.cours
     fonds = yaml.safe_load((dossier_cours / "trame" / "fonds.yaml").read_text(encoding="utf-8"))
@@ -239,6 +277,15 @@ def main():
             raise SystemExit("Notations introuvables : " + str(VARIANTE))
     entrees, creees = lire_notations(NOTATIONS)
     verifier_notations(entrees, creees, dossier_cours)
+
+    v, statuts = None, {}
+    if a.version:
+        fv = dossier_cours / "trame" / "versions" / f"{a.version}.yaml"
+        if not fv.exists():
+            raise SystemExit("Version inconnue : " + str(fv))
+        v = yaml.safe_load(fv.read_text(encoding="utf-8"))
+        statuts = {x["module"]: x["statut"] for x in v["modules"]}
+    numeros = numeroter(fonds, statuts)
 
     if a.formulaire:
         pieces = list(FORMULAIRES) if a.formulaire == "tout" else [x.strip() for x in a.formulaire.split(",") if x.strip()]
@@ -265,14 +312,14 @@ def main():
         f = fiches / f"{a.module}.tex"
         if not f.exists():
             raise SystemExit(f"Pas encore de fiche : {f}")
-        m = modules[a.module]
-        nom = f"fiche_{a.module}" + ("_" + REGARD if REGARD else "")
+        if a.module not in numeros:
+            raise SystemExit(f"{a.module} ({modules[a.module]['titre']}) n'est pas enseigné dans {a.version}.")
+        verifier_renvois(f, numeros, modules)
+        nom = f"fiche_{a.module}" + ("_" + REGARD if REGARD else "") + ("_" + a.version if a.version else "")
         corps = rf"\input{{{chemin_tex(f)}}}"
         genre = "fiche de révision" + (" \\textendash{} avec " + TRIPLES[REGARD] if REGARD in TRIPLES else "")
-        source = document("", "", corps, definitions(fonds, None, {a.module: notations_de(f, entrees)}), False, genre)
+        source = document("", "", corps, definitions(fonds, None, {a.module: notations_de(f, entrees)}, numeros), False, genre)
     else:
-        v = yaml.safe_load((dossier_cours / "trame" / "versions" / f"{a.version}.yaml").read_text(encoding="utf-8"))
-        statuts = {x["module"]: x["statut"] for x in v["modules"]}
         corps, absents, hors, incluses = [], [], [], {}
         for m in fonds["modules"]:
             mid = m["id"]
@@ -282,28 +329,30 @@ def main():
                 continue  # module absent de cette version
             if ps and not STATUTS[ps][1]:
                 hors.append(m)
-                corps.append(ligne_toc(m, "hors programme"))
+                if a.brouillon:
+                    corps.append(ligne_toc(m, "hors programme"))
                 continue
             f = fiches / f"{mid}.tex"
             if f.exists():
+                verifier_renvois(f, numeros, modules)
                 corps.append(rf"\input{{{chemin_tex(f)}}}")
                 incluses[mid] = notations_de(f, entrees)
             else:
                 absents.append(m)
                 if a.brouillon:
-                    corps.append(ligne_toc(m, "fiche à écrire"))
+                    corps.append(ligne_toc(m, "fiche à écrire", numeros[mid]))
         # Index des notations : chaque notation une fois, avec le module où elle apparaît d'abord
         vues, index = set(), []
         for mid, liste in incluses.items():
             for e in liste:
                 if e["declencheur"] not in vues:
                     vues.add(e["declencheur"])
-                    index.append(lignes_notations([e], modules[mid]["num"]))
+                    index.append(lignes_notations([e], numeros[mid]))
         if index:
             corps.append(r"\begin{indexnotations}" + "".join(index) + r"\end{indexnotations}")
         nom = f"schema_{a.version}" + ("_" + REGARD if REGARD else "")
         source = document("Schéma", v.get("titre", a.version), "\n".join(corps),
-                          definitions(fonds, statuts, incluses), True)
+                          definitions(fonds, statuts, incluses, numeros), True)
         print(f"{len(incluses)} fiche(s) ; {len(hors)} module(s) hors programme ; "
               f"{len(absents)} fiche(s) à écrire" + (f" : {', '.join(m['id'] for m in absents)}" if absents else ""))
 

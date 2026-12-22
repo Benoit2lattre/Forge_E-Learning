@@ -5,7 +5,7 @@ Une colonne H5P (H5P.Column) qui enchaîne :
   2. les trois triplés (image des bustes, puis un paragraphe par triplé) ;
   3. la démarche du cours ;
   4. les douze visages (planche) et ce que signale chaque famille ;
-  5. « Qui dit quoi ? » : des répliques du module 1, à attribuer au bon triplé
+  5. « Qui dit quoi ? » : des répliques du module Calcul tensoriel, à attribuer au bon triplé
      (H5P.SingleChoiceSet, la première réponse est la bonne, l'ordre est mélangé à l'affichage).
 
 Le paquet embarque ses bibliothèques H5P (dossier --bibliotheques : un clone de
@@ -62,7 +62,7 @@ EXTENSIONS = {".js", ".css", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", "
               ".woff", ".woff2", ".otf", ".md", ".txt"}
 A_IGNORER = {"node_modules", "test", "tests", "src", ".git", ".github"}
 
-# Répliques du module 1, sans nom dans le texte : (réplique, bon triplé)
+# Répliques du module Calcul tensoriel, sans nom dans le texte : (réplique, bon triplé)
 REPLIQUES = [
     ("« Un ordre 3 ? Je m'arrête toujours là. »", "mathis"),
     ("« Moi, j'ajoute un indice et un ⊗. »", "meriem"),
@@ -158,7 +158,7 @@ def contenu(triples, png_triples, png_attitudes):
                        "Les douze attitudes des triplés, en quatre familles", "Les visages"))
     familles = "".join(f"<li><strong>{html.escape(t)}</strong> : {html.escape(s)}</li>" for t, _, s in FAMILLES)
     blocs.append(texte(f"<ul>{familles}</ul>"
-                       "<h3>Qui dit quoi ?</h3><p>Voici des répliques du module 1. Retrouvez qui les dit.</p>",
+                       "<h3>Qui dit quoi ?</h3><p>Voici des répliques du module Calcul tensoriel. Retrouvez qui les dit.</p>",
                        "Familles et consigne"))
     noms = {q: triples[q]["nom"] for q in TRIPLES}
     choix = []

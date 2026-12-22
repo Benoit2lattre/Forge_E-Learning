@@ -54,6 +54,13 @@
   \ifcsname notations-#1\endcsname
     \begin{notations}\csname notations-#1\endcsname\end{notations}\fi}
 \newcommand{\finfiche}{\par}
+% \module{m04} : renvoi à un module par son identifiant du fonds, jamais par un numéro écrit en dur.
+% « module 4 », où 4 est le numéro que voient les étudiants de la version compilée (schema.py --version) ;
+% « module « Déformations » » si la version ne contient pas ce module. S'écrit après « du », « le », « au »…
+\newcommand{\module}[1]{%
+  \ifcsname num-#1\endcsname module~\csname num-#1\endcsname\else
+    \ifcsname titre-#1\endcsname module «~\csname titre-#1\endcsname~»\else
+      \PackageError{fiche}{Module #1 inconnu dans le fonds}{}\fi\fi}
 
 % ---------------------------------------------------------------- regards des triplés
 % \regard{mathis|meriem|phil}{attitude}{texte} : aparté d'un triplé, à la première personne.
