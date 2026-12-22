@@ -11,6 +11,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Import** ponctuel d'une carte du fonds (classeur) vers `data/cours/<cours>/trame/` : fonds (notions, modules, objectifs, approches et variantes), cadres, une version par colonne de cadre, signalements (`scripts/trameforge/import_carte.py`).
 - **Trame du cours** (bouton de l'écran Cours, page en lecture) : une version en entier (graphe des prérequis, flèches selon l'état et ce que la version fournit), toutes les versions (modules × versions, comparaison de deux versions), compléter le fonds (notions sans module, approches sans sous-sections).
 - **Séances et exercices** : exercices du fonds (`trame/exercices.yaml` : ce qu'ils requièrent, ce que leur énoncé fournit) et compléments d'une version écrits à la main (`trame/complements/<version>.yaml` : exceptions au grain de l'objectif, rôle des exercices, séances avec leur socle et leur réservoir) ; nouvel onglet de la page et feuille de l'export Excel. Premier remplissage : les 7 PC de MS101.
+- **Version dérivée** (`derive_de`) : elle reprend les statuts et les séances de sa version de départ et n'ajoute que des ressources, des exercices en autonomie et des quiz. La page signale aussi les objectifs du cours qu'aucun exercice placé ne travaille. Premier exemple : MS101 semi-autonome.
 - **Exporter en Excel** la trame pour la relire ou la partager (`trame/export_trame.xlsx`).
 
 ### Atelier Forge 0.6 — organiser une capsule, annoncer avant de lancer
@@ -21,7 +22,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Traduction** : « Traduire » séparé de « Relire la traduction » ; il travaille dans les sections cochées (ou tout le chapitre), annonce le nombre de textes et de caractères avant de lancer, et reprend où il s'était arrêté. La relecture s'ouvre à tout moment, limitée aux sections cochées.
 - **Voix** : la carte part de la voix de la capsule (et non plus d'un réglage de l'atelier), montre les voix mêlées, annonce avant de lancer combien de pas seront refaits et pourquoi, prévient si la voix de la capsule change ou si des sections prendront une autre voix ; « Voix précédente » ; « Arrêter » ne laisse rien de faux.
 - **Lecteur et PDF** : « Ouvrir le lecteur » ouvre le lecteur construit le plus récemment (capsule seule ou édition), dit lequel et propose les autres ; un PDF n'est dit à refaire que si le contenu du lecteur a changé (empreinte notée à côté du PDF), plus d'après la date des fichiers.
-- **Glossaire** : le féminin des formes françaises est reconnu comme le pluriel (« contracté » trouve « contractée ») ; une entrée s'écrit au masculin singulier.
+- **Glossaire** : le féminin des formes françaises est reconnu comme le pluriel (« contracté » trouve « contractée ») ; une entrée s'écrit au masculin singulier. Un terme répété doit être traduit chaque fois : l'écart reste, avec son compte (« repère → frame 1/2 »), tant que ce n'est pas le cas.
 - Corrigé : l'estimation de la durée d'une section plantait sur une bulle traduite (écran Capsules, construction).
 
 ### CapsuleForge 0.10 — diapositives suivies, plusieurs diaporamas, voix de la capsule

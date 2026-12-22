@@ -40,6 +40,7 @@ ol.q li{margin:6px 0}
 .hsBarre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:6px 0 10px}.hsBarre input{min-width:220px}#hsListe details{margin:4px 0;border-top:1px solid var(--trait,#e3e7ee);padding-top:4px}#hsListe summary{cursor:pointer;font-size:13.5px}
 .ex{border-left:4px solid #1f3a5f;background:var(--info);border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13.5px}
 .ex.res{border-left-color:#9aa3b2}.ex.manque{border-left-color:#d62828}.ex .q{color:var(--mute)}.ex .role{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;margin-left:6px}
+.ex.auto{border-left-color:#4caf50}.reg{font-size:12.5px;margin-top:3px}#ajouts details{margin:4px 0;border-top:1px solid var(--line);padding-top:4px}#ajouts summary{cursor:pointer}
 .ex .det{font-size:12.5px;color:var(--mute);margin-top:2px}.ex .mq{color:#a11;font-weight:600}
 
 
@@ -90,7 +91,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 
 </div>
 <div class="vue" id="v4" hidden><section><h2>Séances et exercices d'une version</h2>
-<p class="mute">Pour chaque séance : le <b>socle</b> (les points de passage obligatoires) et le <b>réservoir</b> (le reste, choisi selon le groupe ; tout le réservoir peut devenir un exercice SCORM). Le partage entre séance et autonomie n'est pas dans la trame : il change d'un groupe à l'autre. Un exercice <b style="color:#a11">en rouge</b> demande quelque chose que la version ne traite pas et qu'aucun énoncé d'une séance précédente ne fournit.</p>
+<p class="mute">Pour chaque séance : le <b>socle</b> (les points de passage obligatoires) et le <b>réservoir</b> (le reste, choisi selon le groupe ; tout le réservoir peut devenir un exercice SCORM). Le partage entre séance et autonomie n'est pas dans la trame : il change d'un groupe à l'autre. Une version dérivée y ajoute ce qu'elle propose <b>en autonomie</b> autour de chaque séance. Un exercice <b style="color:#a11">en rouge</b> demande quelque chose que la version ne traite pas et qu'aucun énoncé d'une séance précédente ne fournit.</p>
 <div class="bandeau"><label>Version : <select id="choixSeances"></select></label></div>
 <div id="seances"></div>
 </section></div>
@@ -153,7 +154,7 @@ mods.forEach(m=>{m.liens={};const rap=new Set();String(m.rappel||"").split(";").
 const sel=document.getElementById("choixVersion");
 D.versions.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v.titre;if(i===0)o.selected=true;sel.appendChild(o)});
 const present=s=>s&&s!=="impasse";
-function precedente(v){const a=String(v.cadre.avant||"");return D.versions.filter(w=>w!==v&&a&&a.split(/[;,]| ou |\(/).some(x=>x.trim()&&w.titre.includes(x.trim())))}
+function precedente(v){const a=String(v.cadre.avant||"");return D.versions.filter(w=>w!==v&&!w.derive_de&&a&&a.split(/[;,]| ou |\(/).some(x=>x.trim()&&w.titre.includes(x.trim())))}
 function dessine(){
  const v=D.versions[sel.value];const c=v.cadre;const prev=precedente(v);
  document.getElementById("cadre").innerHTML=`<b>${esc(c.ecole||"")}</b> · ${c.seances??"?"} séances · ${c.ects??"?"} ECTS · charge ${c.charge??"?"} h`+(c.avant?` · fait suite à ${esc(c.avant)}`:"")+(c.apres?` · suivi de ${esc(c.apres)}`:"");
@@ -258,6 +259,23 @@ sel.addEventListener("change",dessine);dessine();
   <div class="det">${e.requiert.length?"requiert : "+e.requiert.map(r=>esc(nomRef(r))).join(" ; "):"ne requiert rien du cours"}${e.fournit.length?" — l'énoncé fournit : "+e.fournit.map(r=>esc(nomRef(r))).join(" ; "):""}</div>
   ${e.couvert_par&&e.couvert_par.length?`<div class="det">ce que le cours ne traite pas est fourni par ${e.couvert_par.map(esc).join(" ; ")}</div>`:""}
   ${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`;
+ // ce qu'une version dérivée ajoute : ressources, exercices en autonomie, quiz
+ const SORTE={"rappel":"Rappels faits en TD, à écrire proprement","déclinaison":"Notions survolées, à décliner sur les trois regards","approfondissement":"Approfondissements","déjà prêt":"Déjà prêt"};
+ const nomObj=l=>(l||[]).map(o=>esc(nomRef(o))).join(", ");
+ const ressource=x=>`<div class="ex auto"><b>${esc(x.titre)}</b><span class="role">${esc(x.seance||"")}, ${esc(x.moment||"")}${x.exigible?"":" · hors examen"}</span>
+  <div>${esc(x.comble||"")}</div>${x.regards?["phil","meriem","mathis"].filter(k=>x.regards[k]).map(k=>`<div class="reg"><b>${{phil:"Phil",meriem:"Mériem",mathis:"Mathis"}[k]}</b> : ${esc(x.regards[k])}</div>`).join(""):""}
+  <div class="det">objectifs ${nomObj(x.porte)} — ${esc(x.etat||"")}</div></div>`;
+ const autonomie=(v,s)=>{const q=(v.quiz||[]).filter(x=>x.seance===s.id),r=(v.ressources||[]).filter(x=>x.seance===s.id);
+  if(!s.autonomie.length&&!q.length&&!r.length)return"";
+  return `<div style="margin-top:8px"><b style="font-size:12px;color:var(--mute);text-transform:uppercase">En autonomie</b>`
+   +(r.length?`<div class="det" style="font-size:13px">À lire : ${r.map(x=>esc(x.titre)+" ("+esc(x.moment)+")").join(" ; ")}</div>`:"")
+   +q.map(x=>`<div class="det" style="font-size:13px">Quiz ${esc(x.moment)} la séance : objectifs ${nomObj(x.objectifs)} (${esc(x.etat)})</div>`).join("")
+   +s.autonomie.map(e=>`<div class="ex auto${e.manque.length||e.inconnu?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${e.questions?"questions "+e.questions.map(esc).join(", "):"tout"}</span><span class="role">${esc(e.place)}</span>${e.pourquoi?`<div>${esc(e.pourquoi)}</div>`:""}${e.inconnu?'<div class="mq">exercice inconnu dans le fonds</div>':""}${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}</div>`).join("")+`</div>`};
+ const ajouts=v=>{const l=v.ressources||[];if(!l.length)return"";const base=D.versions.find(w=>w.id===v.derive_de);
+  return `<div class="sea" id="ajouts"><h3>Ce que cette version ajoute${base?" à "+esc(base.titre):""}</h3><p class="mute">Le cours, les TD et les statuts ne changent pas.${v.etat?" État : "+esc(v.etat)+".":""}</p>`
+   +Object.keys(SORTE).map(k=>{const g=l.filter(x=>x.sorte===k);return g.length?`<details><summary><b>${SORTE[k]}</b> <span class="mute">— ${g.length}</span></summary>${g.map(ressource).join("")}</details>`:""}).join("")+`</div>`};
+ const sansEx=v=>{const l=v.sans_exercice||[];if(!l.length)return"";const q=l.filter(o=>o.quiz).length;
+  return `<details class="note"><summary><b>${l.length} objectifs du cours qu'aucun exercice placé ne travaille</b>${q?` (dont ${q} visés par un quiz)`:""}</summary>${l.map(o=>`${esc(o.id.slice(4))} ${esc(o.texte)}${o.quiz?" — <i>quiz</i>":""}`).join("<br>")}</details>`};
  function seancesDessine(){const v=avec[sel2.value];if(!v)return;
   const hs=v.hors_seance||[];
   const horsTxt=hs.length?`<div class="sea"><h3>Hors séance : le réservoir des sujets</h3><p class="mute">Exercices du fonds qu'aucune séance de cette version ne place (sujets d'examen, rattrapages, oraux, exercices du Salençon). En rouge, ce qui demande un module ou un objectif que la version ne traite pas. Le réservoir montre ce qui <i>pourrait</i> être donné, pas ce qui l'a été : un exercice qui n'est pas en rouge est utilisable avec ce que la version enseigne (pour renouveler les exercices, en ajouter en autonomie, ou construire un examen).</p>
@@ -265,9 +283,9 @@ sel.addEventListener("change",dessine);dessine();
    Afficher <select id="hsFiltre"><option value="tous">tout</option><option value="ok">seulement ce qui est utilisable</option><option value="manque">seulement ce qui manque (rouge)</option></select>
    <input id="hsCherche" type="search" placeholder="chercher (titre, module, note…)"> <button type="button" id="hsTout">tout déplier</button> <span id="hsCompte" class="mute"></span></div>
    <div id="hsListe"></div></div>`:"";
-  const lim=(v.limites||[]).length?`<p class="note"><b>Limites connues de cette version</b><br>${v.limites.map(esc).join("<br>")}</p>`:"";
+  const lim=(v.limites||[]).length?`<p class="note"><b>Limites connues de cette version</b><br>${v.limites.map(t=>{const o=/^obj-[\d.]+/.exec(t),x=o&&(v.ressources||[]).find(y=>(y.porte||[]).includes(o[0]));return esc(t)+(x?`<br><b>→ comblée par « ${esc(x.titre)} »</b> (${esc(x.etat)})`:"")}).join("<br>")}</p>`:"";
   if(!(v.seances||[]).length){zone.innerHTML=lim+`<p class="mute">Cette version n'a pas encore ses séances (elles s'écrivent dans <code>trame/complements/${esc(v.id)}.yaml</code>).</p>`+horsTxt}
-  else zone.innerHTML=lim+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div></div>`).join("")+horsTxt;
+  else zone.innerHTML=lim+sansEx(v)+ajouts(v)+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div>${autonomie(v,s)}</div>`).join("")+horsTxt;
   if(!hs.length)return;
   ["hsTri","hsFiltre"].forEach(k=>{document.getElementById(k).value=HS[k];document.getElementById(k).addEventListener("change",e=>{HS[k]=e.target.value;hsDessine(hs)})});
   const q=document.getElementById("hsCherche");q.value=HS.q;q.addEventListener("input",()=>{HS.q=q.value;hsDessine(hs)});

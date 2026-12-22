@@ -4,7 +4,9 @@ La trame est écrite par ``import_carte.py`` dans ``data/cours/<cours>/trame/`` 
 ``versions/<id>.yaml`` et ``import_signalements.yaml``. Ce module ne l'écrit jamais. S'y ajoutent deux sortes de
 fichiers écrits à la main, que l'import ne touche pas : ``exercices.yaml`` (les exercices du fonds : ce qu'ils
 requièrent, ce que leur énoncé fournit) et ``complements/<version>.yaml`` (exceptions au grain de l'objectif, rôle
-des exercices, séances avec leur socle et leur réservoir).
+des exercices, séances avec leur socle et leur réservoir). Une **version dérivée** (``derive_de`` dans
+``versions/<id>.yaml``, écrite à la main) reprend statuts, séances et limites de sa version de départ et n'écrit que
+ce qu'elle ajoute : ressources, exercices en autonomie, quiz.
 
 - ``lire(cours)`` rend ce qu'il faut à la page ``trame.html`` : modules (prérequis, rappels, approches et variantes),
   versions (cadre, statut de chaque module avec ses exceptions, trame détaillée), notions et leurs modules,
@@ -19,6 +21,7 @@ Licence : GPL v3.
 """
 from __future__ import annotations
 
+import copy
 import sys
 from pathlib import Path
 
@@ -67,7 +70,34 @@ def charger(cours: str):
             if e["module"] in (c.get("sauf") or {}):
                 e["sauf"] = {**(e.get("sauf") or {}), **c["sauf"][e["module"]]}
         v["complements"] = c
+    deriver(versions)
     return d, fonds, cadres, versions, sig
+
+
+def deriver(versions: list) -> None:
+    """Complète chaque version dérivée avec ce qu'elle reprend de sa version de départ, sans rien écrire."""
+    par_id = {v["id"]: v for v in versions}
+    faites = set()
+
+    def completer(v, chemin=()):
+        if v["id"] in faites or not v.get("derive_de"):
+            return
+        if v["id"] in chemin:
+            raise ValueError("versions qui dérivent l'une de l'autre en boucle : " + " → ".join(chemin + (v["id"],)))
+        base = par_id.get(v["derive_de"])
+        if not base:
+            raise ValueError(f"la version « {v['id']} » dérive de « {v['derive_de']} », qui n'existe pas")
+        if v.get("changements"):
+            raise ValueError(f"version « {v['id']} » : les changements de statut d'une version dérivée ne sont pas "
+                             f"encore pris en charge")
+        completer(base, chemin + (v["id"],))
+        for cle in ("modules", "notions", "trame_detaillee", "complements"):
+            if cle not in v and cle in base:
+                v[cle] = copy.deepcopy(base[cle])
+        faites.add(v["id"])
+
+    for v in versions:
+        completer(v)
 
 
 PRESENT = lambda st: bool(st) and st != "impasse"  # noqa: E731
@@ -98,11 +128,33 @@ def hors_seance(d: Path, v: dict) -> list:
     manquerait dans cette version : de quoi choisir un réservoir pour une autre version."""
     places = {it["exercice"] for s in ((v.get("complements") or {}).get("seances") or [])
               for cle in ("socle", "reservoir") for it in (s.get(cle) or [])}
+    places |= {it["exercice"] for a in (v.get("autonomie") or {}).values() for l in a.values() for it in l or []}
     vu = _vu(v)
     return [{"id": e["id"], "titre": e.get("titre"), "type": e.get("type", "TD"), "source": e.get("source"),
              "note": e.get("note"), "requiert": e.get("requiert", []), "fournit": e.get("fournit", []),
              "manque": [r for r in e.get("requiert", []) if not vu(r) and r not in e.get("fournit", [])]}
             for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", []) if e["id"] not in places]
+
+
+AUTONOMIE = {"conseille": "conseillé", "au_choix": "au choix"}
+
+
+def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
+    """Objectifs exigibles des modules traités en cours ou en TD qu'aucun exercice placé par la version ne travaille ;
+    « quiz » dit si un quiz de la version les vise. Vide pour une version sans séances : rien n'y est placé."""
+    c = v.get("complements") or {}
+    if not c.get("seances"):
+        return []
+    hors = {e["id"] for e in hors_seance(d, v)}
+    travaille = {o for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", []) if e["id"] not in hors
+                 for o in e.get("travaille") or []}
+    vises = {o for q in v.get("quiz") or [] for o in q.get("objectifs", [])}
+    statut = {e["module"]: e for e in v.get("modules", [])}
+    return [{"id": o["id"], "texte": o.get("texte"), "module": m["id"], "quiz": o["id"] in vises}
+            for m in fonds["modules"] if (statut.get(m["id"]) or {}).get("statut") in ("cours", "TD")
+            for o in m.get("objectifs", [])
+            if o.get("exigible") and o["id"] not in travaille
+            and (statut[m["id"]].get("sauf") or {}).get(o["id"]) != "impasse"]
 
 
 def seances(d: Path, v: dict) -> list:
@@ -133,6 +185,17 @@ def seances(d: Path, v: dict) -> list:
                 if cle == "socle":
                     for f in e.get("fournit", []):
                         fourni.setdefault(f, f"{s['id']} : {e.get('titre')}")
+        # en autonomie : après la séance, donc avec ce que son socle a fourni
+        out["autonomie"] = []
+        for cle, nom in AUTONOMIE.items():
+            for it in ((v.get("autonomie") or {}).get(s["id"]) or {}).get(cle) or []:
+                e = ex.get(it["exercice"], {"titre": it["exercice"], "inconnu": True})
+                out["autonomie"].append({
+                    "id": it["exercice"], "titre": e.get("titre"), "place": nom, "questions": it.get("questions"),
+                    "pourquoi": it.get("pourquoi"), "source": e.get("source"), "requiert": e.get("requiert", []),
+                    "inconnu": e.get("inconnu", False),
+                    "manque": [r for r in e.get("requiert", [])
+                               if not vu(r) and r not in fourni and _module_de(r) not in fourni]})
         sortie.append(out)
     return sortie
 
@@ -167,6 +230,8 @@ def lire(cours: str) -> dict:
         sortie.append({"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"),
                        "seances": seances(d, v), "hors_seance": hors_seance(d, v),
                        "limites": (v.get("complements") or {}).get("limites") or [],
+                       "etat": v.get("etat"), "ressources": v.get("ressources") or [], "quiz": v.get("quiz") or [],
+                       "sans_exercice": sans_exercice(d, fonds, v),
                        "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres")},
                        "modules": mods})
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
@@ -301,8 +366,33 @@ def exporter(cours: str) -> Path:
                                ", ".join(e["questions"]) if e["questions"] else "tout", e["role"],
                                "oui" if e["exigible"] else "hors examen", e.get("pourquoi") or "",
                                " ; ".join(e["requiert"]), " ; ".join(e["fournit"]), " ; ".join(e["manque"])])
+            for e in se["autonomie"]:
+                ws.append([v.get("titre") or v["id"], f"{se['id']} — {se.get('titre') or ''}",
+                           f"autonomie, {e['place']}", e["titre"], ", ".join(e["questions"]) if e["questions"] else "tout",
+                           "entraînement", "", e.get("pourquoi") or "", " ; ".join(e["requiert"]), "",
+                           " ; ".join(e["manque"])])
         for col, w in zip("ABCDEFGHIJK", (14, 34, 10, 40, 12, 22, 12, 50, 26, 26, 20)):
             ws.column_dimensions[col].width = w
+        ws.freeze_panes = "A2"
+
+    # 4 ter. Ressources des versions dérivées
+    lignes = [(v, x) for v in versions for x in v.get("ressources") or []]
+    if lignes:
+        ws = wb.create_sheet("Ressources")
+        ws.append(["Version", "Sorte", "Titre", "Séance", "Moment", "Examen", "Objectifs", "Ce qu'elle comble",
+                   "Phil", "Mériem", "Mathis", "État"])
+        for c in ws[1]:
+            c.font = gras
+        for v, x in lignes:
+            reg = x.get("regards") or {}
+            ws.append([v.get("titre") or v["id"], x.get("sorte"), x.get("titre"), x.get("seance"), x.get("moment"),
+                       "oui" if x.get("exigible") else "hors examen", ", ".join(x.get("porte", [])), x.get("comble"),
+                       reg.get("phil"), reg.get("meriem"), reg.get("mathis"), x.get("etat")])
+        for col, w in zip("ABCDEFGHIJKL", (20, 18, 46, 9, 9, 12, 26, 50, 44, 44, 44, 24)):
+            ws.column_dimensions[col].width = w
+        for ligne in ws.iter_rows(min_row=2):
+            for c in ligne:
+                c.alignment = Alignment(wrap_text=True, vertical="top")
         ws.freeze_panes = "A2"
 
     # 5. Cadres
