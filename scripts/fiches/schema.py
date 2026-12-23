@@ -198,6 +198,8 @@ NOTATIONS = None  # data/cours/<cours>/notations.tex, fixé par main()
 # Pièces de formulaire (data/cours/<cours>/formulaires/<pièce>.tex), dans l'ordre d'assemblage
 FORMULAIRES = {"operateurs": "opérateurs différentiels", "cartesien": "coordonnées cartésiennes",
                "cylindrique": "coordonnées cylindriques", "spherique": "coordonnées sphériques"}
+# Compilés seuls, jamais dans « tout » : la page vierge à distribuer et son mode d'emploi
+SEULS = {"schema_integration": "schéma d'intégration", "integration": "mode d'emploi du schéma d'intégration"}
 VARIANTE = None   # data/cours/<cours>/notations_<nom>.tex (option --notations), ou None
 REGARD = ""       # mathis, meriem, phil, tous (option --regard), ou "" pour la fiche neutre
 AVATARS = RACINE / "outils" / "triples" / "exemple_mmc" / "avatars" / "tete"  # option --avatars
@@ -227,6 +229,7 @@ def document(titre, sous_titre, corps, defs, schema, genre="fiche de révision")
         r"\newcommand{\regardactif}{" + REGARD + "}",
         r"\newcommand{\dossieravatars}{" + chemin_tex(AVATARS) + "}",
         r"\newcommand{\dossierschemas}{" + chemin_tex(NOTATIONS.parent / "fiches" / "schemas") + "}",
+        r"\newcommand{\dossierformulaires}{" + chemin_tex(NOTATIONS.parent / "formulaires") + "}",
         r"\makeatletter\def\input@path{{" + chemin_tex(ICI) + "/}{" + style + r"/}}\makeatother",
         r"\input{fiche_style}",
         defs,
@@ -244,7 +247,8 @@ def main():
     choix = p.add_mutually_exclusive_group()
     choix.add_argument("--module", help="id d'un module (fiche seule, sans statut)")
     choix.add_argument("--formulaire", metavar="PIÈCES",
-                       help="tout, ou une liste parmi " + ", ".join(FORMULAIRES) + " (ex. cylindrique,operateurs)")
+                       help="tout, ou une liste parmi " + ", ".join(FORMULAIRES) + " (ex. cylindrique,operateurs) ; "
+                       "ou un document seul : " + ", ".join(SEULS))
     p.add_argument("--cours", default="mmc")
     p.add_argument("-o", "--sortie", default=None, help="dossier de sortie (défaut : _brouillons/fiches, non suivi)")
     p.add_argument("--notations", metavar="NOM", help="notations d'un collègue ou d'une école : data/cours/<cours>/notations_<NOM>.tex")
@@ -289,10 +293,13 @@ def main():
 
     if a.formulaire:
         pieces = list(FORMULAIRES) if a.formulaire == "tout" else [x.strip() for x in a.formulaire.split(",") if x.strip()]
-        inconnues = [x for x in pieces if x not in FORMULAIRES]
+        seul = len(pieces) == 1 and pieces[0] in SEULS
+        inconnues = [x for x in pieces if x not in FORMULAIRES and not seul]
         if inconnues:
-            raise SystemExit("Pièce(s) inconnue(s) : " + ", ".join(inconnues) + " ; choisir parmi " + ", ".join(FORMULAIRES))
-        pieces = [x for x in FORMULAIRES if x in pieces]  # ordre fixe : opérateurs d'abord
+            raise SystemExit("Pièce(s) inconnue(s) : " + ", ".join(inconnues) + " ; choisir parmi " + ", ".join(FORMULAIRES)
+                             + " ; ou, seul : " + ", ".join(SEULS))
+        if not seul:
+            pieces = [x for x in FORMULAIRES if x in pieces]  # ordre fixe : opérateurs d'abord
         dossier = dossier_cours / "formulaires"
         corps = []
         for x in pieces:
@@ -300,12 +307,13 @@ def main():
             if not f.exists():
                 raise SystemExit("Pas encore de formulaire : " + str(f))
             corps.append(r"\input{" + chemin_tex(f) + "}")
-        nom = "formulaire_" + ("tout" if a.formulaire == "tout" else "_".join(pieces))
-        sous = ", ".join(FORMULAIRES[x] for x in pieces)
+        nom = pieces[0] if seul else "formulaire_" + ("tout" if a.formulaire == "tout" else "_".join(pieces))
+        sous = ", ".join({**FORMULAIRES, **SEULS}[x] for x in pieces)
         if len(pieces) > 1:
             source = document("Formulaire", sous, "\n".join(corps), definitions(fonds, None), True)
         else:
-            source = document("", "", corps[0], definitions(fonds, None), False, "formulaire")
+            source = document("", "", corps[0], definitions(fonds, None), False,
+                              "outil de calcul" if seul else "formulaire")
     elif a.module:
         if a.module not in modules:
             raise SystemExit(f"Module inconnu dans le fonds : {a.module}")
