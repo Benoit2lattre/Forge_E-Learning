@@ -33,6 +33,9 @@ main.sans-rappel{grid-template-columns:minmax(0,1fr);max-width:860px}
 .modele .vide{font-size:13px;color:var(--texte-secondaire)}
 .focus{box-shadow:0 0 0 4px var(--focus);background:#FFFBEA}
 .exergue{border:2px solid var(--principal);border-radius:8px;padding:6px 8px;margin-top:8px;background:var(--principal-clair)}
+.corrige-ancien{position:relative;display:inline-block;text-decoration:none;opacity:.6}
+.corrige-ancien::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;border-top:2px solid var(--erreur)}
+.corrige-nouveau{display:inline-block;margin-left:8px;padding:1px 8px;text-decoration:none;border:2px solid var(--principal);border-radius:8px;background:var(--principal-clair)}
 .exergue p{margin:0 0 2px;font-weight:700;color:var(--principal);text-align:center}
 .carte{border:1px solid var(--bord);border-radius:10px;padding:14px 16px;margin-bottom:14px;background:#fff}
 .carte.active{border-color:var(--principal);box-shadow:0 0 0 2px rgba(71,10,104,.12);

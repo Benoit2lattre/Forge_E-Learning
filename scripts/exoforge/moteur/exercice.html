@@ -333,9 +333,19 @@ function focus(id){
   if(!e) return; e.classList.add('focus'); e.scrollIntoView({behavior:'smooth', block:'nearest'});
   setTimeout(()=>e.classList.remove('focus'), 2600);
 }
+function corrigerRappel(c){
+  const e = document.getElementById(c.id);
+  if(!e || e.closest('del')) return;
+  const ancien = el('del',{class:'corrige-ancien'}), nouveau = html('ins',{class:'corrige-nouveau'}, riche(c.texte));
+  e.replaceWith(ancien); ancien.append(e); ancien.after(' ', nouveau);
+  maths(nouveau); nouveau.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
 function ajouterAuRappel(a){
-  // a : {tex: "…" ou ["…", "…"], texte: "…" (facultatif), bloc: modele, remplace: true, apres: id, exergue: true}
+  // a : {tex: "…" ou ["…", "…"], texte: "…" (facultatif), bloc: modele, remplace: true, apres: id, exergue: true,
+  //      corrige: {id, texte}} : barre l'élément `id` de l'encadré et écrit la bonne valeur à côté
   if(!a) return;
+  if(a.corrige) setTimeout(() => corrigerRappel(a.corrige), 0);      // après focus(), pour que l'encadré montre la correction
+  if(!a.texte && !a.tex) return;
   const texs = Array.isArray(a.tex) ? a.tex : (a.tex ? [a.tex] : []);
   const ligne = el('div',{class:'rappel-f'+(a.exergue?' exergue':'')});
   if(a.texte) ligne.append(html('p',{}, riche(a.texte)));
