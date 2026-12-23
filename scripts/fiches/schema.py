@@ -197,7 +197,8 @@ def definitions(fonds, version, notations=None, numeros=None):
 NOTATIONS = None  # data/cours/<cours>/notations.tex, fixé par main()
 # Pièces de formulaire (data/cours/<cours>/formulaires/<pièce>.tex), dans l'ordre d'assemblage
 FORMULAIRES = {"operateurs": "opérateurs différentiels", "cartesien": "coordonnées cartésiennes",
-               "cylindrique": "coordonnées cylindriques", "spherique": "coordonnées sphériques"}
+               "cylindrique": "coordonnées cylindriques", "spherique": "coordonnées sphériques",
+               "compatibilite": "compatibilité des déformations"}
 # Compilés seuls, jamais dans « tout » : la page vierge à distribuer et son mode d'emploi
 SEULS = {"schema_integration": "schéma d'intégration", "integration": "mode d'emploi du schéma d'intégration"}
 VARIANTE = None   # data/cours/<cours>/notations_<nom>.tex (option --notations), ou None
@@ -217,6 +218,8 @@ def document(titre, sous_titre, corps, defs, schema, genre="fiche de révision")
             r"  {\sffamily\large " + tex(sous_titre) + "}",
             r"\end{center}",
             r"\vspace{1em}\tableofcontents"])
+    elif not genre:
+        entete = ""  # page à remplir : toute la feuille pour l'étudiant
     else:
         entete = r"{\sffamily\small\color{black!55} Mécanique des milieux continus \textendash{} " + genre + r"}\par\smallskip"
     return "\n".join([
@@ -313,7 +316,7 @@ def main():
             source = document("Formulaire", sous, "\n".join(corps), definitions(fonds, None), True)
         else:
             source = document("", "", corps[0], definitions(fonds, None), False,
-                              "outil de calcul" if seul else "formulaire")
+                              "" if pieces == ["schema_integration"] else "outil de calcul" if seul else "formulaire")
     elif a.module:
         if a.module not in modules:
             raise SystemExit(f"Module inconnu dans le fonds : {a.module}")
