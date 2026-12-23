@@ -23,6 +23,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Voix** : la carte part de la voix de la capsule (et non plus d'un réglage de l'atelier), montre les voix mêlées, annonce avant de lancer combien de pas seront refaits et pourquoi, prévient si la voix de la capsule change ou si des sections prendront une autre voix ; « Voix précédente » ; « Arrêter » ne laisse rien de faux.
 - **Lecteur et PDF** : « Ouvrir le lecteur » ouvre le lecteur construit le plus récemment (capsule seule ou édition), dit lequel et propose les autres ; un PDF n'est dit à refaire que si le contenu du lecteur a changé (empreinte notée à côté du PDF), plus d'après la date des fichiers.
 - **Glossaire** : le féminin des formes françaises est reconnu comme le pluriel (« contracté » trouve « contractée ») ; une entrée s'écrit au masculin singulier. Un terme répété doit être traduit chaque fois : l'écart reste, avec son compte (« repère → frame 1/2 »), tant que ce n'est pas le cas.
+- **Première traduction des exercices et des questions** : le relecteur d'une fiche ou d'un classeur a un bouton « Traduire les textes vides » (Argos, comme les capsules), par lots enregistrés un à un ; formules et expressions de tirage protégées, rien n'est marqué relu (`scripts/commun/pretraduire.py`).
 - Corrigé : l'estimation de la durée d'une section plantait sur une bulle traduite (écran Capsules, construction).
 
 ### CapsuleForge 0.10 — diapositives suivies, plusieurs diaporamas, voix de la capsule

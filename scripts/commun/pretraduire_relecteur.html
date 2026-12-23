@@ -1,0 +1,31 @@
+<!-- Bouton « Traduire les textes vides » d'un relecteur (inséré par scripts/commun/glossaire.py avant </body>).
+     Pretraduire.brancher(bouton, p). p : {vides: () → nombre de textes vides, avant: async () → vrai si la saisie en cours est
+     enregistrée, recevoir: [{cle, cible, glo}] → …, message: (texte, erreur) → …, fini: () → …}. -->
+<script>
+"use strict";
+window.Pretraduire = (() => {
+  function brancher(b, p) {
+    let encours = false, arret = false;
+    const nom = "Traduire les textes vides", maj = () => { if (!encours) { b.textContent = nom; b.hidden = !p.vides(); } };
+    b.onclick = async () => {
+      if (encours) { arret = true; b.textContent = "Arrêt…"; return; }
+      if (!await p.avant()) return;
+      encours = true; arret = false; b.textContent = "Arrêter la traduction";
+      let sautes = [], n = 0, erreur = "";
+      p.message("Traduction par Argos en cours. Le premier lot peut prendre une minute.");
+      while (!arret) {
+        let r; try { r = await (await fetch("/api/pretraduire", { method: "POST", body: JSON.stringify({ sautes }) })).json(); }
+        catch (e) { r = { ok: false, message: "Le serveur ne répond plus : rouvrez la traduction depuis l'Atelier." }; }
+        if (!r.ok) { erreur = r.message; break; }
+        p.recevoir(r.textes); n += r.textes.length; sautes = sautes.concat(r.perdus);
+        p.message(`Traduction par Argos : ${n} texte(s) traduit(s), encore ${r.reste}.`);
+        if (!r.reste || !(r.textes.length + r.perdus.length)) break;
+      }
+      encours = false; await p.fini(); maj();
+      p.message(erreur || `${n} texte(s) traduit(s) par Argos, à relire.` + (sautes.length ? ` ${sautes.length} laissé(s) en français : une formule n'a pas survécu.` : ""), !!erreur);
+    };
+    maj(); return maj;
+  }
+  return { brancher };
+})();
+</script>

@@ -75,6 +75,7 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
   <span id="progres"></span>
   <span class="esp"></span>
   <label><input type="checkbox" id="filtre"> à relire seulement</label>
+  <button id="b-pretrad" hidden title="Première traduction automatique (Argos, sur cet ordinateur) des textes encore en français ; elle reste à relire">Traduire les textes vides</button>
   <button id="b-theme" title="Clair ou sombre">◐</button>
   <button id="b-quitter" title="Fermer la relecture (tout est déjà enregistré)">Quitter</button>
 </header>
@@ -143,8 +144,9 @@ const trouver = cle => { for (let k = 0; k < G.length; k++) { const c = G[k].cha
 const lieu = cle => { const t = trouver(cle); return t ? G[t.k].nom + " · " + t.c.nom : cle; };
 function recevoir(xs) { let n = 0;
   for (const x of xs || []) { const t = trouver(x.cle); if (!t || t.c.relu || t.c.modifie) continue;
-    Object.assign(t.c, { tr: x.cible, propose: x.propose, glo: x.glo, brouillon: false }); n++; }
+    Object.assign(t.c, { tr: x.cible, propose: x.propose, glo: x.glo, brouillon: false }); if (t.k === i && t.c.montrer) t.c.montrer(); n++; }
   return n; }
+let majPretrad = () => {};
 let tourAilleurs = 0, minuteurA = null;
 async function comparer() {
   if (!window.Ailleurs) return; const g = G[i], tour = ++tourAilleurs, cs = g.champs.filter(c => c.zone);
@@ -164,7 +166,7 @@ function nav() {
     b.children[1].textContent = g.nom; b.onclick = () => aller(k); z.appendChild(b);
     const n = g.champs.reduce((s, c) => s + (c.glo || 0), 0); if (n && window.Glossaire) b.children[1].append(Glossaire.marque(n)); });
   const n = G.filter(relu).length; $("progres").textContent = `${n} / ${G.length} étapes relues`;
-  majFin();
+  majFin(); majPretrad();
 }
 /* tout est relu et seules les étapes à relire sont demandées : page de fin (comme le relecteur de capsule) */
 function majFin() {
@@ -195,6 +197,7 @@ function carte() {
       let glo = null;                                                // glossaire du cours : termes du texte, écarts
       ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; ch.propose = null; message(""); verifier(ch, d); planifier(); if (glo) glo.maj();
         clearTimeout(minuteurA); minuteurA = setTimeout(comparer, 700); };
+      ch.montrer = () => { remplir(ed, ch.tr); ed.classList.remove("afaire"); ed.title = ""; verifier(ch, d); if (glo) glo.maj(); };
       ch.poser = t => { remplir(ed, t); ed.oninput(); ed.focus(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
@@ -281,7 +284,9 @@ addEventListener("beforeunload", () => { const g = G[i]; if (!g) return; const c
   G = D.groupes; $("l-tr").textContent = "traduit (" + D.langue.toUpperCase() + ")";
   $("titre").textContent = `ExoForge — traduction ${D.langue.toUpperCase()} de ${D.fiche}`; document.title = $("titre").textContent;
   const go = () => { try { document.head.appendChild(MathJax.svgStylesheet()); } catch (e) {}
-    i = Math.max(0, G.findIndex(g => !relu(g))); carte(); nav(); charger(); };
+    i = Math.max(0, G.findIndex(g => !relu(g))); carte(); nav(); charger();
+    if (window.Pretraduire) majPretrad = Pretraduire.brancher($("b-pretrad"), { vides: () => G.reduce((n, g) => n + g.champs.filter(c => !c.tr && !formuleSeule(c.fr)).length, 0),
+      avant: enregistrer, recevoir: xs => { recevoir(xs); nav(); }, message, fini: () => { comparer(); charger(); } }); };
   if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(go); else addEventListener("load", () => (window.MathJax && MathJax.startup ? MathJax.startup.promise : Promise.resolve()).then(go));
 })();
 </script>

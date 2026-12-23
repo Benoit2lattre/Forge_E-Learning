@@ -80,6 +80,7 @@ window.MathJax = { tex: { packages: { "[+]": ["ams"] }, inlineMath: [["\\(", "\\
   <span id="progres"></span>
   <span class="esp"></span>
   <label><input type="checkbox" id="filtre"> à relire seulement</label>
+  <button id="b-pretrad" hidden title="Première traduction automatique (Argos, sur cet ordinateur) des textes encore en français ; elle reste à relire">Traduire les textes vides</button>
   <button id="b-theme" title="Clair ou sombre">◐</button>
   <button id="b-quitter" title="Fermer la relecture (tout est déjà enregistré)">Quitter</button>
 </header>
@@ -141,8 +142,9 @@ const trouver = cle => { for (let k = 0; k < Q.length; k++) if (cle.startsWith(Q
 const lieu = cle => { const t = trouver(cle); return t ? Q[t.k].titre + " · " + t.c.nom : cle; };
 function recevoir(xs) { let n = 0;
   for (const x of xs || []) { const t = trouver(x.cle); if (!t || Q[t.k].relu || t.c.modifie) continue;
-    Object.assign(t.c, { tr: x.cible, propose: x.propose, brouillon: false }); n++; }
+    Object.assign(t.c, { tr: x.cible, propose: x.propose, brouillon: false }); if (t.k === i && t.c.montrer) t.c.montrer(); n++; }
   return n; }
+let majPretrad = () => {};
 let tourAilleurs = 0, minuteurA = null;
 async function comparer() {
   if (!window.Ailleurs) return; const q = Q[i], tour = ++tourAilleurs, cs = q.champs.filter(c => c.zone);
@@ -162,7 +164,7 @@ function nav() {
     b.children[1].textContent = `${q.titre} · ${q.onglet}`; b.onclick = () => aller(k); z.appendChild(b);
     const n = q.champs.reduce((s, c) => s + (c.glo || 0), 0); if (n && window.Glossaire) b.children[1].append(Glossaire.marque(n)); });
   const n = Q.filter(q => q.relu).length; $("progres").textContent = `${n} / ${Q.length} relues`;
-  majFin();
+  majFin(); majPretrad();
 }
 /* tout est relu et seules les questions à relire sont demandées : page de fin (comme le relecteur de capsule) */
 function majFin() {
@@ -196,6 +198,7 @@ function carte() {
       let glo = null;                                                // glossaire du cours : termes du texte, écarts
       ed.oninput = () => { ed.classList.remove("afaire"); ch.tr = lire(ed); ch.modifie = true; ch.brouillon = false; ch.propose = null; message(""); verifier(ch, cel); apercu(); planifier(); if (glo) glo.maj();
         clearTimeout(minuteurA); minuteurA = setTimeout(comparer, 1100); };
+      ch.montrer = () => { remplir(ed, ch.tr); ed.classList.remove("afaire"); ed.title = ""; verifier(ch, cel); if (glo) glo.maj(); };
       ch.poser = t => { remplir(ed, t); ed.oninput(); ed.focus(); };
       ed.onpaste = ev => { ev.preventDefault(); const h = ev.clipboardData.getData("text/html"), p = ev.clipboardData.getData("text/plain");
         if (h && h.includes("chip")) { const tmp = document.createElement("div"); tmp.innerHTML = h; const f = document.createDocumentFragment();
@@ -290,7 +293,10 @@ addEventListener("beforeunload", () => { const q = Q[i]; if (!q) return; const c
   if (!D.ok) { document.body.textContent = D.message; return; }
   Q = D.questions.sort((a, b) => (a.section || "~").localeCompare(b.section || "~", "fr", { numeric: true }) || String(a.titre).localeCompare(String(b.titre), "fr", { numeric: true }));
   $("titre").textContent = `QuizForge — traduction ${D.langue.toUpperCase()} de ${D.classeur}`; document.title = $("titre").textContent;
-  const go = () => { i = Math.max(0, Q.findIndex(q => !q.relu)); carte(); nav(); };
+  const go = () => { i = Math.max(0, Q.findIndex(q => !q.relu)); carte(); nav();
+    if (window.Pretraduire) majPretrad = Pretraduire.brancher($("b-pretrad"), { vides: () => Q.reduce((n, q) => n + q.champs.filter(c => !c.tr && !formuleSeule(c.fr)).length, 0),
+      avant: enregistrer, recevoir: xs => { recevoir(xs); nav(); apercu(); }, message, fini: async () => { comparer();
+        try { const r = await (await fetch("/api/donnees")).json(); for (const q of r.questions || []) for (const c of q.champs) { const t = trouver(q.id + "/" + c.cle); if (t) t.c.glo = c.glo; } nav(); } catch (e) {} } }); };
   if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(go); else addEventListener("load", () => (window.MathJax && MathJax.startup ? MathJax.startup.promise : Promise.resolve()).then(go));
 })();
 </script>

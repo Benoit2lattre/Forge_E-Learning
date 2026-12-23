@@ -209,6 +209,8 @@ python scripts/exoforge/build.py data/exoforge/mmc/m01_s04_rotation.yaml --langu
 
 Dans l'atelier, écran « Exercices » : « Traduire » ouvre le relecteur ; « Construire » construit aussi la version traduite quand la fiche en a une, et « Essayer (EN) » et « Paquet SCORM (EN) » la donnent.
 
+**Première traduction automatique.** Dans le relecteur, « Traduire les textes vides » remplit par Argos (sur l'ordinateur, comme pour les capsules) les textes encore en français. Ils restent à relire ; un texte déjà traduit n'est jamais modifié. Formules et expressions `{=…}` sont protégées : un texte dont une formule n'a pas survécu reste vide. Chaque lot est enregistré, on peut arrêter et reprendre.
+
 **La version traduite** (`--langue en`) est écrite dans `dist/exoforge/<id>_en/` et `<id>_en_scorm12.zip` : textes de la fiche et boutons du moteur en anglais, nombres affichés avec un point décimal, sans le commentaire audio (enregistré en français). Un texte modifié dans la fiche depuis sa traduction reste en français, et la construction le signale : relancer le relecteur. Les capsules prennent cette traduction quand elle existe. Les phrases fabriquées par le code de la fiche et les lignes de ses tableaux se traduisent aussi, et les nombres suivent la langue (voir plus bas).
 
 **Aperçu complet.** `index.html?apercu` montre toutes les étapes d'un coup, résolues, sans répondre : pratique pour relire un exercice, traduit ou non (`&seed=1` fixe le tirage).

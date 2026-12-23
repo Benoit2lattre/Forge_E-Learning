@@ -37,6 +37,7 @@ sys.path.insert(0, str(ICI.parent / "capsuleforge"))
 import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écrans de Forge)
 import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
 import coherence as COH  # noqa: E402  (même texte ailleurs : proposé, ou signalé s'il est traduit autrement)
+import pretraduire as PT  # noqa: E402  (première traduction des textes vides, par Argos)
 
 # colonnes de texte à traduire (en-têtes normalisés) ; réponses, valeurs, codes, étiquettes et images ne se traduisent pas
 TRADUISIBLE = re.compile(r"question|retroaction( generale)?|feedback( general| juste| faux)?|unite|reponse attendue"
@@ -191,6 +192,30 @@ class Seance:
             if self._lus[0] != m:
                 self._lus = (m, self._elements(self._ouvrir()))
             return {"ok": True, "textes": COH.ailleurs_lot(self._lus[1], data.get("textes"))}
+
+    def pretraduire(self, data: dict) -> dict:
+        """Lot suivant de la première traduction automatique (``{sautes: [clés]}``) : ne remplit que les cases vides."""
+        with self.verrou:
+            els = self._elements(self._ouvrir())
+        r = PT.lot(els, self.langue, data.get("sautes"))
+        if not r["ok"]:
+            return r
+        with self.verrou:                                 # relu ici : une saisie a pu arriver entre-temps
+            wb = self._ouvrir()
+            els, faits = self._elements(wb), []
+            for x in els:
+                if x["cle"] in r["cibles"] and not x["cible"]:
+                    o, l, col = x["case"]
+                    x["cible"] = r["cibles"][x["cle"]]
+                    wb[o].cell(l, col, x["cible"])
+                    faits.append(x)
+            if faits:
+                err = self._sauver(wb)
+                if err:
+                    return {"ok": False, "message": err}
+                self._lus = (self.f.stat().st_mtime_ns, els)
+        return {"ok": True, "perdus": r["perdus"], "reste": r["reste"],
+                "textes": [{"cle": x["cle"], "cible": x["cible"]} for x in faits]}
 
     # ------------------------------------------------------------------ classeur
     def _ouvrir(self):
@@ -375,6 +400,8 @@ def ouvrir(classeur: Path, langue: str = "en", port: int = 8777, navigateur: boo
                 return self._json(s.enregistrer(d))
             if chemin == "/api/ailleurs":
                 return self._json(s.ailleurs(d))
+            if chemin == "/api/pretraduire":
+                return self._json(s.pretraduire(d))
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()

@@ -314,7 +314,8 @@ def compte(nom: str) -> int:
 
 
 # --------------------------------------------------------------------------------------------- relecteurs (serveurs locaux)
-BLOCS = [Path(__file__).resolve().with_name(n) for n in ("glossaire_relecteur.html", "ailleurs_relecteur.html")]
+BLOCS = [Path(__file__).resolve().with_name(n) for n in ("glossaire_relecteur.html", "ailleurs_relecteur.html",
+                                                         "pretraduire_relecteur.html")]
 
 
 def avec_bloc(page) -> bytes:

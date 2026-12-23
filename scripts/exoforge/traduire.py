@@ -34,6 +34,7 @@ import serveur_local as SL  # noqa: E402  (petit serveur local commun aux écran
 import traduction_fiche as T  # noqa: E402
 import glossaire as GL  # noqa: E402  (glossaire du cours : termes et écarts)
 import coherence as COH  # noqa: E402  (même texte ailleurs : proposé, ou signalé s'il est traduit autrement)
+import pretraduire as PT  # noqa: E402  (première traduction des textes vides, par Argos)
 
 PAGE = ICI / "traduire.html"
 MOTEUR = ICI / "moteur" / "exercice.html"
@@ -186,6 +187,23 @@ class Seance:
             return {"ok": True, "message": "enregistré",
                     "proposes": [{"cle": k, "cible": x["cible"], "propose": x["propose"], "glo": glo.get(k, 0)} for k, x in proposes.items()]}
 
+    def pretraduire(self, data: dict) -> dict:
+        """Lot suivant de la première traduction automatique (``{sautes: [clés]}``) : ne remplit que les textes vides."""
+        r = PT.lot(self._elements(T.lire(self.fiche, self.langue)), self.langue, data.get("sautes"))
+        if not r["ok"]:
+            return r
+        with self.verrou:                                           # relu ici : une saisie a pu arriver entre-temps
+            doc, faits = T.lire(self.fiche, self.langue), []
+            for e in doc.get("elements") or []:
+                if e["chemin"] in r["cibles"] and not e.get("cible"):
+                    e["cible"], e["relu"] = r["cibles"][e["chemin"]], False
+                    faits.append(e)
+            T.ecrire(self.fiche, self.langue, doc, sauvegarde=not getattr(self, "copie", False))
+            self.copie = True
+        glo = GL.compter(self.glo, "exercice", self.glo_fichier, [(e["chemin"], e["source"], e["cible"]) for e in faits])
+        return {"ok": True, "perdus": r["perdus"], "reste": r["reste"],
+                "textes": [{"cle": e["chemin"], "cible": e["cible"], "glo": glo.get(e["chemin"], 0)} for e in faits]}
+
     def apercu(self, langue: str) -> str:
         """Page de l'exercice construite, traduite (``langue`` cible) ou d'origine (``fr``), pour le cadre d'aperçu."""
         self.construire_fr()
@@ -228,6 +246,8 @@ def ouvrir(fiche: Path, langue: str = "en", port: int = 8778, navigateur: bool =
                 return self._json(s.enregistrer(d))
             if chemin == "/api/ailleurs":
                 return self._json(s.ailleurs(d))
+            if chemin == "/api/pretraduire":
+                return self._json(s.pretraduire(d))
             if chemin == "/api/quitter":
                 self._json({"ok": True})
                 return threading.Thread(target=arret["srv"].shutdown).start()
