@@ -141,7 +141,8 @@ AUTONOMIE = {"conseille": "conseillé", "au_choix": "au choix"}
 
 def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
     """Objectifs exigibles des modules traités en cours ou en TD qu'aucun exercice placé par la version ne travaille ;
-    « quiz » dit si un quiz de la version les vise. Vide pour une version sans séances : rien n'y est placé."""
+    « quiz » dit si un quiz de la version les vise, « limite » si c'est une limite connue (texte qui commence par
+    l'identifiant du module ou de l'objectif). Vide pour une version sans séances : rien n'y est placé."""
     c = v.get("complements") or {}
     if not c.get("seances"):
         return []
@@ -149,8 +150,10 @@ def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
     travaille = {o for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", []) if e["id"] not in hors
                  for o in e.get("travaille") or []}
     vises = {o for q in v.get("quiz") or [] for o in q.get("objectifs", [])}
+    limites = {str(t).split(" :")[0].strip() for t in c.get("limites") or []}
     statut = {e["module"]: e for e in v.get("modules", [])}
-    return [{"id": o["id"], "texte": o.get("texte"), "module": m["id"], "quiz": o["id"] in vises}
+    return [{"id": o["id"], "texte": o.get("texte"), "module": m["id"], "quiz": o["id"] in vises,
+             "limite": o["id"] in limites or m["id"] in limites}
             for m in fonds["modules"] if (statut.get(m["id"]) or {}).get("statut") in ("cours", "TD")
             for o in m.get("objectifs", [])
             if o.get("exigible") and o["id"] not in travaille
