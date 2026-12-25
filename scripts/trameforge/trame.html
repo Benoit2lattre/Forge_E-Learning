@@ -80,6 +80,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <div class="bandeau"><div class="barre" id="barre"></div><div class="chiffre" id="compte"></div></div>
 <div id="graphe"></div>
 <div id="info" class="mute">Survole un module pour voir son détail et ses liens (les autres s'estompent).</div>
+<div id="ecarts"></div>
 </section>
 
 </div>
@@ -155,8 +156,16 @@ const sel=document.getElementById("choixVersion");
 D.versions.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v.titre;if(i===0)o.selected=true;sel.appendChild(o)});
 const present=s=>s&&s!=="impasse";
 function precedente(v){const a=String(v.cadre.avant||"");return D.versions.filter(w=>w!==v&&!w.derive_de&&a&&a.split(/[;,]| ou |\(/).some(x=>x.trim()&&w.titre.includes(x.trim())))}
+// ce qui change par rapport à la version de départ, regroupé par changement et par raison
+function ecarts(v){const box=document.getElementById("ecarts"),l=v.ecarts||[];const base=D.versions.find(w=>w.id===v.depart);if(!base){box.innerHTML="";return}
+ if(!l.length){box.innerHTML=`<div class="sea"><b>Par rapport à ${esc(base.titre)}</b> : aucun statut ne change.</div>`;return}
+ const g=new Map();l.forEach(x=>{const k=JSON.stringify([x.de,x.vers,x.raison]);if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
+ const st=s=>s?`<span title="${esc(s)}" style="white-space:nowrap"><i class="pastille" style="background:${fond(s)};margin-right:5px"></i>${esc(s)}</span>`:"<i>absente</i>";
+ const sans=l.filter(x=>!x.raison).length;
+ box.innerHTML=`<div class="sea"><h3>Ce qui change par rapport à ${esc(base.titre)}</h3><p class="mute">${l.length} notions changent de statut${sans?`, dont <b>${sans} sans raison écrite</b>`:""}.</p>`
+  +[...g.values()].map(n=>`<div class="ex"><b>${st(n[0].de)} → ${st(n[0].vers)}</b> <span class="q">· ${n.length}</span><div>${n.map(x=>`${esc(x.ref)} ${esc(x.titre||"")}`).join(" ; ")}</div><div class="det">${n[0].raison?esc(n[0].raison):"raison à écrire"}</div></div>`).join("")+`</div>`}
 function dessine(){
- const v=D.versions[sel.value];const c=v.cadre;const prev=precedente(v);
+ const v=D.versions[sel.value];const c=v.cadre;const prev=precedente(v);ecarts(v);
  document.getElementById("cadre").innerHTML=`<b>${esc(c.ecole||"")}</b> · ${c.seances??"?"} séances · ${c.ects??"?"} ECTS · charge ${c.charge??"?"} h`+(c.avant?` · fait suite à ${esc(c.avant)}`:"")+(c.apres?` · suivi de ${esc(c.apres)}`:"");
  const cnt={};Object.values(v.modules).forEach(e=>cnt[e.statut]=(cnt[e.statut]||0)+1);
  const b=document.getElementById("barre");b.innerHTML="";ORDRE.forEach(s=>{if(cnt[s]){const e=document.createElement("div");e.style.cssText=`flex:${cnt[s]};background:${fond(s)}`;e.title=`${s} : ${cnt[s]}`;b.appendChild(e)}});
@@ -272,7 +281,7 @@ sel.addEventListener("change",dessine);dessine();
    +q.map(x=>`<div class="det" style="font-size:13px">Quiz ${esc(x.moment)} la séance : objectifs ${nomObj(x.objectifs)} (${esc(x.etat)})</div>`).join("")
    +s.autonomie.map(e=>`<div class="ex auto${e.manque.length||e.inconnu?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${e.questions?"questions "+e.questions.map(esc).join(", "):"tout"}</span><span class="role">${esc(e.place)}</span>${e.pourquoi?`<div>${esc(e.pourquoi)}</div>`:""}${e.inconnu?'<div class="mq">exercice inconnu dans le fonds</div>':""}${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}</div>`).join("")+`</div>`};
  const ajouts=v=>{const l=v.ressources||[];if(!l.length)return"";const base=D.versions.find(w=>w.id===v.derive_de);
-  return `<div class="sea" id="ajouts"><h3>Ce que cette version ajoute${base?" à "+esc(base.titre):""}</h3><p class="mute">Le cours, les TD et les statuts ne changent pas.${v.etat?" État : "+esc(v.etat)+".":""}</p>`
+  return `<div class="sea" id="ajouts"><h3>Ce que cette version ajoute${base?" à "+esc(base.titre):""}</h3><p class="mute">${v.ecarts.length?"":"Le cours, les TD et les statuts ne changent pas."}${v.etat?" État : "+esc(v.etat)+".":""}</p>`
    +Object.keys(SORTE).map(k=>{const g=l.filter(x=>x.sorte===k);return g.length?`<details><summary><b>${SORTE[k]}</b> <span class="mute">— ${g.length}</span></summary>${g.map(ressource).join("")}</details>`:""}).join("")+`</div>`};
  const sansEx=v=>{const l=v.sans_exercice||[];if(!l.length)return"";const q=l.filter(o=>o.quiz).length,k=l.filter(o=>o.limite).length;const dt=[q?q+" visés par un quiz":"",k?k+" en limite connue":""].filter(Boolean).join(", ");
   return `<details class="note"><summary><b>${l.length} objectifs du cours qu'aucun exercice placé ne travaille</b>${dt?` (dont ${dt})`:""}</summary>${l.map(o=>`${esc(o.id.slice(4))} ${esc(o.texte)}${o.quiz?" — <i>quiz</i>":""}${o.limite?" — <i>limite connue</i>":""}`).join("<br>")}</details>`};

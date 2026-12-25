@@ -23,15 +23,15 @@ from __future__ import annotations
 import re
 import sys
 import unicodedata
-from collections import Counter, OrderedDict
+from collections import OrderedDict
 from pathlib import Path
 
 import openpyxl
 import yaml
 
-# Les huit statuts de la carte (onglet « Options des listes déroulantes », colonne A), dans l'ordre de la carte.
-STATUTS = ["cours", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
-           "évoqué", "survolé", "impasse"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from statuts import STATUTS, section_de, statut_module  # noqa: E402
+
 EXIGIBLE = {"cours": True, "TD": True, "autonomie programmée": True, "autonomie libre, exigible": True,
             "autonomie libre, non exigible": False, "évoqué": False, "survolé": None, "impasse": False}
 
@@ -144,14 +144,6 @@ def lire_choix(texte: str, objectifs: list, champ: str):
         o["notions"] = []
         opts.append(o)
     return opts
-
-
-def section_de(ref: str) -> str:
-    """V.3.5 → V.3 ; II.3 → II.3 ; Annexe I → Annexe I."""
-    if ref.startswith("Annexe") or ref.startswith("H."):
-        return ref
-    parts = ref.split(".")
-    return ".".join(parts[:2])
 
 
 # --- lecture du classeur ------------------------------------------------------------------------------------
@@ -287,24 +279,6 @@ def importer(chemin: Path):
     ids_cadres = {c["nom"]: c["id"] for c in cadres}
 
     # Versions : une par colonne de cadre de la carte
-    def statut_module(m, st):
-        vus = OrderedDict()
-        for ref in m["notions"]:
-            s = st.get(section_de(ref))
-            vus[ref] = s
-            if ref != section_de(ref):
-                grain.add((m["id"], ref))
-        remplis = [s for s in vus.values() if s]
-        if not remplis:
-            return None, None
-        c = Counter(remplis)
-        # à égalité, le statut le plus « présent » l'emporte (ordre de la carte : cours avant impasse)
-        principal = sorted(c, key=lambda k: (-c[k], STATUTS.index(k) if k in STATUTS else 99))[0]
-        if len(c) == 1 and len(remplis) == len(vus):
-            return principal, None
-        detail = OrderedDict((ref, s or "vide") for ref, s in vus.items() if s != principal)
-        return principal, detail
-
     versions = {}
     grain = set()
     for c in cadres_carte:
@@ -319,7 +293,8 @@ def importer(chemin: Path):
         for m in modules:
             if m["id"] == "histoire":
                 continue
-            principal, detail = statut_module(m, st)
+            grain.update((m["id"], ref) for ref in m["notions"] if ref != section_de(ref))
+            principal, detail = statut_module(m["notions"], st)
             if principal is None:
                 continue
             e = OrderedDict(module=m["id"], statut=principal)

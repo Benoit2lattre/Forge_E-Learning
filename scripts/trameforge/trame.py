@@ -6,7 +6,9 @@ fichiers écrits à la main, que l'import ne touche pas : ``exercices.yaml`` (le
 requièrent, ce que leur énoncé fournit) et ``complements/<version>.yaml`` (exceptions au grain de l'objectif, rôle
 des exercices, séances avec leur socle et leur réservoir). Une **version dérivée** (``derive_de`` dans
 ``versions/<id>.yaml``, écrite à la main) reprend statuts, séances et limites de sa version de départ et n'écrit que
-ce qu'elle ajoute : ressources, exercices en autonomie, quiz.
+ce qu'elle change (``changements`` : statut d'une notion, avec sa raison) ou ajoute (ressources, exercices en
+autonomie, quiz). Une version importée peut aussi dire de quelle version elle vient (``vient_de`` dans ses compléments) :
+les changements sont alors calculés, et les ``raisons`` écrites à la main.
 
 - ``lire(cours)`` rend ce qu'il faut à la page ``trame.html`` : modules (prérequis, rappels, approches et variantes),
   versions (cadre, statut de chaque module avec ses exceptions, trame détaillée), notions et leurs modules,
@@ -30,6 +32,9 @@ import yaml
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "commun"))
 import chemins  # noqa: E402
+
+sys.path.insert(0, str(ICI))
+from statuts import statut_module  # noqa: E402
 
 STATUTS = ["cours", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
            "survolé", "évoqué", "impasse"]
@@ -70,14 +75,68 @@ def charger(cours: str):
             if e["module"] in (c.get("sauf") or {}):
                 e["sauf"] = {**(e.get("sauf") or {}), **c["sauf"][e["module"]]}
         v["complements"] = c
-    deriver(versions)
+    sig = sig + deriver(versions, fonds)
     return d, fonds, cadres, versions, sig
 
 
-def deriver(versions: list) -> None:
-    """Complète chaque version dérivée avec ce qu'elle reprend de sa version de départ, sans rien écrire."""
+def _liste(x) -> list:
+    return x if isinstance(x, list) else [x]
+
+
+def deriver(versions: list, fonds: dict) -> list:
+    """Complète chaque version dérivée à partir de sa version de départ, sans rien écrire : reprend ses statuts et ses
+    séances, applique les changements de statut des notions, puis redéduit le statut des modules. Pose aussi dans
+    ``ecarts`` ce qui change d'une version à l'autre, notion par notion. Rend les signalements."""
     par_id = {v["id"]: v for v in versions}
-    faites = set()
+    faites, sig = set(), []
+    refs = {n["ref"] for n in fonds["notions"]}
+    notions_de = {m["id"]: m.get("notions") or [] for m in fonds["modules"] if m["id"] != "histoire"}
+    choix = {m["id"]: [c for c in ("approche", "variante") if m.get(c + "s")] for m in fonds["modules"]}
+
+    def appliquer(v):
+        st, touches = dict(v.get("notions") or {}), set()
+        for ch in v.get("changements") or []:
+            if ch.get("type", "statut") != "statut":
+                sig.append(f"Version {v['id']} : changement de type « {ch['type']} » non pris en compte")
+                continue
+            vers = ch.get("vers")
+            if vers is not None and vers not in STATUTS:
+                sig.append(f"Version {v['id']} : statut inconnu « {vers} », changement non pris en compte")
+                continue
+            for ref in _liste(ch["cible"]):
+                if ref not in refs:
+                    sig.append(f"Version {v['id']} : notion inconnue « {ref} », changement non pris en compte")
+                    continue
+                if "de" in ch and st.get(ref) != ch["de"]:
+                    sig.append(f"Version {v['id']}, {ref} : le changement part de « {ch['de']} », mais la version de "
+                               f"départ dit « {st.get(ref) or 'absente'} »")
+                if vers is None:
+                    st.pop(ref, None)
+                else:
+                    st[ref] = vers
+                touches.add(ref)
+        if not touches:
+            return
+        v["notions"] = st
+        anciens, modules = {e["module"]: e for e in v.get("modules", [])}, []
+        for mid, cites in notions_de.items():
+            if not any(_section(r) in touches for r in cites):
+                if mid in anciens:
+                    modules.append(anciens[mid])
+                continue
+            principal, sauf = statut_module(cites, st)
+            if principal is None:
+                continue
+            e = {**{c: None for c in choix[mid]}, **anciens.get(mid, {}), "module": mid, "statut": principal}
+            e.pop("sauf", None)
+            if sauf:
+                e["sauf"] = dict(sauf)
+            modules.append(e)
+        v["modules"] = modules
+        # la trame détaillée commente les statuts de départ : on n'en garde que la séance
+        if v.get("trame_detaillee"):
+            v["trame_detaillee"] = {"modules": [{k: x[k] for k in ("module", "seance") if k in x}
+                                                for x in v["trame_detaillee"].get("modules", [])]}
 
     def completer(v, chemin=()):
         if v["id"] in faites or not v.get("derive_de"):
@@ -87,17 +146,32 @@ def deriver(versions: list) -> None:
         base = par_id.get(v["derive_de"])
         if not base:
             raise ValueError(f"la version « {v['id']} » dérive de « {v['derive_de']} », qui n'existe pas")
-        if v.get("changements"):
-            raise ValueError(f"version « {v['id']} » : les changements de statut d'une version dérivée ne sont pas "
-                             f"encore pris en charge")
         completer(base, chemin + (v["id"],))
         for cle in ("modules", "notions", "trame_detaillee", "complements"):
             if cle not in v and cle in base:
                 v[cle] = copy.deepcopy(base[cle])
+        (v.get("complements") or {}).pop("vient_de", None)
+        appliquer(v)
         faites.add(v["id"])
 
     for v in versions:
         completer(v)
+    for v in versions:
+        c = v.get("complements") or {}
+        depart = v.get("derive_de") or c.get("vient_de")
+        if not depart:
+            continue
+        if depart not in par_id:
+            sig.append(f"Version {v['id']} : elle dit venir de « {depart} », qui n'existe pas")
+            continue
+        raisons = {r: ch.get("raison") for ch in (v.get("changements") if v.get("derive_de") else c.get("raisons")) or []
+                   for r in _liste(ch["cible"])}
+        a, b = par_id[depart].get("notions") or {}, v.get("notions") or {}
+        v["depart"] = depart
+        v["ecarts"] = [{"ref": n["ref"], "titre": n.get("titre"), "de": a.get(n["ref"]), "vers": b.get(n["ref"]),
+                        "raison": raisons.get(n["ref"])}
+                       for n in fonds["notions"] if a.get(n["ref"]) != b.get(n["ref"])]
+    return sig
 
 
 PRESENT = lambda st: bool(st) and st != "impasse"  # noqa: E731
@@ -136,11 +210,12 @@ def hors_seance(d: Path, v: dict) -> list:
             for e in (_yaml(d / "exercices.yaml") or {}).get("exercices", []) if e["id"] not in places]
 
 
+TRAVAILLES = ("cours", "TD", "autonomie programmée", "autonomie libre, exigible")
 AUTONOMIE = {"conseille": "conseillé", "au_choix": "au choix"}
 
 
 def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
-    """Objectifs exigibles des modules traités en cours ou en TD qu'aucun exercice placé par la version ne travaille ;
+    """Objectifs exigibles des modules traités en cours, en TD ou en autonomie exigible qu'aucun exercice placé par la version ne travaille ;
     « quiz » dit si un quiz de la version les vise, « limite » si c'est une limite connue (texte qui commence par
     l'identifiant du module ou de l'objectif). Vide pour une version sans séances : rien n'y est placé."""
     c = v.get("complements") or {}
@@ -154,7 +229,7 @@ def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
     statut = {e["module"]: e for e in v.get("modules", [])}
     return [{"id": o["id"], "texte": o.get("texte"), "module": m["id"], "quiz": o["id"] in vises,
              "limite": o["id"] in limites or m["id"] in limites}
-            for m in fonds["modules"] if (statut.get(m["id"]) or {}).get("statut") in ("cours", "TD")
+            for m in fonds["modules"] if (statut.get(m["id"]) or {}).get("statut") in TRAVAILLES
             for o in m.get("objectifs", [])
             if o.get("exigible") and o["id"] not in travaille
             and (statut[m["id"]].get("sauf") or {}).get(o["id"]) != "impasse"]
@@ -233,6 +308,7 @@ def lire(cours: str) -> dict:
         sortie.append({"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"),
                        "seances": seances(d, v), "hors_seance": hors_seance(d, v),
                        "limites": (v.get("complements") or {}).get("limites") or [],
+                       "depart": v.get("depart"), "ecarts": v.get("ecarts") or [],
                        "etat": v.get("etat"), "ressources": v.get("ressources") or [], "quiz": v.get("quiz") or [],
                        "sans_exercice": sans_exercice(d, fonds, v),
                        "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres")},
@@ -396,6 +472,23 @@ def exporter(cours: str) -> Path:
         for ligne in ws.iter_rows(min_row=2):
             for c in ligne:
                 c.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.freeze_panes = "A2"
+
+    # 4 quater. Ce qui change d'une version à celle dont elle vient
+    lignes = [(v, x) for v in versions for x in v.get("ecarts") or []]
+    if lignes:
+        titres = {v["id"]: v.get("titre") or v["id"] for v in versions}
+        ws = wb.create_sheet("Changements")
+        ws.append(["Version", "Par rapport à", "Réf.", "Notion", "De", "Vers", "Raison"])
+        for c in ws[1]:
+            c.font = gras
+        for v, x in lignes:
+            ws.append([titres[v["id"]], titres[v["depart"]], x["ref"], x["titre"], x["de"] or "absente",
+                       x["vers"] or "absente", x["raison"] or "à écrire"])
+            remplir(ws.cell(ws.max_row, 5), x["de"])
+            remplir(ws.cell(ws.max_row, 6), x["vers"])
+        for col, w in zip("ABCDEFG", (24, 24, 10, 50, 26, 26, 60)):
+            ws.column_dimensions[col].width = w
         ws.freeze_panes = "A2"
 
     # 5. Cadres
