@@ -13,7 +13,15 @@ Routes :
   GET  /api/exoforge/fiches   fiches ExoForge trouvées (exemples et data/exoforge)
   GET  /api/capsules          capsules de data/capsuleforge
   GET  /api/capsule/<nom>     état d'une capsule, section par section (``capsules.detail``)
-  GET  /trame?cours=<nom>      trame du cours en lecture (TrameForge) ; GET /api/trame?cours=<nom>, POST /api/trame/exporter {cours}
+  GET  /trame?cours=<nom>      trame du cours en lecture (TrameForge) ; GET /api/trame?cours=<nom>, POST /api/trame/exporter {cours},
+       /api/trame/confronter {cours, version, depart}, /api/trame/essayer {cours, depart, cadre, changements, entraines} (n'écrit rien),
+       /api/trame/couverture {cours} (ce qui existe par module, objectifs et sections),
+       /api/trame/enregistrer {cours, titre, depart, cadre, changements, entraines, remplacer},
+       /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer, …} (travail sur le fonds),
+       /api/trame/squelette {cours, module, version, quoi, exercices, sections, refaire, ecrire} (n'écrase rien de rempli)
+       ou {cours, module, placer: {fiche, section}} (fait appeler un exercice par une section de la capsule)
+       ou {cours, module, relier: {fiche, objectifs}} (écrit en tête de la fiche les objectifs travaillés),
+       /api/trame/depart {cours, action: modele|importer, fichier} (cours sans trame : classeur modèle, import)
   GET  /api/quizforge/classeurs, /api/diagforge/dossiers   listes des écrans Questions et Bilans
   GET  /api/reglages          réglages de l'atelier (data/_atelier/reglages.json)
   GET  /api/taches            résumé des tâches de la séance
@@ -1520,6 +1528,51 @@ def gestionnaire(at: Atelier):
                     except (ValueError, OSError) as e:
                         return self._json({"ok": False, "message": str(e)})
                     return self._json({"ok": True, "chemin": str(f.relative_to(RACINE)).replace("\\", "/")})
+                if chemin in ("/api/trame/completer", "/api/trame/squelette", "/api/trame/depart"):
+                    cours = str(p.get("cours") or "")
+                    try:
+                        if chemin.endswith("completer"):
+                            import trame as TR
+                            return self._json({"ok": True, **TR.completer_fonds(cours, str(p.get("action") or ""), p)})
+                        if chemin.endswith("depart"):
+                            import depart as DP
+                            if p.get("action") == "modele":
+                                return self._json(DP.modele(cours))
+                            if p.get("action") == "importer":
+                                return self._json(DP.importer(cours, str(p.get("fichier") or "")))
+                            return self._json(DP.etat(cours))
+                        import squelettes as SQ
+                        if p.get("relier"):
+                            return self._json(SQ.relier(cours, str(p.get("module") or ""), str(p["relier"].get("fiche") or ""),
+                                                        p["relier"].get("objectifs") or []))
+                        if p.get("placer"):
+                            return self._json(SQ.placer(cours, str(p.get("module") or ""), str(p["placer"].get("fiche") or ""),
+                                                        str(p["placer"].get("section") or "")))
+                        return self._json(SQ.preparer(cours, str(p.get("module") or ""), p.get("version") or None,
+                                                      p.get("quoi") or [], p.get("exercices") or {}, bool(p.get("ecrire")),
+                                                      p.get("sections") or None, bool(p.get("refaire"))))
+                    except (ValueError, OSError) as e:
+                        return self._json({"ok": False, "message": str(e)})
+                if chemin in ("/api/trame/couverture", "/api/trame/confronter", "/api/trame/essayer", "/api/trame/enregistrer"):
+                    import trame as TR
+                    cours, depart = str(p.get("cours") or ""), str(p.get("depart") or "")
+                    try:
+                        if chemin.endswith("couverture"):
+                            import couverture as CV
+                            return self._json(CV.couvrir(cours))
+                        if chemin.endswith("confronter"):
+                            return self._json(TR.confronter(cours, str(p.get("version") or ""), depart))
+                        if chemin.endswith("essayer"):
+                            return self._json(TR.essayer(cours, depart, p.get("cadre") or None, p.get("changements") or [],
+                                                         p.get("entraines") or []))
+                        f = TR.enregistrer(cours, str(p.get("titre") or ""), depart, p.get("cadre") or None,
+                                           p.get("changements") or [], bool(p.get("remplacer")),
+                                           p.get("entraines") or [])
+                    except FileExistsError as e:
+                        return self._json({"ok": False, "existe": True, "message": str(e)})
+                    except (ValueError, OSError) as e:
+                        return self._json({"ok": False, "message": str(e)})
+                    return self._json({"ok": True, "id": f.stem, "chemin": str(f.relative_to(RACINE)).replace("\\", "/")})
                 if chemin == "/api/cours":
                     return self._json(at.cours_action(p))
                 if chemin == "/api/organiser":

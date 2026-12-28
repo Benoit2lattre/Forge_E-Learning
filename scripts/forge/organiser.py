@@ -301,7 +301,7 @@ def enregistrer(nom: str, plan: dict) -> dict:
         p = par_partie.get(pp.get("id"))
         if p is None:
             raise ValueError(f"partie inconnue : {pp.get('id')}")
-        if pp.get("titre") and p.get("type") == "annexe":   # titre d'un approfondissement
+        if pp.get("titre") and p.get("type") in ("annexe", "exercice"):   # titre d'un approfondissement ou d'un exercice
             t = " ".join(str(pp["titre"]).split())
             if isinstance(p.get("titre"), dict):
                 if t != _texte(p["titre"], langue):

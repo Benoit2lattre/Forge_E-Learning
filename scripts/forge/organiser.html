@@ -370,6 +370,9 @@ function couper(p, s, i) {                                           // nouvelle
       n.questions = s.questions; n.annexes = s.annexes; s.questions = []; s.annexes = []; } }
   p.sections.splice(k + 1, 0, n); marquer();
 }
+function decaler(p, k, sens) {                               // une section entière, avec ses diapositives, questions et appels
+  p.sections.splice(k + sens, 0, ...p.sections.splice(k, 1)); marquer();
+}
 function reunir(p, k) {
   const a = p.sections[k], b = p.sections[k + 1]; if (!b) return;
   if (!confirm(`Réunir « ${a.titre} » et « ${b.titre} » en une section « ${a.titre} » ?`)) return;
@@ -484,7 +487,11 @@ function dessinerPlan() {
       zp.append(el("h3", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, `${p.lettre || "+"} · approfondissement`, t,
         el("span", { class: "duree" }, appels.length ? "appelé par " + appels.map(x => x.nom).join(", ") : "appelé par aucune section"),
         !p.sections.length ? el("button", { type: "button", title: "Supprimer cet approfondissement vide (et ses appels)", onclick: () => supprimerPartie(p) }, "Supprimer") : null));
-    } else zp.append(el("h3", {}, `${p.lettre} · ${p.titre}` + (p.modifiable ? "" : " (exercice)")));
+    } else if (!p.modifiable) {                             // un exercice : seul son titre se change ici, son contenu est dans sa fiche
+      const t = el("input", { type: "text", value: p.titre, "aria-label": "Titre de l'exercice", style: "font-size:15px;font-weight:600;padding:2px 6px;border:1px solid var(--bord);border-radius:5px;background:var(--fond);min-width:280px" });
+      t.onchange = () => { p.titre = t.value; marquer(); };
+      zp.append(el("h3", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, `${p.lettre} · exercice`, t));
+    } else zp.append(el("h3", {}, `${p.lettre} · ${p.titre}`));
     if (!p.modifiable) { z.append(zp); continue; }
     p.sections.forEach((s, k) => {
       const { t, inconnu } = duree(s);
@@ -494,6 +501,8 @@ function dessinerPlan() {
       const vide = !s.elements.length;
       zs.append(el("div", { class: "tete" }, el("span", { class: "nom" }, s.nom), titre,
         el("span", { class: "duree" + (t > 360 ? " long" : "") }, (inconnu ? "≥ " : "") + minsec(t) + (t > 360 ? " (plus de 6 min)" : "")),
+        p.sections.length > 1 ? el("button", { type: "button", title: "Monter la section", disabled: k === 0, onclick: () => decaler(p, k, -1) }, "▲") : null,
+        p.sections.length > 1 ? el("button", { type: "button", title: "Descendre la section", disabled: k === p.sections.length - 1, onclick: () => decaler(p, k, 1) }, "▼") : null,
         p.sections[k + 1] ? el("button", { type: "button", title: "Réunir avec la section suivante", onclick: () => reunir(p, k) }, "Réunir avec la suivante") : null,
         vide && !s.questions.length && !s.annexes.length ? el("button", { type: "button", onclick: () => { p.sections.splice(k, 1); marquer(); } }, "Supprimer la section") : null,
         versPartie(p, k),

@@ -13,6 +13,10 @@ Rien n'est recopié d'un niveau à l'autre : une version cite les notions, modul
 identifiant. Ce que l'import ne sait pas lire (référence de section libre, module sans notion…) est écrit dans
 ``import_signalements.yaml`` au lieu d'être deviné.
 
+Deux formes de classeur sont lues : la carte du cours de MMC, et le modèle à remplir écrit par ``modele_carte.py``
+(onglets Cadres, Modules, Objectifs, et Carte du fonds si l'on part d'une source découpée en sections). Dans le modèle,
+une version peut donner le statut de chaque module directement dans l'onglet Modules.
+
 Commande : ``python scripts/trameforge/import_carte.py <classeur.xlsx> [<dossier de sortie>]``
 (sortie par défaut : ``trame/`` à côté du classeur). Ne remplace jamais un fichier existant sans ``--remplacer``.
 
@@ -95,9 +99,16 @@ def lire_references(texte: str, notions: list[str], sous_sections: list[str]):
             sec = [n for n in notions if n.split(".")[0] == m]
             refs.extend(sec) if sec else reste.append(m)
             continue
-        r = re.match(r"^([IVX]+)\.(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)$", m)
+        m = re.sub(r"^([IVX]+|\d+)\.(\d+)\s*(?:[–-]|à)\s*\1\.(\d+)$", r"\1.\2–\3", m)      # « 1.1–1.4 » = « 1.1–4 »
+        if m in connues:        # la référence telle qu'elle est écrite dans la carte passe avant tout découpage
+            refs.append(m)
+            continue
+        r = re.match(r"^([IVX]+|\d+)\.(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)$", m)
         if r:
             chap, a, b = r.groups()
+            if "." in b and "." not in a:       # d'un chapitre à l'autre (« 1.4–2.2 ») : à écrire en deux morceaux
+                reste.append(m)
+                continue
             if "." in a:  # V.3.5–3.7
                 s, d = a.split(".")
                 f = b.split(".")[-1]
@@ -106,9 +117,6 @@ def lire_references(texte: str, notions: list[str], sous_sections: list[str]):
                 cand = [f"{chap}.{k}" for k in range(int(a), int(b) + 1)]
             for c in cand:
                 (refs if c in connues else reste).append(c)
-            continue
-        if m in connues:
-            refs.append(m)
             continue
         reste.append(m if not note else f"{m} ({note})")
     # note libre gardée en clair
@@ -148,8 +156,24 @@ def lire_choix(texte: str, objectifs: list, champ: str):
 
 # --- lecture du classeur ------------------------------------------------------------------------------------
 
-def importer(chemin: Path):
+def ouvrir(chemin: Path):
+    """Ouvre le classeur et refuse, avec une explication, ce qui ne peut pas être une carte."""
+    if not chemin.is_file():
+        raise SystemExit(f"Classeur introuvable : {chemin}")
     wb = openpyxl.load_workbook(chemin, data_only=True)
+    absents = [n for n in ("Cadres", "Modules", "Objectifs") if n not in wb.sheetnames]
+    if absents:
+        raise SystemExit(f"{chemin.name} : onglet(s) absent(s) : {', '.join(absents)}. Partez du modèle "
+                         f"(python scripts/trameforge/modele_carte.py).")
+    return wb
+
+
+def importer(chemin: Path):
+    wb = ouvrir(chemin)
+    if "Moumni (poly MS101)" not in [propre(c) for ws in wb if ws.title == "Carte du fonds"
+                                    for c in next(ws.iter_rows(min_row=1, max_row=1, values_only=True))]:
+        import modele_carte
+        return modele_carte.importer(chemin, wb)
     sig = []
 
     # Carte du fonds : une ligne par notion ; colonnes de cadres puis colonnes de sources

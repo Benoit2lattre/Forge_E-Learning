@@ -21,8 +21,9 @@ CAPSULE = re.compile(r"cap-(m\d{2}-s\d{2})")
 MODULE = re.compile(r"m\d{2}")
 SEANCE = re.compile(r"S\d{2}")
 # ce qui ressemble à une étiquette réservée mal écrite (m1-s2, obj-1.1, cap-s02…)
-PRESQUE = {"section": re.compile(r"(?i)m\d+[-_ ]?s\d+"), "objectif": re.compile(r"(?i)obj(ectif)?[-_ ]?\d+([.,_-]\d+)?"),
+PRESQUE = {"section": re.compile(r"(?i)m\d+[-_ ]?s\d+"), "objectif": re.compile(r"(?i)obj(ectif)?[-_ ]?(\d+([.,_-]\d+)?|ar([.,_-]?\d+)?)"),
            "capsule": re.compile(r"(?i)cap(sule)?[-_ ].*")}
+PROVISOIRE = re.compile(r"(?i)obj-ar\.\d+")   # objectif de la trame qui attend encore son module
 DE = {"section": "de section", "objectif": "d'objectif", "capsule": "de capsule"}
 ATTENDU = {"section": "mxx-syy (ex. m01-s02)", "objectif": "obj-xx.yy (ex. obj-01.02)",
            "capsule": "cap-mxx-syy (ex. cap-m01-s02)"}
@@ -84,6 +85,10 @@ def controler(qs: list, automatiques=()) -> list:
     for q, r in lus:
         src = q.get("source", q.get("titre", ""))
         for t in r["mal_ecrites"]:
+            if PROVISOIRE.fullmatch(t):
+                out.append((3, src, f"étiquette « {t} » : numéro provisoire d'un objectif sans module ; range l'objectif dans un "
+                                    "module (Trame du cours, Compléter le fonds), puis reprends ici son numéro définitif"))
+                continue
             quoi = next(k for k, p in PRESQUE.items() if p.fullmatch(t))
             out.append((3, src, f"étiquette « {t} » : une étiquette {DE[quoi]} s'écrit {ATTENDU[quoi]}"))
         if not r["sections"]:

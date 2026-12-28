@@ -32,7 +32,11 @@ svg text{font-family:system-ui,sans-serif}
 #info{min-height:48px;font-size:14px;background:var(--info);border-radius:8px;padding:8px 12px;margin-top:8px}
 .chap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0}.chap b{width:80px;font-size:13px}
 .notion{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:#fff}
-.notion.libre{border:2px solid #d62828;color:#a11}.notion i{font-style:normal;color:var(--mute)}
+.notion.libre{border:2px solid #d62828}.notion.choisi{border:2px solid #2f7fd1}.libre,.libre i,#v3 .faire{color:#c22}.choisi,.choisi i{color:#2467ad}.nuit .libre,.nuit .libre i,.nuit #v3 .faire{color:#ff8d85}.nuit .choisi,.nuit .choisi i{color:#7db8f2}.mod:not(:has([data-k=pris]:checked)) .suite{display:none}.fiche>label{display:block;margin-top:6px}.mod .suite{margin:4px 0 6px 24px}button.notion{font-family:inherit;color:var(--ink);cursor:pointer}.notion.ici{outline:2px solid #4a7fb5}
+.sous{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#v3 button:not(.notion),#v3 input[type=text],#v3 select,#v3 textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card);color:var(--ink)}#v3 button{cursor:pointer}#v3 .sous button[aria-pressed=true]{background:#1f3a5f;color:#fff}
+#v3 textarea,#v3 .fiche input[type=text]{width:100%;box-sizing:border-box}#v3 .coche{display:block;margin:3px 0}#v3 .cases{columns:2 300px}#v3 .err{color:#d62828}
+.simple{border-collapse:collapse;font-size:13px;width:100%}.simple th,.simple td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}.simple .nb{white-space:nowrap}.fiche{background:var(--info);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13.5px}.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 14px;margin:6px 0}.chemin{border-top:1px solid var(--line);padding:8px 0}
+.notion i{font-style:normal}.notion:not(.libre):not(.choisi) i{color:var(--mute)}
 .fait{color:#1b7f3b;font-weight:600}
 ol.q li{margin:6px 0}
 .sea{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}.sea h3{margin:0 0 6px}
@@ -49,11 +53,14 @@ header button{font:inherit;background:transparent;color:#fff;border:1px solid rg
 header button.principal{background:#E0B989;border-color:#E0B989;color:#14213D;font-weight:600}
 nav.onglets{display:flex;gap:6px;margin:14px 0 0}nav.onglets button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px 8px 0 0;padding:6px 14px;cursor:pointer}
 nav.onglets button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
-.vue[hidden]{display:none}#message{margin:10px 0}
+.vue[hidden]{display:none}
+#v5 button,#v6 button,#v5 input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card);color:var(--ink)}#v5 button,#v6 button{cursor:pointer}#v5 .matrice td.m,#v6 .matrice td.m{white-space:normal;max-width:300px;vertical-align:top}.nuit select{background:var(--card);color:var(--ink)}
+.conseil{margin:4px 0 4px 2px;font-size:13px}.conseil b{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;margin-right:6px}.nuit .conseil b{background:#3d6ea8}
+.rep{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:13px}.rep input[type=text]{flex:1;min-width:260px}.rep input[type=number]{width:80px}#message{margin:10px 0}
 details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px;margin:3px 0}
 a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 </style></head><body>
-<header><div class="t"><h1 id="titre">Trame du cours</h1><p id="sous">Lecture seule : la trame vient de l'import de la carte du fonds.</p></div>
+<header><div class="t"><h1 id="titre">Trame du cours</h1><p id="sous">La trame vient de l'import de la carte du fonds.</p></div>
 <button id="b-export" class="principal" title="Écrire trame/export_trame.xlsx et l'ouvrir">Exporter en Excel</button>
 <button id="b-theme" title="Thème clair ou sombre">◐</button></header>
 <main>
@@ -62,7 +69,9 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <button role="tab" data-vue="leg" aria-selected="false">Statuts (légende)</button>
 <button role="tab" data-vue="v1" aria-selected="true">Une version</button>
 <button role="tab" data-vue="v2" aria-selected="false">Toutes les versions</button>
+<button role="tab" data-vue="v5" aria-selected="false">Préparer un choix</button>
 <button role="tab" data-vue="v4" aria-selected="false">Séances et exercices</button>
+<button role="tab" data-vue="v6" aria-selected="false">Produire et contrôler</button>
 <button role="tab" data-vue="v3" aria-selected="false">Compléter le fonds</button>
 </nav>
 <div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
@@ -72,14 +81,33 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 </section>
 
 </div>
+<div class="vue" id="v6" hidden><section><h2>Produire et contrôler</h2>
+<p class="mute">Pour les modules qu'une version traite : ce qui existe déjà (capsule, questions, exercices, fiche), et si chaque élément d'un objectif a sa place dans la capsule. Le contrôle cherche des mots dans les titres, la voix, les diapositives, les questions et les exercices : il montre où regarder et ce dont rien ne parle. Il ne dit pas si c'est bien enseigné.</p>
+<div class="bandeau"><label>Version : <select id="cvVersion"></select></label><button id="cvRelire">Relire les fichiers</button></div>
+<div id="sqBoite"></div><div id="cvBilan" class="chiffre"></div><div style="overflow-x:auto"><table class="matrice" id="cvTable"></table></div><div id="cvDetail"></div>
+</section></div>
+<div class="vue" id="v5" hidden><section><h2>Préparer un choix</h2>
+<p class="mute">Pars d'une version, choisis un cadre, essaie des statuts : la page montre aussitôt ce que chaque choix entraîne. Cinq questions, dans l'ordre : <b>1.</b> qui en a besoin ? <b>2.</b> est-ce évalué, ou utilisé au bureau d'étude ? <b>3.</b> combien de temps cela rend-il ? <b>4.</b> est-ce possible en autonomie ? <b>5.</b> sinon, l'impasse est assumée, avec sa raison. Les suggestions viennent de ces questions ; la décision reste la tienne. Rien n'est écrit tant que tu n'enregistres pas.</p>
+<div class="bandeau"><label>Partir de : <select id="pcDepart"></select></label><label>Pour le cadre : <select id="pcCadre"></select></label>
+<label id="pcReprendreL">Modifier une version enregistrée : <select id="pcReprendre"></select></label><button id="pcVider">Tout remettre à zéro</button></div>
+<div id="pcInfo"></div><div class="chiffre" id="pcBudget"></div><div id="pcMessage"></div>
+<div id="pcChoix"></div>
+<div id="pcManque"></div>
+<h3>Par où commencer</h3><p class="mute">Les modules traités, du moins au plus coûteux à mettre en impasse : d'abord ceux dont personne n'a besoin. C'est un ordre de lecture, pas une recommandation ; l'intérêt d'un module pour tes étudiants ne s'y lit pas.</p>
+<div style="overflow-x:auto"><table class="matrice" id="pcTable"></table></div>
+<details><summary>Modules en impasse ou absents, à ajouter</summary><div style="overflow-x:auto"><table class="matrice" id="pcAjouts"></table></div></details>
+<div class="bandeau"><label>Nom de cette version : <input id="pcNom" placeholder="par exemple : essai 2027"></label><button id="pcEnregistrer">Enregistrer comme version</button></div>
+</section></div>
 <div class="vue" id="v1"><section><h2>Une version en entier</h2>
 <p class="mute">Couleurs des modules et sigles de la jauge : voir la <a href="#" data-onglet="leg">légende des statuts</a>. Seuls les modules de la version sont dans le graphe, rangés selon leurs prérequis. Ce qui vient d'ailleurs est à gauche, dans la colonne « Pris ailleurs » : <b>vu dans le cours précédent</b> (gris, sans alerte) ou <b>manquant</b> (rouge). Les flèches redondantes (A→C quand A→B→C existe) sont retirées, et l'ordre vertical limite les croisements. </p>
 <div class="lgf" id="lgf"></div>
-<div class="bandeau"><label>Version : <select id="choixVersion"></select></label>
+<div class="bandeau"><label>Version : <select id="choixVersion"></select></label><button id="modifierVersion" hidden>Modifier cette version</button>
 <div class="chiffre" id="cadre"></div></div>
+<div id="entete"></div>
 <div class="bandeau"><div class="barre" id="barre"></div><div class="chiffre" id="compte"></div></div>
 <div id="graphe"></div>
 <div id="info" class="mute">Survole un module pour voir son détail et ses liens (les autres s'estompent).</div>
+<div class="bandeau"><label>Comparer à : <select id="choixDepart"></select></label></div>
 <div id="ecarts"></div>
 </section>
 
@@ -96,11 +124,10 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <div class="bandeau"><label>Version : <select id="choixSeances"></select></label></div>
 <div id="seances"></div>
 </section></div>
-<div class="vue" id="v3" hidden><section><h2>Compléter le fonds : les associations qui manquent</h2>
-<p class="mute">Pour remplir le tableau des notions, pas pour lire une version. Chaque notion de Salençon (et H.1 à H.4) avec le ou les modules qui la couvrent ; <b style="color:#a11">en rouge</b>, celles qui ne sont rattachées à aucun module. En dessous, les approches et variantes qui attendent leurs sous-sections.</p>
-<div id="notions"></div>
-<h3>Approches et variantes à compléter</h3>
-<div id="choix"></div>
+<div class="vue" id="v3" hidden><section><h2>Travailler sur le fonds</h2>
+<p class="mute">Ici, tu travailles sur le fonds, sans choisir de version. Les versions ne changent que si tu le demandes, sauf quand tu rattaches une notion : le statut des modules concernés se recalcule. Ce que tu écris va dans un fichier à part, que l'import de la carte ne touche pas.</p>
+<div class="sous" id="fSous"><button data-st="objectifs">Objectifs</button><button data-st="modules">Modules</button><button data-st="notions">Notions</button><button data-st="approches">Approches et variantes</button></div>
+<div id="fMessage"></div><div id="fZone"></div>
 </section>
 
 <section><details class="sig"><summary id="sig-titre">Signalements de l'import</summary><ul id="sig"></ul></details></section></div>
@@ -121,9 +148,23 @@ document.addEventListener("click",e=>{const a=e.target.closest("a[data-onglet]")
 const COURS=PARAMS.get("cours")||"";
 $("b-export").onclick=async()=>{$("b-export").disabled=true;dire("Export en cours…");const r=await api("/api/trame/exporter",{cours:COURS});$("b-export").disabled=false;
  if(!r.ok)return dire(r.message||"Export impossible.",true);dire("Écrit : "+r.chemin);const o=await api("/api/ouvrir",{chemin:r.chemin});if(!o.ok)dire("Écrit : "+r.chemin+" (ouverture impossible : "+(o.message||"")+")",true)};
+// un cours sans trame : classeur modèle, puis import
+async function depart(message){const x=await api("/api/trame/depart",{cours:COURS});
+ if(!x.ok||x.trame)return dire(x.ok?message||"Lecture impossible.":x.message,true);
+ const e=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ $("titre").textContent="Trame du cours "+COURS;$("sous").textContent="pas encore de trame";$("b-export").hidden=true;document.querySelector("nav.onglets").style.display="none";
+ document.querySelectorAll(".vue").forEach(v=>v.hidden=true);let b=$("depart");if(!b){b=document.createElement("section");b.id="depart";document.querySelector("main").append(b)}
+ b.innerHTML=`<h2>Démarrer la trame</h2><p><b>1.</b> Remplir le classeur : les cadres (une ligne par version du cours), les modules, les objectifs. Le premier onglet explique comment.</p>
+  <p><button id="dpModele">Créer le classeur modèle</button></p>
+  <p><b>2.</b> L'enregistrer dans Excel, puis l'importer.</p><p>${x.classeurs.length?`<select id="dpFichier">${x.classeurs.map(f=>`<option>${e(f)}</option>`).join("")}</select> <button id="dpOuvrir">Ouvrir</button> <button id="dpImporter">Importer</button>`:'<span class="mute">Aucun classeur dans le dossier de ce cours.</span>'}</p><div id="dpMessage"></div>`;
+ const M=t=>$("dpMessage").innerHTML=t?`<div class="note">${e(t)}</div>`:"";
+ const ouvrir=async c=>{const o=await api("/api/ouvrir",{chemin:c});if(!o.ok)M("Écrit : "+c+". Ouvre-le depuis ce dossier.")};
+ $("dpModele").onclick=async()=>{const y=await api("/api/trame/depart",{cours:COURS,action:"modele"});if(!y.ok)return M(y.message);await depart();ouvrir(y.chemin)};
+ if($("dpImporter")){$("dpOuvrir").onclick=()=>ouvrir(x.dossier+"/"+$("dpFichier").value);
+  $("dpImporter").onclick=async()=>{M("Import en cours…");const y=await api("/api/trame/depart",{cours:COURS,action:"importer",fichier:$("dpFichier").value});if(!y.ok)return M(y.message);location.reload()}}}
 (async()=>{if(!COURS)return dire("Aucun cours indiqué : ouvrez la trame depuis l'écran Cours de l'atelier.",true);
- const D=await api("/api/trame?cours="+encodeURIComponent(COURS));if(!D.ok)return dire(D.message||"Lecture impossible.",true);
- $("titre").textContent="Trame du cours "+COURS;$("sous").textContent="Lecture seule · "+D.dossier+(D.origine?" · "+D.origine:"");document.title="Trame "+COURS+" — TrameForge";
+ const D=await api("/api/trame?cours="+encodeURIComponent(COURS));if(!D.ok)return depart(D.message);
+ $("titre").textContent="Trame du cours "+COURS;$("sous").textContent=""+D.dossier+(D.origine?" · "+D.origine:"");document.title="Trame "+COURS+" — TrameForge";
  D.versions.forEach(v=>v.cadre.charge=v.cadre.charge_h);
  $("sig-titre").textContent=`Signalements de l'import (${D.signalements.length})`;$("sig").replaceChildren(...D.signalements.map(t=>{const li=document.createElement("li");li.textContent=t;return li}));
  demarrer(D)})();
@@ -155,18 +196,41 @@ mods.forEach(m=>{m.liens={};const rap=new Set();String(m.rappel||"").split(";").
 const sel=document.getElementById("choixVersion");
 D.versions.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v.titre;if(i===0)o.selected=true;sel.appendChild(o)});
 const present=s=>s&&s!=="impasse";
-function precedente(v){const a=String(v.cadre.avant||"");return D.versions.filter(w=>w!==v&&!w.derive_de&&a&&a.split(/[;,]| ou |\(/).some(x=>x.trim()&&w.titre.includes(x.trim())))}
+function precedente(v){return D.versions.filter(w=>(v.precedentes||[]).includes(w.id))}
+// ce que chaque choix entraîne, d'après la trame : des faits, sans verdict
+const nomModule=m=>{const x=[...mods,...(D.introduction?[D.introduction]:[])].find(y=>y.id===m);return x?`${x.num} ${esc(x.titre)}`:esc(m)};
+const appuisTexte=a=>a.map(y=>y.outil?`${y.suffit?nomModule(y.module):`<b style="color:#d22">${nomModule(y.module)} (il manque)</b>`} <span class="q">outil : ${esc(y.outil)}</span>`:y.suffit?nomModule(y.module):`<b style="color:#d22">${nomModule(y.module)} (il manque${y.condition?" : "+esc(y.condition):""})</b>`).join(" ; ");
+const blocChoix=(x,plus="")=>{const f=[];
+  const garde=x.sens.startsWith("réduit")&&x.vers==="impasse"?Object.entries(x.vers_sauf||{}).filter(([,t])=>t!=="impasse"&&t!=="vide"):[];
+  if(garde.length)f.push(`En garde quand même : ${garde.map(([r,t])=>`${esc(r)} (${esc(t)})`).join(", ")}`);
+  if(x.objectifs.length)f.push(`${x.exigible[0]?"Ne sont plus exigibles":"Deviennent exigibles"} : ${x.objectifs.map(o=>`<span title="${esc(o.texte)}">${esc(o.id.slice(4).replace(/^0/,"").replace(".0","."))}</span>`).join(", ")}`);
+  if(x.ici.length)f.push(`S'appuient dessus dans cette version : ${appuisTexte(x.ici)}`);
+  x.suite.filter(s=>s.appuis.length).forEach(s=>f.push(`S'appuient dessus dans ${esc(s.version)}${s.refait?" (qui le traite aussi)":""} : ${appuisTexte(s.appuis)}`));
+  if(!x.ici.length&&!x.suite.some(s=>s.appuis.length))f.push("Aucun module de cette version ni de la suite ne s'appuie dessus, d'après le fonds");
+  const r=x.exercices.rendus;if(r.length)f.push(`<details><summary>${r.length} exercice${r.length>1?"s":""} du réservoir écarté${r.length>1?"s":""} par ce seul choix</summary>${r.map(e=>`${esc(e.titre)} <span class="q">(${esc(e.type)})</span>`).join("<br>")}</details>`);
+  if(x.usages)f.push(`Sert ensuite à : ${esc(x.usages)}`);
+  if(x.remarques)f.push(`Remarque du fonds : ${esc(x.remarques)}`);
+  if(x.a_verifier.length)f.push(`<b style="color:#d22">À vérifier</b> : ${x.a_verifier.map(a=>`${esc(a.ref)} est ${a.statut==="absente"?"absente":"en "+esc(a.statut)} mais a un support (${esc(a.support)})`).join(" ; ")}`);
+  if(x.puiser.length||x.ressources.length)f.push(`Où puiser : ${[...x.puiser.map(esc),...x.ressources.map(t=>`<i>${esc(t)}</i>`)].join(" ; ")}`);
+  return `<div class="ex"><b>${nomModule(x.module)}</b> <span class="q">· ${esc(x.sens)}</span>${plus}${f.map(t=>`<div class="det">${t}</div>`).join("")}</div>`};
+function examen(v){const l=v.choix||[];if(!l.some(x=>x.sens!=="traité autrement"))return "";
+ return `<div class="sea"><h3>Ce que chaque choix entraîne</h3><p class="mute">Des faits tirés de la trame, sans verdict. En rouge, ce qui manque plus loin. Un prérequis peut aussi être trop fort ou absent dans le fonds : c'est alors le fonds qu'il faut corriger.</p>${l.map(x=>blocChoix(x)).join("")}</div>`}
 // ce qui change par rapport à la version de départ, regroupé par changement et par raison
 function ecarts(v){const box=document.getElementById("ecarts"),l=v.ecarts||[];const base=D.versions.find(w=>w.id===v.depart);if(!base){box.innerHTML="";return}
  if(!l.length){box.innerHTML=`<div class="sea"><b>Par rapport à ${esc(base.titre)}</b> : aucun statut ne change.</div>`;return}
  const g=new Map();l.forEach(x=>{const k=JSON.stringify([x.de,x.vers,x.raison]);if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
  const st=s=>s?`<span title="${esc(s)}" style="white-space:nowrap"><i class="pastille" style="background:${fond(s)};margin-right:5px"></i>${esc(s)}</span>`:"<i>absente</i>";
  const sans=l.filter(x=>!x.raison).length;
- box.innerHTML=`<div class="sea"><h3>Ce qui change par rapport à ${esc(base.titre)}</h3><p class="mute">${l.length} notions changent de statut${sans?`, dont <b>${sans} sans raison écrite</b>`:""}.</p>`
-  +[...g.values()].map(n=>`<div class="ex"><b>${st(n[0].de)} → ${st(n[0].vers)}</b> <span class="q">· ${n.length}</span><div>${n.map(x=>`${esc(x.ref)} ${esc(x.titre||"")}`).join(" ; ")}</div><div class="det">${n[0].raison?esc(n[0].raison):"raison à écrire"}</div></div>`).join("")+`</div>`}
+ box.innerHTML=`<div class="sea"><h3>Ce qui change par rapport à ${esc(base.titre)}</h3><p class="mute">${l.length} ${l.length>1?"changements de statut":"changement de statut"}${sans&&sans<l.length?`, dont ${sans} sans raison notée`:""}.</p>`
+  +[...g.values()].map(n=>`<div class="ex"><b>${st(n[0].de)} → ${st(n[0].vers)}</b> <span class="q">· ${n.length}</span><div>${n.map(x=>`${esc(x.ref)} ${esc(x.titre||"")}`).join(" ; ")}</div>${n[0].raison?`<div class="det">${esc(n[0].raison)}</div>`:""}</div>`).join("")+`</div>`+examen(v)}
+// l'introduction générale, à part ou au début d'un module ; puis ce qui a été décidé par-dessus la carte
+function entete(v){const o=D.introduction,i=v.introduction,l=v.decisions||[],obj=D.objectifs.filter(x=>x.module==="m00");
+ document.getElementById("entete").innerHTML=(o&&i?`<div class="sea"><b>0 ${esc(o.titre)}</b> <span class="q">(${i.dans?"au début du module "+byId[i.dans].num:"à part, avant le premier module"} ; ${esc(i.statut)}${o.etat?" ; "+esc(o.etat):""})</span>${o.remarques?`<div class="det">${esc(o.remarques)}</div>`:""}${obj.length?`<details><summary>${obj.length} objectifs</summary>${obj.map(x=>`<div class="det">${esc(x.id)} · ${esc(x.texte)}</div>`).join("")}</details>`:""}</div>`:"")
+  +((v.a_rappeler||[]).length?`<div class="sea"><b>À rappeler d'un cours précédent</b>${v.a_rappeler.map(x=>`<div class="det">${esc(x.objectif)}${x.quand?" : "+esc(x.quand):""}</div>`).join("")}</div>`:"")
+  +(l.length?`<div class="sea"><b>Décidé après l'import de la carte</b>${l.map(x=>`<div class="det">${x.cible.map(r=>byId[r]?nomModule(r):esc(r)).join(", ")} : ${esc(x.vers||"")}${x.sauf?`, sauf ${Object.entries(x.sauf).map(([r,t])=>`${esc(r)} « ${esc(t)} »`).join(", ")}`:""}${x.raison?` · ${esc(x.raison)}`:""}</div>`).join("")}</div>`:"")}
 function dessine(){
- const v=D.versions[sel.value];const c=v.cadre;const prev=precedente(v);ecarts(v);
- document.getElementById("cadre").innerHTML=`<b>${esc(c.ecole||"")}</b> · ${c.seances??"?"} séances · ${c.ects??"?"} ECTS · charge ${c.charge??"?"} h`+(c.avant?` · fait suite à ${esc(c.avant)}`:"")+(c.apres?` · suivi de ${esc(c.apres)}`:"");
+ const v=D.versions[sel.value];const c=v.cadre;const mv=document.getElementById("modifierVersion");mv.hidden=v.ecrit_par!=="Trame du cours";mv.dataset.v=v.id;const prev=precedente(v);const cd=document.getElementById("choixDepart");cd.innerHTML=`<option value="">${v.depart?"sa version de départ":"—"}</option>`+D.versions.filter(w=>w!==v).map(w=>`<option value="${esc(w.id)}">${esc(w.titre)}</option>`).join("");cd.onchange=async()=>{if(!cd.value)return ecarts(v);const x=await api("/api/trame/confronter",{cours:D.cours,version:v.id,depart:cd.value});if(sel.value!=D.versions.indexOf(v))return;x.ok?ecarts(x.version):document.getElementById("ecarts").textContent=x.message};ecarts(v);entete(v);
+ document.getElementById("cadre").innerHTML=`${c.ecole?`<b>${esc(c.ecole)}</b> · `:""}${c.seances??"?"} séances · ${c.ects??"?"} ECTS${c.charge!=null?` · charge ${c.charge} h`:""}${c.volume_seances_h!=null&&c.seances?` · ${(c.seances*(c.cours_par_seance_h||0)).toLocaleString("fr")} h de cours + ${(c.seances*(c.td_par_seance_h||0)).toLocaleString("fr")} h de TD`:""}`+(c.avant?` · fait suite à ${esc(c.avant)}`:"")+(c.apres?` · suivi de ${esc(c.apres)}`:"");
  const cnt={};Object.values(v.modules).forEach(e=>cnt[e.statut]=(cnt[e.statut]||0)+1);
  const b=document.getElementById("barre");b.innerHTML="";ORDRE.forEach(s=>{if(cnt[s]){const e=document.createElement("div");e.style.cssText=`flex:${cnt[s]};background:${fond(s)}`;e.title=`${s} : ${cnt[s]}`;b.appendChild(e)}});
  const hors=mods.length-Object.keys(v.modules).length;
@@ -269,7 +333,7 @@ sel.addEventListener("change",dessine);dessine();
   ${e.couvert_par&&e.couvert_par.length?`<div class="det">ce que le cours ne traite pas est fourni par ${e.couvert_par.map(esc).join(" ; ")}</div>`:""}
   ${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`;
  // ce qu'une version dérivée ajoute : ressources, exercices en autonomie, quiz
- const SORTE={"rappel":"Rappels faits en TD, à écrire proprement","déclinaison":"Notions survolées, à décliner sur les trois regards","approfondissement":"Approfondissements","déjà prêt":"Déjà prêt"};
+ const SORTE={"capsule":"Capsules à voir avant la séance","rappel":"Rappels faits en TD, à écrire proprement","déclinaison":"Notions survolées, à décliner sur les trois regards","approfondissement":"Approfondissements","déjà prêt":"Déjà prêt"};
  const nomObj=l=>(l||[]).map(o=>esc(nomRef(o))).join(", ");
  const ressource=x=>`<div class="ex auto"><b>${esc(x.titre)}</b><span class="role">${esc(x.seance||"")}, ${esc(x.moment||"")}${x.exigible?"":" · hors examen"}</span>
   <div>${esc(x.comble||"")}</div>${x.regards?["phil","meriem","mathis"].filter(k=>x.regards[k]).map(k=>`<div class="reg"><b>${{phil:"Phil",meriem:"Mériem",mathis:"Mathis"}[k]}</b> : ${esc(x.regards[k])}</div>`).join(""):""}
@@ -277,24 +341,34 @@ sel.addEventListener("change",dessine);dessine();
  const autonomie=(v,s)=>{const q=(v.quiz||[]).filter(x=>x.seance===s.id),r=(v.ressources||[]).filter(x=>x.seance===s.id);
   if(!s.autonomie.length&&!q.length&&!r.length)return"";
   return `<div style="margin-top:8px"><b style="font-size:12px;color:var(--mute);text-transform:uppercase">En autonomie</b>`
-   +(r.length?`<div class="det" style="font-size:13px">À lire : ${r.map(x=>esc(x.titre)+" ("+esc(x.moment)+")").join(" ; ")}</div>`:"")
+   +(r.length?`<div class="det" style="font-size:13px">À voir ou à lire : ${r.map(x=>esc(x.titre)+" ("+esc(x.moment)+")").join(" ; ")}</div>`:"")
    +q.map(x=>`<div class="det" style="font-size:13px">Quiz ${esc(x.moment)} la séance : objectifs ${nomObj(x.objectifs)} (${esc(x.etat)})</div>`).join("")
    +s.autonomie.map(e=>`<div class="ex auto${e.manque.length||e.inconnu?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${e.questions?"questions "+e.questions.map(esc).join(", "):"tout"}</span><span class="role">${esc(e.place)}</span>${e.pourquoi?`<div>${esc(e.pourquoi)}</div>`:""}${e.inconnu?'<div class="mq">exercice inconnu dans le fonds</div>':""}${e.manque.length?`<div class="mq">manque : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}</div>`).join("")+`</div>`};
  const ajouts=v=>{const l=v.ressources||[];if(!l.length)return"";const base=D.versions.find(w=>w.id===v.derive_de);
   return `<div class="sea" id="ajouts"><h3>Ce que cette version ajoute${base?" à "+esc(base.titre):""}</h3><p class="mute">${v.ecarts.length?"":"Le cours, les TD et les statuts ne changent pas."}${v.etat?" État : "+esc(v.etat)+".":""}</p>`
-   +Object.keys(SORTE).map(k=>{const g=l.filter(x=>x.sorte===k);return g.length?`<details><summary><b>${SORTE[k]}</b> <span class="mute">— ${g.length}</span></summary>${g.map(ressource).join("")}</details>`:""}).join("")+`</div>`};
+   +[...new Set([...Object.keys(SORTE),...l.map(x=>x.sorte)])].map(k=>{const g=l.filter(x=>x.sorte===k);return g.length?`<details><summary><b>${esc(SORTE[k]||k)}</b> <span class="mute">— ${g.length}</span></summary>${g.map(ressource).join("")}</details>`:""}).join("")+`</div>`};
  const sansEx=v=>{const l=v.sans_exercice||[];if(!l.length)return"";const q=l.filter(o=>o.quiz).length,k=l.filter(o=>o.limite).length;const dt=[q?q+" visés par un quiz":"",k?k+" en limite connue":""].filter(Boolean).join(", ");
   return `<details class="note"><summary><b>${l.length} objectifs du cours qu'aucun exercice placé ne travaille</b>${dt?` (dont ${dt})`:""}</summary>${l.map(o=>`${esc(o.id.slice(4))} ${esc(o.texte)}${o.quiz?" — <i>quiz</i>":""}${o.limite?" — <i>limite connue</i>":""}`).join("<br>")}</details>`};
+ // ce qui peut venir d'une autre version : tel quel, à adapter, à écrire, hors programme
+ const USAGE=[["tel quel","Sert tel quel"],["à adapter","À adapter"],["à écrire","À écrire"],["hors programme","Hors programme : à écarter, ou en approfondissement"]];
+ const reemploi=v=>{const r=v.reemploi;if(!r)return"";
+  const lig=x=>`<div class="ex${x.alertes.length?" manque":""}"><b>${esc(x.titre)}</b><span class="role">${esc(x.sorte)}${x.hors_examen&&x.usage!=="hors programme"?" · hors examen":""}</span>${x.adaptation||x.pourquoi?`<div>${esc(x.adaptation||x.pourquoi)}</div>`:""}<div class="det">objectifs ${nomObj(x.objectifs)}${x.ou?" — "+esc(x.ou):""}</div>${x.alertes.map(a=>`<div class="mq">à vérifier : ${esc(a)}</div>`).join("")}</div>`;
+  const sans=r.couverture.filter(o=>!o.sortes.length);
+  return `<div class="sea" id="reemploi"><h3>Ce que ${esc(r.source||"une autre version")} peut apporter</h3><p class="mute">${esc(r.etat||"")}. ${esc(r.note||"")}</p>`
+   +(sans.length?`<p class="note"><b>Objectifs au programme sans aucune ressource à reprendre</b><br>${sans.map(o=>esc(o.id.slice(4))+" "+esc(o.texte)).join("<br>")}</p>`:"")
+   +r.seances.map(s=>{const l=r.ressources.filter(x=>x.seance===s.id);
+    return `<details><summary><b>${esc(s.id)} — ${esc(s.titre)}</b> <span class="mute">${USAGE.map(([k])=>`${l.filter(x=>x.usage===k).length} ${k}`).join(" · ")}</span></summary>${s.contexte?`<p class="mute">${esc(s.contexte)}</p>`:""}`
+     +USAGE.map(([k,t])=>{const g=l.filter(x=>x.usage===k);return g.length?`<div style="margin-top:10px"><b>${t}</b>${g.map(lig).join("")}</div>`:""}).join("")+`</details>`}).join("")+`</div>`};
  function seancesDessine(){const v=avec[sel2.value];if(!v)return;
   const hs=v.hors_seance||[];
-  const horsTxt=hs.length?`<div class="sea"><h3>Hors séance : le réservoir des sujets</h3><p class="mute">Exercices du fonds qu'aucune séance de cette version ne place (sujets d'examen, rattrapages, oraux, exercices du Salençon). En rouge, ce qui demande un module ou un objectif que la version ne traite pas. Le réservoir montre ce qui <i>pourrait</i> être donné, pas ce qui l'a été : un exercice qui n'est pas en rouge est utilisable avec ce que la version enseigne (pour renouveler les exercices, en ajouter en autonomie, ou construire un examen).</p>
+  const horsTxt=hs.length?`<div class="sea"><h3>Hors séance : le réservoir des sujets</h3><p class="mute">Exercices du fonds qu'aucune séance de cette version ne place (sujets d'examen, rattrapages, oraux, exercices du livre). En rouge, ce qui demande un module ou un objectif que la version ne traite pas. Le réservoir montre ce qui <i>pourrait</i> être donné, pas ce qui l'a été : un exercice qui n'est pas en rouge est utilisable avec ce que la version enseigne (pour renouveler les exercices, en ajouter en autonomie, ou construire un examen).</p>
    <div class="hsBarre">Ranger par <select id="hsTri"><option value="type">type de sujet</option><option value="module">module principal</option><option value="source">source</option></select>
    Afficher <select id="hsFiltre"><option value="tous">tout</option><option value="ok">seulement ce qui est utilisable</option><option value="manque">seulement ce qui manque (rouge)</option></select>
    <input id="hsCherche" type="search" placeholder="chercher (titre, module, note…)"> <button type="button" id="hsTout">tout déplier</button> <span id="hsCompte" class="mute"></span></div>
    <div id="hsListe"></div></div>`:"";
   const lim=(v.limites||[]).length?`<p class="note"><b>Limites connues de cette version</b><br>${v.limites.map(t=>{const o=/^(obj-[\d.]+|m\d+)/.exec(t),x=o&&(v.ressources||[]).find(y=>(y.porte||[]).some(r=>r===o[0]||modDe(r)===o[0]));return esc(t)+(x?`<br><b>→ comblée par « ${esc(x.titre)} »</b> (${esc(x.etat)})`:"")}).join("<br>")}</p>`:"";
-  if(!(v.seances||[]).length){zone.innerHTML=lim+`<p class="mute">Cette version n'a pas encore ses séances (elles s'écrivent dans <code>trame/complements/${esc(v.id)}.yaml</code>).</p>`+horsTxt}
-  else zone.innerHTML=lim+sansEx(v)+ajouts(v)+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div>${autonomie(v,s)}</div>`).join("")+horsTxt;
+  if(!(v.seances||[]).length){zone.innerHTML=lim+`<p class="mute">Cette version n'a pas encore ses séances (elles s'écrivent dans <code>trame/complements/${esc(v.id)}.yaml</code>).</p>`+reemploi(v)+horsTxt}
+  else zone.innerHTML=lim+sansEx(v)+ajouts(v)+reemploi(v)+v.seances.map(s=>`<div class="sea"><h3>${esc(s.id)} — ${esc(s.titre||"")}</h3>${s.note?`<p class="note">${esc(s.note)}</p>`:""}<div class="cols"><div><b>Socle</b>${s.socle.map(e=>carte(e,false)).join("")||'<p class="mute">—</p>'}</div><div><b>Réservoir</b>${s.reservoir.map(e=>carte(e,true)).join("")||'<p class="mute">rien : tout est au socle</p>'}</div></div>${autonomie(v,s)}</div>`).join("")+horsTxt;
   if(!hs.length)return;
   ["hsTri","hsFiltre"].forEach(k=>{document.getElementById(k).value=HS[k];document.getElementById(k).addEventListener("change",e=>{HS[k]=e.target.value;hsDessine(hs)})});
   const q=document.getElementById("hsCherche");q.value=HS.q;q.addEventListener("input",()=>{HS.q=q.value;hsDessine(hs)});
@@ -318,12 +392,15 @@ sel.addEventListener("change",dessine);dessine();
    return `<details${ouvert?" open":""}><summary><b>${esc(G.t)}</b> <span class="mute">— ${G.l.length}${r?`, dont <span style="color:#d62828">${r} en rouge</span>`:""}</span></summary>`+G.l.map(e=>`<div class="ex res${e.manque.length?" manque":""}"><b>${esc(e.titre)}</b> <span class="q">· ${esc(e.source||"")}</span><div class="det">requiert : ${(e.requiert||[]).map(r=>esc(nomRef(r))).join(" ; ")||"rien"}</div>${e.manque.length?`<div class="mq">manque dans cette version : ${e.manque.map(r=>esc(nomRef(r))).join(" ; ")}</div>`:""}${e.note?`<div class="det">${esc(e.note)}</div>`:""}</div>`).join("")+`</details>`}).join("")||'<p class="mute">Rien ne correspond.</p>'}
  sel2.addEventListener("change",seancesDessine);seancesDessine();}
 // matrice
-const GROUPES=[[1,2,"Outils"],[3,10,"Cinématique et conservation de la masse"],[11,19,"Efforts et contraintes"],[20,22,"Thermodynamique et comportement"],[23,26,"Élasticité"],[27,30,"Structures et ouverture"]];
+// parties du cours ; un module sans partie (ajouté depuis, par exemple) reste visible à la fin
+const GROUPES=(D.parties||[]).map(p=>[p.titre,mods.filter(m=>p.modules.includes(m.id))]).filter(g=>g[1].length);
+{const l=mods.filter(m=>!GROUPES.some(g=>g[1].includes(m)));if(l.length)GROUPES.push([GROUPES.length?"Autres modules":"",l])}
 const tb=document.getElementById("matrice");let h=`<tr><th></th>`+D.versions.map((v,i)=>`<th class="v" data-i="${i}" style="cursor:pointer">${esc(v.titre)}</th>`).join("")+`</tr>`;
-GROUPES.forEach(([a,b,n])=>{h+=`<tr class="groupe"><td colspan="${D.versions.length+1}">${esc(n)}</td></tr>`;
- mods.filter(m=>m.num>=a&&m.num<=b).forEach(m=>{h+=`<tr><td class="m">${m.num}. ${esc(m.titre.length>44?m.titre.slice(0,43)+"…":m.titre)}${m.appr.length||m.vari.length?' <span class="choix">⇄</span>':""}</td>`;
-  D.versions.forEach(v=>{const e=v.modules[m.id];const st=e?e.statut:null;
-   h+=`<td class="c${e&&e.sauf?" coin":""}" title="${esc(v.titre)} — ${esc(m.titre)} : ${esc(st||"hors de cette version")}${e&&e.sauf?" (avec exceptions : "+esc(Object.entries(e.sauf).map(([k,x])=>k+" "+x).join(", "))+")":""}" style="background:${st?fond(st):"#fff"};color:${st?(ST[st].r?"#1d2433":ST[st].t):"#333"};${st?"":"box-shadow:inset 0 0 0 1px #e3e7ee"}">${st?`<span style="${ST[st].r?"background:#fff;border-radius:3px;padding:0 2px":""}">${ST[st].a}</span>`:""}${e&&e.sauf?`<span class="bandes">${Object.values(e.sauf).filter(x=>ST[x]).map(x=>`<i style="background:${ST[x].c}" title="${esc(x)}"></i>`).join("")}</span>`:""}</td>`});
+if(D.introduction)GROUPES.unshift(["Avant le premier module, ou au début de l'un d'eux",[D.introduction]]);
+GROUPES.forEach(([n,l])=>{if(n)h+=`<tr class="groupe"><td colspan="${D.versions.length+1}">${esc(n)}</td></tr>`;
+ l.forEach(m=>{h+=`<tr><td class="m">${m.num}. ${esc(m.titre.length>44?m.titre.slice(0,43)+"…":m.titre)}${m.appr.length||m.vari.length?' <span class="choix">⇄</span>':""}</td>`;
+  D.versions.forEach(v=>{const e=m.id==="m00"?v.introduction:v.modules[m.id];const st=e?e.statut:null;
+   h+=`<td class="c${e&&e.sauf?" coin":""}" title="${esc(v.titre)} — ${esc(m.titre)} : ${esc(st||"hors de cette version")}${e&&e.dans?", au début du module "+byId[e.dans].num:""}${e&&e.sauf?" (avec exceptions : "+esc(Object.entries(e.sauf).map(([k,x])=>k+" "+x).join(", "))+")":""}" style="background:${st?fond(st):"#fff"};color:${st?(ST[st].r?"#1d2433":ST[st].t):"#333"};${st?"":"box-shadow:inset 0 0 0 1px #e3e7ee"}">${st?`<span style="${ST[st].r?"background:#fff;border-radius:3px;padding:0 2px":""}">${ST[st].a}</span>`:""}${e&&e.sauf?`<span class="bandes">${Object.values(e.sauf).filter(x=>ST[x]).map(x=>`<i style="background:${ST[x].c}" title="${esc(x)}"></i>`).join("")}</span>`:""}</td>`});
   h+=`</tr>`})});
 tb.innerHTML=h;
 let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()=>{const i=+t.dataset.i;pick=pick.includes(i)?pick.filter(x=>x!==i):[...pick,i].slice(-2);
@@ -333,13 +410,303 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  mods.forEach(m=>{const a=A.modules[m.id]?.statut||"hors de la version",b=B.modules[m.id]?.statut||"hors de la version";if(a!==b)(ch[a+" → "+b]=ch[a+" → "+b]||[]).push(m.num)});
  const l=Object.entries(ch).sort((x,y)=>y[1].length-x[1].length);
  out.innerHTML=`<b>${esc(A.titre)} → ${esc(B.titre)}</b> : ${l.length?"":"aucun changement au niveau des modules"}<ul style="margin:6px 0 0">`+l.map(([k,n])=>`<li>${esc(k)} : modules ${n.join(", ")}</li>`).join("")+`</ul>`}));
-// vue 3
-(()=>{const box=document.getElementById("notions");const par={};D.notions.forEach(n=>{const k=n.ref.startsWith("Annexe")?"Annexes":n.ref.startsWith("H.")?"Hors Salençon":n.ref.split(".")[0];(par[k]=par[k]||[]).push(n)});
- let h="";Object.entries(par).forEach(([k,l])=>{h+=`<div class="chap"><b>${esc(k)}</b>`+l.map(n=>`<span class="notion${n.mods.length?"":" libre"}" title="${esc(n.titre)}${n.ns?" — "+n.ns+" sous-sections":""}">${esc(n.ref)} <i>${n.mods.length?esc(n.mods.map(x=>x==="histoire"?"hist.":x).join(", ")):"aucun module"}</i></span>`).join("")+`</div>`});
- const libres=D.notions.filter(n=>!n.mods.length).length;
- box.innerHTML=`<p class="chiffre"><b>${D.notions.length-libres}</b> notions rattachées · <b style="color:#a11">${libres}</b> sans module</p>`+h;
- document.getElementById("choix").innerHTML=`<table class="matrice"><tr><td class="m"><b>Module</b></td><td class="m"><b>Type</b></td><td class="m"><b>Chemin</b></td><td class="m"><b>Objectifs</b></td><td class="m"><b>Sous-sections</b></td></tr>`+
-  D.choix.map(c=>`<tr><td class="m">${esc(c.module)}</td><td class="m">${esc(c.type)}</td><td class="m">${esc(c.nom)}</td><td class="m">${c.nobj||'<span style="color:#a11">aucun</span>'}</td><td class="m">${c.nnot?`<span class="fait">${c.nnot}</span>`:'<span style="color:#a11">à attribuer</span>'}</td></tr>`).join("")+`</table>`})();
+// compléter le fonds : on y travaille sans choisir de version
+(()=>{const $=id=>document.getElementById(id),M=t=>$("fMessage").innerHTML=t?`<div class="note">${esc(t)}</div>`:"";
+ const S={st:"objectifs",fm:"",fq:"",ouvert:"",genre:"approches",cm:"",par:"module",cn:""};
+ // l'introduction générale est le module 0 ; un module à faire n'a qu'un nom (valeur « ar:nom » dans les listes)
+ const intro=D.introduction,tous=[...(intro?[intro]:[]),...mods],B=Object.fromEntries(tous.map(m=>[m.id,m])),prevus=D.prevus||[];
+ const nomM=m=>`${m.num} ${m.titre}`,E=(v,mid)=>mid==="m00"?v.introduction:v.modules[mid];
+ try{Object.assign(S,JSON.parse(sessionStorage.getItem("trame-fonds")||"{}"));const o=sessionStorage.getItem("trame-ajout");if(o){sessionStorage.removeItem("trame-ajout");M(o)}}catch(e){}
+ const garder=()=>{try{sessionStorage.setItem("trame-fonds",JSON.stringify(S))}catch(e){}};garder();
+ async function agir(corps,fait){const x=await api("/api/trame/completer",{cours:D.cours,...corps});if(!x.ok){M(x.message);$("fMessage").scrollIntoView({block:"nearest"});return}
+  if(x.id&&["objectif","module","notion"].includes(corps.action))S.ouvert=x.id;if(corps.action==="prevu")S.ouvert="";if(corps.action==="transverse")S.cn=x.id;garder();
+  try{sessionStorage.setItem("trame-onglet","v3");sessionStorage.setItem("trame-ajout",typeof fait==="function"?fait(x):fait)}catch(e){}location.reload()}
+ const val=k=>{const e=document.querySelector(`#fZone [data-c="${k}"]`);return e?(e.type==="checkbox"?e.checked:e.value):undefined};
+ const coches=k=>[...document.querySelectorAll(`#fZone [data-l="${k}"]:checked`)].map(e=>e.value);
+ const optMod=(v,sans,l=mods)=>`<option value="">${sans}</option>`+l.map(m=>`<option value="${m.id}"${m.id===v?" selected":""}>${esc(nomM(m))}</option>`).join("");
+ const optTout=(v,p,sans)=>optMod(v,sans,tous)+(prevus.length?`<optgroup label="Modules à faire">${prevus.map(x=>`<option value="ar:${esc(x.nom)}"${x.nom===p?" selected":""}>${esc(x.nom)}</option>`).join("")}</optgroup>`:"");
+ const ou=v=>(v||"").startsWith("ar:")?{module:null,prevu:v.slice(3)}:{module:v||null,prevu:null};
+ const titreV=id=>(D.versions.find(v=>v.id===id)||{titre:id}).titre;
+ const champ=(k,nom,v,plus="")=>`<label>${nom}<br><input type="text" data-c="${k}" value="${esc(v||"")}" ${plus}></label>`;
+ const ajout=id=>(D.ajouts||[]).find(a=>a.id===id);
 
+ // ce que chaque version fait d'un objectif ou d'un module ; seuls les ajouts se règlent ici
+ function versions(id,module,genre){const a=ajout(id),l=D.versions.filter(v=>genre==="module"||E(v,module)),place=id==="m00";
+  if(genre==="objectif"&&!module)return `<p class="mute">Aucune version ne peut le prendre tant qu'il n'a pas de module.</p>`;
+  if(!l.length)return `<p class="mute">${genre==="module"?"Ce cours n'a pas encore de version.":"Aucune version ne contient ce module. Ajoute-le à une version dans « Modules » ou dans « Préparer un choix »."}</p>`;
+  return `<table class="simple"><tr><th>Version</th><th>Ce qu'elle en fait</th>${place?"<th>Place</th>":""}${a?"<th>Changer le statut</th>":genre==="module"?"<th></th>":""}</tr>`+l.map(v=>{const e=E(v,module||id);
+   const non=!e||(e.non_retenus||[]).includes(id),propre=e&&genre==="objectif"?(e.sauf||{})[id]:null,st=non?"":(propre||e.statut);
+   const base=v.derive_de&&!(a&&v.id in a.retenu_par)?` <span class="mute">(comme ${esc(titreV(v.derive_de))})</span>`:"";
+   return `<tr><td>${esc(v.titre)}</td><td>${non?"pas à son programme":`<i class="pastille" style="background:${fond(st)};margin-right:5px;vertical-align:middle"></i>${esc(st)}${genre==="objectif"&&!propre?", comme le module":""}`}${base}</td>`
+    +(place?`<td>${e?`<select data-place="${esc(v.id)}">${optMod(e.dans,"à part, en tête du cours",mods.filter(m=>v.modules[m.id])).replace(/>(\d+ )/g,">au début du module $1")}</select>`:""}</td>`:"")
+    +(a?`<td><select data-ret="${esc(id)}" data-v="${esc(v.id)}"><option value="?">—</option>${genre==="objectif"||(e&&e.dans)?`<option value="">comme le module</option>`:""}${ORDRE.map(t=>`<option>${esc(t)}</option>`).join("")}${non?"":`<option value="non">pas à son programme</option>`}</select></td>`:genre==="module"?`<td><button data-preparer="${esc(v.id)}" data-m="${esc(id)}">Préparer un choix</button></td>`:"")+`</tr>`}).join("")+`</table>`
+   +`<p class="mute">${genre==="objectif"?(a?"":"Pour changer le statut du module, passe par « Préparer un choix ».")
+    :a?"Ce module a été ajouté dans cette page, pas dans la carte : c'est donc ici que tu dis quelles versions le prennent. « Préparer un choix » le propose aussi, et montre ce que le changement entraîne."+(place?" La colonne « Place » n'existe que pour l'introduction : elle seule peut se glisser au début d'un autre module.":"")
+    :"Ce module vient de la carte, et ces versions sont déjà écrites : le changer passe par « Préparer un choix », qui montre ce que cela entraîne et l'enregistre dans une version à toi, sans toucher à l'originale."}</p>`}
+
+ // --- objectifs
+ const ouMod=o=>o.module?esc(B[o.module]?nomM(B[o.module]):o.module):`<span class="faire">${o.prevu?"À faire : "+esc(o.prevu):"À rattacher"}</span>`;
+ function ficheObj(o){const neuf=!o.id,m=B[o.module]||{};return `<div class="fiche"><div class="rep"><label>Module <select data-c="module">${optTout(o.module,o.prevu,"À rattacher plus tard")}</select></label>
+   <label>Statut <select data-c="statut">${["noyau","complément"].map(t=>`<option${t===(o.statut||"noyau")?" selected":""}>${t}</option>`).join("")}</select></label><label><input type="checkbox" data-c="exigible"${o.exigible!==false?" checked":""}> exigible</label>
+   <span class="mute">${neuf?"L'identifiant est attribué tout seul à l'enregistrement.":`Identifiant : ${esc(o.id)}. Il change si tu le ranges dans un autre module numéroté.${o.statut?"":" <b class=\"faire\">Statut et exigible n'ont pas encore été choisis : vérifie-les avant d'enregistrer.</b>"}`}</span></div>
+   <label>Objectif (un verbe et ce que l'étudiant sait faire)<br><textarea data-c="texte" rows="3">${esc(o.texte||"")}</textarea></label>
+   <div class="duo">${champ("approche","Approche",o.approche,'list="fAppr"')}${champ("variante","Variante",o.variante,'list="fVari"')}${champ("source","Source",o.source)}${champ("remarques","Remarques",o.remarques)}</div>
+   <datalist id="fAppr">${(m.appr||[]).map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="fVari">${(m.vari||[]).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+   ${neuf||!o.module?`<p><label><input type="checkbox" data-c="partout"> le mettre au programme de toutes les versions qui contiennent ce module</label></p>`:""}
+   <p><button data-a="objOk" data-id="${esc(o.id||"")}">Enregistrer</button> <button data-a="fermer">Fermer</button>${ajout(o.id)||(o.id&&!o.module)?` <button data-a="retirer" data-id="${esc(o.id)}">Retirer du fonds</button>`:""}</p>
+   ${neuf?"":`<details${o.id===S.ouvert&&ajout(o.id)?" open":""}><summary>Dans les versions</summary>${versions(o.id,o.module,"objectif")}</details>`}</div>`}
+ const rang=o=>o.module?B[o.module].num:-1;
+ function objectifs(){const q=S.fq.trim().toLowerCase(),l=D.objectifs.filter(o=>(!S.fm||(S.fm==="libre"?!o.module:S.fm.startsWith("ar:")?!o.module&&o.prevu===S.fm.slice(3):o.module===S.fm))&&(!q||(o.id+" "+o.texte).toLowerCase().includes(q))).sort((a,b)=>rang(a)-rang(b)||a.id.localeCompare(b.id));
+  const nl=D.objectifs.filter(o=>!o.module).length;
+  return `<div class="bandeau"><label>Montrer <select data-f="fm"><option value="">tous les objectifs</option><option value="libre"${S.fm==="libre"?" selected":""}>tous ceux qui attendent un module (${nl})</option>${optTout(S.fm,S.fm.slice(3),"").replace('<option value=""></option>',"")}</select></label>
+   <label>Chercher <input type="text" data-f="fq" value="${esc(S.fq)}"></label><span class="mute">${l.length} sur ${D.objectifs.length}</span><button data-a="nouveau">Nouvel objectif</button></div>
+   ${S.ouvert==="nouveau"?`<h3>Nouvel objectif</h3>`+ficheObj(B[S.fm]||S.fm.startsWith("ar:")?ou(S.fm):{module:null}):""}
+   <table class="simple"><tr><th>Module</th><th>Identifiant</th><th>Objectif</th><th>Statut</th><th>Exigible</th><th>Approche</th><th>Variante</th><th>Origine</th><th></th></tr>`
+   +l.map(o=>`<tr id="l-${esc(o.id)}"><td>${ouMod(o)}</td><td class="nb">${esc(o.id)}</td><td>${esc(o.texte)}</td><td>${esc(o.statut||"")}</td><td>${o.exigible==null?"":o.exigible?"oui":"non"}</td><td>${esc(o.approche||"")}</td><td>${esc(o.variante||"")}</td><td>${esc(D.versions.some(v=>v.id===o.origine)?titreV(o.origine):o.origine||"")}</td><td><button data-a="ouvrir" data-id="${esc(o.id)}">Modifier</button></td></tr>`+(S.ouvert===o.id?`<tr><td colspan="9">${ficheObj(o)}</td></tr>`:"")).join("")+`</table>`}
+
+ // --- modules
+ const cites=t=>(t||"").split(";").flatMap(x=>(x.split(/[:(]|\bsi\b|\bpar\b|\ben\b/)[0].match(/\d+/g)||[])).map(Number);
+ const numero=n=>tous.find(m=>m.num===n);
+ const dits=t=>{const l=cites(t);return l.length?l.map(n=>numero(n)?`${n} ${esc(numero(n).titre)}`:`<b class="err">${n} : inconnu</b>`).join(" · "):"aucun"};
+ // un rappel ne compte que pour un module déjà dans les prérequis : sinon la ligne n'a aucun effet, autant le dire
+ const seuls=(p,r)=>{const l=[...new Set(cites(r))].filter(n=>!cites(p).includes(n));return l.length?`Sans effet pour ${l.join(", ")} : ajoute ${l.length>1?"ces numéros":"ce numéro"} aussi dans « Prérequis ». Cette ligne ne dit pas à quels modules celui-ci sert de rappel : cela s'écrit dans les prérequis de ces modules.`:""};
+ const demande=(k,nom,v)=>`<label>${nom}<br><input type="text" data-c="${k}" data-num value="${esc(v||"")}" placeholder="numéros séparés par des points-virgules"></label><div class="rep"><select data-plus="${k}">${optMod("","Ajouter un module de la liste…",tous)}</select><span class="mute" data-dit="${k}">${dits(v)}</span></div>`;
+ function ficheMod(m){const siens=D.objectifs.filter(o=>o.module===m.id),libres=D.objectifs.filter(o=>!o.module);return `<div class="fiche">${champ("titre","Titre",m.titre)}${m.id||intro||m.prevu?"":`<label class="coche"><input type="checkbox" data-c="introduction"> c'est l'introduction générale du cours (module 0)</label>`}
+   ${demande("prerequis","Prérequis",m.prer)}${demande("un_rappel_suffit_pour","Parmi ces prérequis, ceux dont un simple rappel suffit",m.rappel)}<p class="note" id="fSeuls"${seuls(m.prer,m.rappel)?"":" hidden"}>${seuls(m.prer,m.rappel)}</p>${champ("remarques","Remarques",m.remarques)}
+   ${siens.length?`<p><b>Ses objectifs</b> <span class="mute">(ils se modifient dans « Objectifs »)</span></p><ul>${siens.map(o=>`<li>${esc(o.id)} ${esc(o.texte)}</li>`).join("")}</ul>`:""}
+   <p><b>Lui donner des objectifs qui attendent un module</b></p>${libres.length?libres.map(o=>`<label class="coche"><input type="checkbox" data-l="libres" value="${esc(o.id)}"${m.prevu&&o.prevu===m.prevu?" checked":""}> ${esc(o.id)} ${esc(o.texte)}${o.prevu?` <span class="mute">(${esc(o.prevu)})</span>`:""}</label>`).join(""):`<p class="mute">Aucun objectif n'attend de module.</p>`}
+   <label>Ou en écrire de nouveaux, un par ligne<br><textarea data-c="nouveaux" rows="3"></textarea></label>
+   ${m.prevu?`<p class="mute">${(l=>l.length?`Ses notions le suivront : ${esc(l.map(n=>n.ref).join(", "))}.`:"")(D.notions.filter(n=>n.prevu===m.prevu))}</p>`:""}<p><button data-a="modOk" data-id="${esc(m.id||"")}" data-prevu="${esc(m.prevu||"")}">${m.prevu?"Créer le module":"Enregistrer"}</button> <button data-a="fermer">Fermer</button>${ajout(m.id)?` <button data-a="retirer" data-id="${esc(m.id)}">Retirer du fonds</button>`:""}</p>
+   ${m.id?`<details${ajout(m.id)?" open":""}><summary>Dans les versions</summary>${versions(m.id,null,"module")}</details>`:""}</div>`}
+ // un module à faire : un nom, pour y ranger tout de suite des objectifs et des notions
+ const ficheFaire=x=>`<div class="fiche">${champ("nom","Nom du module à faire",x.nom)}${champ("remarque","Remarque",x.remarque)}<p><button data-a="faireOk" data-id="${esc(x.nom||"")}">Enregistrer</button> <button data-a="fermer">Fermer</button>${x.nom?` <button data-a="faireMoins" data-id="${esc(x.nom)}">Enlever de la liste</button>`:""}</p></div>`;
+ const faire=()=>prevus.length?`<h3>Modules à faire</h3><table class="simple"><tr><th>Nom</th><th>Remarque</th><th>Objectifs</th><th>Notions</th><th></th></tr>`+prevus.map(x=>`<tr><td class="faire">${esc(x.nom)}</td><td>${esc(x.remarque||"")}</td><td>${D.objectifs.filter(o=>o.prevu===x.nom).length}</td><td>${esc(D.notions.filter(n=>n.prevu===x.nom).map(n=>n.ref).join(", "))}</td><td><button data-a="ouvrir" data-id="ar:${esc(x.nom)}">Modifier</button> <button data-a="ouvrir" data-id="creer:${esc(x.nom)}">Créer ce module</button></td></tr>`
+  +(S.ouvert==="ar:"+x.nom?`<tr><td colspan="5">${ficheFaire(x)}</td></tr>`:S.ouvert==="creer:"+x.nom?`<tr><td colspan="5">${ficheMod({titre:x.nom,prevu:x.nom,remarques:x.remarque})}</td></tr>`:"")).join("")+`</table><h3>Modules du fonds</h3>`:"";
+ const modules=()=>`<div class="bandeau"><button data-a="nouveau">Nouveau module</button><button data-a="faire">Nommer un module à faire</button><span class="mute">Un nouveau module n'entre dans aucune version : tu l'y ajoutes ensuite, ici ou dans « Préparer un choix ».</span></div>
+   ${S.ouvert==="nouveau"?`<h3>Nouveau module</h3>`+ficheMod({}):S.ouvert==="faire"?ficheFaire({}):""}${faire()}<table class="simple"><tr><th>N°</th><th>Module</th><th>Prérequis</th><th>Dont un rappel suffit</th><th>Objectifs</th><th>Notions</th><th></th></tr>`
+   +tous.map(m=>`<tr id="l-${m.id}"><td>${m.num}</td><td>${esc(m.titre)}</td><td>${esc(m.prer||"")}</td><td>${esc(m.rappel||"")}</td><td>${m.nobj}</td><td>${esc(m.sections.join(", "))}</td><td><button data-a="ouvrir" data-id="${m.id}">Modifier</button></td></tr>`+(S.ouvert===m.id?`<tr><td colspan="7">${ficheMod(m)}</td></tr>`:"")).join("")+`</table>`;
+
+ // --- notions
+ const nomN=x=>x==="histoire"?"fil historique":B[x]?B[x].num:x,manque=n=>!n.mods.length&&!n.hors_module;
+ const SOURCES=[...new Set(D.notions.flatMap(n=>Object.keys(n.supports||{})))].sort();
+ function ficheNot(n){const vus=D.versions.filter(v=>!v.derive_de&&n.ref&&n.vers[v.id]),etat=n.prevu?"ar:"+n.prevu:n.hors_module?"hors":"";
+  return `<div class="fiche"><b>${n.ref?esc(n.ref):"Nouvelle notion"}</b>${n.ref?"":` <span class="mute">Son numéro (H.x, hors de la source principale) est attribué tout seul.</span>`}${champ("titre","Titre",n.titre)}
+   <label>Sources, une par ligne, sous la forme « nom : chapitre »<br><textarea data-c="sources" rows="3">${esc(Object.entries(n.supports||{}).map(([k,x])=>x?k+" : "+x:k).join("\n"))}</textarea></label>
+   ${SOURCES.length?`<div class="rep"><select data-src>${`<option value="">Ajouter une source déjà citée…</option>`+SOURCES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div>`:""}${champ("remarques","Remarques",n.remarques)}
+   ${(n.ss||[]).length?`<p class="mute">${n.ss.map(s=>esc(s.ref+" "+(s.titre||""))).join(" · ")}</p>`:""}
+   ${n.ref?`<p>${vus.length?"Dans les versions : "+vus.map(v=>`${esc(v.titre)} (${esc(n.vers[v.id])})`).join(", ")+".":"Aucune version ne lui donne de statut à part : elle suit ses modules."}</p>`:""}
+   <p><b>Modules qui la couvrent</b></p><div class="cases">${[...tous.map(m=>[m.id,nomM(m)]),...(D.modules.some(m=>m.id==="histoire")?[["histoire","Fil historique (traitée, sans module précis)"]]:[])].map(([i,t])=>`<label class="coche"><input type="checkbox" data-l="mods" value="${i}"${(n.mods||[]).includes(i)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
+   <div class="rep"><label>Si aucun module n'est coché : <select data-c="sinon"><option value="">le module manque</option>${prevus.map(x=>`<option value="ar:${esc(x.nom)}"${etat==="ar:"+x.nom?" selected":""}>le module est à faire : ${esc(x.nom)}</option>`).join("")}<option value="hors"${etat==="hors"?" selected":""}>hors module, c'est mon choix</option></select></label></div>
+   <p><button data-a="notOk" data-id="${esc(n.ref||"")}">Enregistrer</button> <button data-a="fermer">Fermer</button>${n.ajoutee?` <button data-a="retirer" data-id="${esc(n.ref)}">Retirer du fonds</button>`:""}</p></div>`}
+ function notions(){const par={};D.notions.forEach(n=>{const k=n.ref.startsWith("Annexe")?"Annexes":n.ref.startsWith("H.")?"Hors source":n.ref.split(".")[0];(par[k]=par[k]||[]).push(n)});
+  const nb=f=>D.notions.filter(f).length,o=D.notions.find(n=>n.ref===S.ouvert);
+  return `<p class="mute">Une notion est une section de la source, ou un sujet pris ailleurs (H.x). Ce n'est pas un objectif. Clique sur une notion pour dire quels modules la couvrent et d'où elle vient.</p>
+   <div class="bandeau"><button data-a="nouveau">Nouvelle notion</button><span class="chiffre"><b>${nb(n=>n.mods.length)}</b> dans un module ou un fil · <b class="libre">${nb(manque)}</b> <span class="libre">module manquant</span> · <b class="choisi">${nb(n=>n.hors_module)}</b> <span class="choisi">hors module, par choix</span></span></div>${S.ouvert==="nouveau"?ficheNot({}):""}`
+   +Object.entries(par).map(([k,l])=>`<div class="chap"><b>${esc(k)}</b>${l.map(n=>`<button class="notion${manque(n)?" libre":n.hors_module?" choisi":""}${n===o?" ici":""}" data-a="ouvrir" data-id="${esc(n.ref)}" title="${esc(n.titre)}">${esc(n.ref)} <i>${n.mods.length?esc(n.mods.map(nomN).join(", ")):n.prevu?"à faire : "+esc(n.prevu):n.hors_module?"hors module":"module manquant"}</i></button>`).join("")}</div>${o&&l.includes(o)?ficheNot(o):""}`).join("")}
+
+ // --- approches et variantes : la liste entière d'un module s'écrit d'un coup
+ function ligneChemin(x,m,transverse){const refs=(m.sections||[]).flatMap(r=>{const n=D.notions.find(n=>n.ref===r);return [[r,n?n.titre:""],...(n?n.ss.map(s=>[s.ref,s.titre||""]):[])]});
+  const ici=(x.notions||[]).filter(r=>!refs.some(([y])=>y===r)).map(r=>[r,""]);
+  const choix=nu=>`<details${nu||(x.objectifs||[]).length?" open":""}><summary>Objectifs</summary>${D.objectifs.filter(o=>o.module===m.id).map(o=>`<label class="coche"><input type="checkbox" data-k="o" value="${esc(o.id)}"${(x.objectifs||[]).includes(o.id)?" checked":""}> ${esc(o.id)} ${esc(o.texte)}</label>`).join("")||`<p class="mute">Ce module n'a pas d'objectif.</p>`}</details>
+   <details${(x.notions||[]).length?" open":""}><summary>Sections de la source</summary>${[...refs,...ici].map(([r,t])=>`<label class="coche"><input type="checkbox" data-k="n" value="${esc(r)}"${(x.notions||[]).includes(r)?" checked":""}> ${esc(r)} ${esc(t)}</label>`).join("")||`<p class="mute">Ce module n'a pas de notion rattachée.</p>`}</details>`;
+  if(transverse)return `<div class="chemin mod" data-m="${m.id}"><label class="coche"><input type="checkbox" data-k="pris"${x.nom?" checked":""}> <b>${esc(nomM(m))}</b></label><div class="suite"><label>Remarque<br><input type="text" data-k="remarque" value="${esc(x.remarque||"")}"></label>${choix(true)}</div></div>`;
+  return `<div class="chemin"><div class="duo"><label>Nom<br><input type="text" data-k="nom" value="${esc(x.nom||"")}"></label><label>Remarque<br><input type="text" data-k="remarque" value="${esc(x.remarque||"")}"></label></div>
+   <label class="coche"><input type="checkbox" data-k="prefere"${x.prefere?" checked":""}> préférée</label>
+   ${choix(true)}
+   <p><button data-a="cheminMoins">Enlever de la liste</button></p></div>`}
+ const NOM={approches:["Approche","une approche"],variantes:["Variante","une variante"]};
+ function chemins(){const m=B[S.cm],g=S.genre,l=tous.flatMap(m=>["approches","variantes"].flatMap(g=>(m[g]||[]).map(x=>({m,g,x})))),par=S.par==="chemin";
+  const noms=[...new Set(l.filter(y=>y.g===g).map(y=>y.x.nom))],neuf=S.cn==="+",ouvert=par&&(neuf||noms.includes(S.cn));
+  const genre=`<label>${par?"Je pars d'une":"ses"} <select data-f="genre"><option value="approches">${par?"approche":"approches"}</option><option value="variantes"${g==="variantes"?" selected":""}>${par?"variante":"variantes"}</option></select></label>`;
+  let h=`<p class="mute">Une approche est une façon de traiter le module ; une variante, le cas traité. Une version choisit l'une ou l'autre dans « Préparer un choix ».</p>
+   <div class="bandeau"><label>Travailler <select data-f="par"><option value="module">module par module</option><option value="chemin"${par?" selected":""}>approche par approche, variante par variante</option></select></label>`;
+  if(!par)h+=`<label>sur le module <select data-f="cm">${optMod(S.cm,"— choisir —",tous)}</select></label>${genre}</div>`+(m?`<div class="fiche" id="fChemins"><b>${esc(nomM(m))} : ${g}</b><div id="fLignes">${(m[g]||[]).map(x=>ligneChemin(x,m)).join("")}</div><p><button data-a="cheminPlus">Ajouter ${NOM[g][1]}</button> <button data-a="cheminOk">Enregistrer</button> <button data-a="cheminFermer">Fermer</button></p></div>`:"")
+   +`<table class="simple"><tr><th>Module</th><th>Type</th><th>Nom</th><th>Remarque</th><th>Objectifs</th><th>Sections de la source</th><th></th></tr>`+l.map(({m,g,x})=>`<tr><td>${esc(nomM(m))}</td><td>${NOM[g][0].toLowerCase()}</td><td>${esc(x.nom)}</td><td>${esc(x.remarque||"")}</td><td>${esc((x.objectifs||[]).join(", "))}</td><td>${esc((x.notions||[]).join(", "))}</td><td><button data-a="cheminOuvrir" data-m="${m.id}" data-g="${g}">Modifier</button></td></tr>`).join("")+`</table>`;
+  else h+=`${genre}<label><select data-f="cn"><option value="">— choisir —</option>${noms.map(n=>`<option${n===S.cn?" selected":""}>${esc(n)}</option>`).join("")}<option value="+"${neuf?" selected":""}>en créer une nouvelle…</option></select></label></div>`
+   +(ouvert?`<div class="fiche" id="fChemins">${champ("nomChemin","Nom",neuf?"":S.cn)}<p><b>Modules qui la proposent</b> <span class="mute">(coche un module pour choisir ses objectifs et ses sections)</span></p><div id="fLignes">${tous.map(m=>[neuf?{}:(m[g]||[]).find(x=>x.nom===S.cn)||{},m]).sort((a,b)=>!!b[0].nom-!!a[0].nom).map(([x,m])=>ligneChemin(x,m,true)).join("")}</div><p><button data-a="transverseOk">Enregistrer</button> <button data-a="cheminFermer">Fermer</button></p></div>`:"")
+   +`<table class="simple"><tr><th>Type</th><th>Nom</th><th>Modules</th><th></th></tr>`+["approches","variantes"].flatMap(g=>[...new Set(l.filter(y=>y.g===g).map(y=>y.x.nom))].map(n=>`<tr><td>${NOM[g][0].toLowerCase()}</td><td>${esc(n)}</td><td>${l.filter(y=>y.g===g&&y.x.nom===n).map(y=>esc(nomM(y.m))).join("<br>")}</td><td><button data-a="cheminVers" data-id="${esc(n)}" data-g="${g}">Modifier</button></td></tr>`)).join("")+`</table>`;
+  return h}
+
+ const VUES={objectifs,modules,notions,approches:chemins};
+ function dessiner(){document.querySelectorAll("#fSous button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.st===S.st));$("fZone").innerHTML=VUES[S.st]();garder()}
+ const aller=id=>{const e=$("l-"+id);if(e)e.scrollIntoView({block:"center"})};
+ $("fSous").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.st=b.dataset.st;S.ouvert="";M("");dessiner()};
+ $("fZone").onchange=e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;if(t.dataset.f==="genre")S.cn="";if(["fm","fq"].includes(t.dataset.f))S.ouvert="";dessiner();return}
+  if(t.dataset.plus&&t.value){const c=document.querySelector(`#fZone [data-c="${t.dataset.plus}"]`);c.value=(c.value.trim()?c.value.trim()+" ; ":"")+B[t.value].num;t.value="";c.dispatchEvent(new Event("input",{bubbles:true}));return}
+  if(t.dataset.src!==undefined&&t.value){const c=document.querySelector('#fZone [data-c="sources"]');c.value=(c.value.trim()?c.value.trim()+"\n":"")+t.value+" : ";t.value="";c.focus();return}
+  if(t.dataset.place!==undefined){S.ouvert="m00";return agir({action:"placer",version:t.dataset.place,module:t.value||null},`${titreV(t.dataset.place)} : introduction ${t.value?"au début du module "+B[t.value].num:"à part, en tête du cours"}.`)}
+  if(t.dataset.ret!==undefined&&t.value!=="?"){const a=ajout(t.dataset.ret),v=t.dataset.v;S.ouvert=a.id;agir({action:"retenir",id:a.id,version:v,statut:t.value||null},t.value==="non"?`${a.id==="m00"?"L'introduction":a.id} n'est plus au programme de ${titreV(v)}.`:`${a.id==="m00"?"L'introduction":a.id} est au programme de ${titreV(v)} : ${t.value||"comme son module"}.`)}};
+ $("fZone").oninput=e=>{if(e.target.dataset.num!==undefined){document.querySelector(`#fZone [data-dit="${e.target.dataset.c}"]`).innerHTML=dits(e.target.value);const s=seuls(val("prerequis"),val("un_rappel_suffit_pour"));$("fSeuls").hidden=!s;$("fSeuls").textContent=s}};
+ let sur="";$("fZone").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  if(a==="ouvrir"){S.ouvert=S.ouvert===id?"":id;M("");dessiner();return}
+  if(a==="nouveau"||a==="fermer"||a==="faire"){S.ouvert=a==="fermer"?"":a;M("");dessiner();return}
+  if(a==="objOk")return agir({action:"objectif",id:id||null,...ou(val("module")),texte:val("texte"),statut:val("statut"),exigible:val("exigible"),approche:val("approche"),variante:val("variante"),source:val("source"),remarques:val("remarques"),partout:!!val("partout")},x=>x.ancien?`${x.ancien} s'appelle maintenant ${x.id}.`:id?`${x.id} est modifié.`:`${x.id} est ajouté au fonds.`);
+  if(a==="modOk")return agir({action:"module",id:id||null,titre:val("titre"),prerequis:val("prerequis"),un_rappel_suffit_pour:val("un_rappel_suffit_pour"),remarques:val("remarques"),introduction:!!val("introduction"),prevu:b.dataset.prevu||null,objectifs:coches("libres"),nouveaux:val("nouveaux")},x=>`Le module ${+x.id.slice(1)} est ${id?"modifié":"ajouté au fonds"}${x.objectifs.length?`, avec ${x.objectifs.join(", ")}`:""}.`);
+  if(a==="notOk"){const l=coches("mods"),s=val("sinon");return agir({action:"notion",ref:id||null,titre:val("titre"),sources:val("sources"),remarques:val("remarques"),modules:l,prevu:ou(s).prevu,hors_module:s==="hors"},x=>`${x.id} est ${id?"modifiée":"ajoutée au fonds"}.`)}
+  if(a==="faireOk")return agir({action:"prevu",ancien:id||null,nom:val("nom"),remarque:val("remarque")},x=>`« ${x.id} » est dans la liste des modules à faire.`);
+  if(a==="faireMoins")return agir({action:"prevu",ancien:id,retirer:true},`« ${id} » est enlevé de la liste.`);
+  if(a==="retirer"){if(sur!==id){sur=id;b.textContent="Retirer du fonds et de toutes les versions ? Clique encore";return}S.ouvert="";return agir({action:"retirer",id},`${id} est retiré du fonds.`)}
+  if(a==="cheminOuvrir"){S.cm=b.dataset.m;S.genre=b.dataset.g;M("");dessiner();$("fChemins").scrollIntoView({block:"start"});return}
+  if(a==="cheminVers"){S.cn=id;S.genre=b.dataset.g;M("");dessiner();$("fChemins").scrollIntoView({block:"start"});return}
+  if(a==="cheminFermer"){S.cm=S.cn="";dessiner();return}
+  if(a==="transverseOk"){const liste=[...document.querySelectorAll("#fLignes .chemin")].filter(c=>c.querySelector('[data-k="pris"]').checked).map(c=>{const l=k=>[...c.querySelectorAll(`[data-k="${k}"]:checked`)].map(x=>x.value);return {module:c.dataset.m,remarque:c.querySelector('[data-k="remarque"]').value,objectifs:l("o"),notions:l("n")}});
+   return agir({action:"transverse",genre:S.genre,ancien:S.cn==="+"?null:S.cn,nom:val("nomChemin"),liste},x=>`« ${x.id} » : ${liste.length} module${liste.length>1?"s":""}.`)}
+  if(a==="cheminPlus"){$("fLignes").insertAdjacentHTML("beforeend",ligneChemin({},B[S.cm]));return}
+  if(a==="cheminMoins"){b.closest(".chemin").remove();return}
+  if(a==="cheminOk"){const liste=[...document.querySelectorAll("#fLignes .chemin")].map(c=>{const q=k=>c.querySelector(`[data-k="${k}"]`),l=k=>[...c.querySelectorAll(`[data-k="${k}"]:checked`)].map(x=>x.value);return {nom:q("nom").value,remarque:q("remarque").value,prefere:q("prefere").checked,objectifs:l("o"),notions:l("n")}});
+   return agir({action:"chemins",module:S.cm,genre:S.genre,liste},`Module ${B[S.cm].num} : ${S.genre} enregistrées.`)}};
+ dessiner();if(S.ouvert)setTimeout(()=>aller(S.ouvert),50);
+})();
+
+// produire et contrôler : lu à la demande (les capsules sont de gros fichiers)
+(()=>{const $=id=>document.getElementById(id);let C=null,encours=false;
+ const NIV={manque:["#d22","manque"],attention:["#b26b00","à regarder"],indice:["#6b7585","indice"]};
+ $("cvVersion").innerHTML=D.versions.map((v,i)=>`<option value="${i}"${v.id==="ensta_ms101"?" selected":""}>${esc(v.titre)}</option>`).join("");
+ async function lire(){if(encours)return;encours=true;$("cvBilan").textContent="Lecture des capsules, des questions et des exercices…";
+  try{C=await api("/api/trame/couverture",{cours:D.cours})}catch(e){C={ok:false,message:"l'atelier ne répond pas"}}encours=false;montrer()}
+ function montrer(){if(!C)return;if(!C.ok){$("cvBilan").textContent=C.message;return}
+  const v=D.versions[$("cvVersion").value],E=id=>id==="m00"?v.introduction:v.modules[id],l=C.modules.filter(m=>{const e=E(m.module);return e&&present(e.statut)&&e.statut!=="évoqué"}).map(m=>{const non=new Set(E(m.module).non_retenus||[]);return non.size?{...m,nobj:m.nobj-m.objectifs.filter(o=>non.has(o.id)).length,objectifs:m.objectifs.filter(o=>!non.has(o.id)),signaux:m.signaux.filter(s=>!non.has(s.objectif))}:m});
+  const td=t=>`<td class="m">${t}</td>`,oui=t=>t?`<span class="fait">${t===true?"oui":t}</span>`:"—",n=k=>l.filter(k).length;
+  $("cvBilan").innerHTML=`<b>${l.length}</b> modules traités · capsule <b>${n(m=>m.capsule)}</b> · questions <b>${n(m=>m.questions)}</b> · exercices <b>${n(m=>m.exercices.length)}</b> · fiche <b>${n(m=>m.fiche)}</b>`;
+  const vide=(m,k)=>(m.a_remplir||[]).includes(k)?`<span class="q">à remplir</span>`:"";const cel=(t,m,k)=>t?oui(t)+(vide(m,k)?" + "+vide(m,k):""):vide(m,k)||"—";const sig=m=>{if(!m.capsule)return `<span class="mute">pas de capsule à contrôler</span>`;const c={};m.signaux.forEach(s=>c[s.niveau]=(c[s.niveau]||0)+1);return Object.keys(NIV).filter(k=>c[k]).map(k=>`<b style="color:${NIV[k][0]}">${c[k]} ${NIV[k][1]}</b>`).join(" · ")||`<span class="fait">rien à signaler</span>`};
+  $("cvTable").innerHTML=`<tr>${["Module","Statut","Objectifs","Capsule","Questions","Exercices","Fiche","Couverture","Démarrer"].map(t=>td(`<b>${t}</b>`)).join("")}</tr>`+l.map(m=>{const s=E(m.module).statut;
+   return `<tr>${td(nomModule(m.module))}${td(`<i class="pastille" style="background:${fond(s)};margin-right:5px;vertical-align:middle"></i>${esc(s)}`)}${td(m.nobj)}${td(cel(m.capsule&&m.capsule+" sections",m,"capsule"))}${td(cel(m.questions,m,"questions"))}${td(cel(m.exercices.length,m,"exercice"))}${td(oui(m.fiche))}${td(sig(m))}${td(`<button data-sq="${m.module}">Préparer</button>`)}</tr>`}).join("");
+  $("cvDetail").innerHTML=l.filter(m=>m.capsule).map(m=>`<div class="sea"><h3>${nomModule(m.module)}</h3>${m.signaux.map(s=>`<div class="det"><b style="color:${NIV[s.niveau][0]}">${NIV[s.niveau][1]}</b> ${esc(s.texte)}</div>`).join("")}
+   ${m.objectifs.map(o=>`<details><summary><b>${esc(o.id.slice(4).replace(/^0/,"").replace(".0","."))}</b> ${esc(o.texte)} <span class="q">(${o.questions} question${o.questions>1?"s":""})</span></summary>${o.ecrits?"":`<p class="mute">Éléments non écrits : les mots de l'énoncé servent d'indices.</p>`}<table class="matrice"><tr>${["Élément","Sections qui en parlent","Questions","Exercices"].map(t=>td(`<b>${t}</b>`)).join("")}</tr>${o.elements.map(e=>`<tr>${td(esc(e.nom))}${td(e.sections.map(s=>`${esc(s.titre)}${s.annexe?" (approfondissement)":""} <span class="q">×${s.fois}</span>`).join("<br>")||`<b style="color:#d22">aucune</b>`)}${td(e.questions)}${td(e.exercices.length)}</tr>`).join("")}</table></details>`).join("")}</div>`).join("")}
+ // préparer un module : le vrai plan si la capsule existe, sinon un plan à ordonner ; rien de rempli n'est touché
+ let sq=null,Q=null,X=null;const num=o=>o?o.slice(4).replace(/^0/,"").replace(".0","."):"";
+ async function squelette(ecrire){const v=D.versions[$("cvVersion").value],r=await api("/api/trame/squelette",{cours:D.cours,module:sq,version:v.id,quoi:Q.quoi,exercices:Q.ex,sections:Q.sections,refaire:Q.refaire,ecrire}).catch(()=>({ok:false,message:"l'atelier ne répond pas"}));
+  if(!r.ok){let e=$("sqErreur");if(!e){$("sqBoite").innerHTML='<div class="note" id="sqErreur"></div>';e=$("sqErreur")}e.hidden=false;e.textContent=r.message;return}
+  X=r;if(!r.reel)Q.sections=r.sections;if(!ecrire)return dessinerSq();
+  Q={quoi:["capsule","questions"],ex:{},sections:null,refaire:false,fait:`<b class="fait">C'est écrit.</b> ${r.fichiers.filter(f=>f.etat!=="existe").map(f=>esc(f.chemin)).join(", ")}.${r.sauvegarde?` Les anciens fichiers sont dans ${esc(r.sauvegarde)}.`:""}`};
+  await squelette(false);lire()}
+ async function agirExo(quoi){const r=await api("/api/trame/squelette",{cours:D.cours,module:sq,...quoi}).catch(()=>({ok:false,message:"l'atelier ne répond pas"}));Q.fait=(r.ok?`<b class="fait">C'est fait.</b> `:"")+esc(r.message);squelette(false)}
+ function dessinerSq(){const box=$("sqBoite"),x=X,v=D.versions[$("cvVersion").value],GEN={introduction:"introduction",tronc:"fil principal",conclusion:"conclusion",annexe:"approfondissement"};
+  const orga=n=>`<a href="/organiser?capsule=${encodeURIComponent(n)}&j=${encodeURIComponent(JETON)}" target="_blank" rel="noopener">Organiser la capsule</a>`;
+  const reel=x.reel,nomCap=x.capsule;
+  const lignePlan=p=>`<div class="det">${esc(p.titre)} <span class="q">· ${GEN[p.genre]}${p.genre==="annexe"&&p.partie&&p.partie!==p.titre?` « ${esc(p.partie)} »`:""}${p.objectif?` · objectif ${num(p.objectif)}`:""}${p.pas==null||p.pas?"":" · vide"}</span>${(p.appels||[]).map(e=>`<br><span class="q">↳ ${esc(e)}</span>`).join("")}</div>`;
+  const s=x.sections,ligneSec=(p,i)=>`<div class="rep" style="align-items:center"><button data-haut="${i}" title="Monter"${i?"":" disabled"}>▲</button><button data-bas="${i}" title="Descendre"${i<s.length-1?"":" disabled"}>▼</button><span class="q" style="min-width:3em">${num(p.objectif)}</span><input data-titre="${i}" value="${esc(p.titre).replace(/"/g,"&quot;")}" aria-label="Titre de la section" style="flex:1;min-width:16em"><select data-genre="${i}" aria-label="Place"><option value="tronc">fil principal</option><option value="annexe"${p.genre==="annexe"?" selected":""}>approfondissement</option></select></div>`;
+  const plan=reel?`<h4>Le plan de la capsule</h4><p class="mute">C'est son vrai plan, celui de « ${esc(nomCap||"")} ». Titres, ordre et place des exercices se changent dans ${nomCap?orga(nomCap):"« Organiser la capsule »"}. Les lignes ↳ sont ce que la section appelle, dans l'ordre de la lecture immersive ; les approfondissements sont détaillés à la fin.</p>${x.plan.map(lignePlan).join("")}${x.vide?`<p><button id="sqRefaire">Refaire ce plan</button> <span class="mute">Possible car la capsule et ses questions sont encore vides.</span></p>`:`<p class="mute">Le plan ne se refait plus d'ici : la capsule contient déjà un exercice, une diapositive ou des questions. Il reste modifiable dans « Organiser la capsule ».</p>`}`
+   :`<h4>${Q.refaire?"Le nouveau plan":"Le plan de départ"}</h4><p class="mute">Une section par objectif, entre une introduction et une conclusion. Mets-les dans l'ordre du cours et donne-leur un titre court : le numéro de l'objectif ne dit rien de l'ordre.</p>${s.map(ligneSec).join("")}${Q.refaire?`<p class="mute">Les fichiers actuels sont d'abord copiés dans le dossier « sauvegardes » de la trame.${x.renommes.length?` Exercices à compléter, renommés sans numéro de section : ${x.renommes.map(r=>esc(r[1])).join(", ")}.`:""} <button id="sqGarder">Garder l'ancien plan</button></p>`:""}`;
+  const parObj=o=>x.exercices.filter(e=>e.objectifs.includes(o)),exo=e=>`<div class="det"><b>existe</b> ${esc(e.nom)} <span class="q">· ${e.a_remplir?"à remplir":"rempli"}${e.place?" · placé dans la capsule":reel?"":" · pas encore placé"}</span>${reel&&!e.place?` <select data-placer="${esc(e.nom)}" aria-label="Placer dans la capsule"><option value="">pas encore placé : choisir sa section…</option>${x.plan.map(p=>`<option value="${esc(p.id)}">à la fin de : ${esc(p.titre.length>60?p.titre.slice(0,57)+"…":p.titre)}</option>`).join("")}</select>`:""}<details><summary>${e.objectifs.length?"Changer ses objectifs":"Relier à un objectif"}</summary>${x.objectifs.map(o=>`<div class="rep"><label><input type="checkbox" value="${o.id}"${e.objectifs.includes(o.id)?" checked":""}> ${num(o.id)} ${esc(o.texte)}</label></div>`).join("")}<button data-relier="${esc(e.nom)}">Enregistrer ces objectifs</button></details></div>`,connus=new Set(x.objectifs.map(o=>o.id)),autres=x.exercices.filter(e=>!e.objectifs.some(o=>connus.has(o)));
+  const aFaire=x.fichiers.filter(f=>f.etat==="à écrire"||f.etat==="à refaire").length;
+  box.innerHTML=`<div class="sea"><h3>Préparer ${nomModule(sq)}</h3><p class="mute">D'après les objectifs que retient « ${esc(v.titre)} ». Un fichier où tu as écrit quelque chose n'est jamais modifié. Tu peux revenir ajouter des exercices quand tu veux.</p>
+   ${Q.fait?`<p>${Q.fait}</p>`:""}${plan}
+   <h4>Les exercices</h4><p class="mute">Le chiffre dit combien de nouvelles fiches ajouter. Pour remplir une fiche qui existe, ouvre-la : n'en ajoute pas une autre.</p>${x.objectifs.map(o=>`<div class="rep"><label><input type="number" min="0" max="10" style="width:4em" data-exo="${o.id}" value="${Q.ex[o.id]||0}"> ${num(o.id)} ${esc(o.texte)}</label></div>${parObj(o.id).map(exo).join("")}`).join("")}${autres.length?`<div class="det mute">Reliés à aucun de ces objectifs :</div>${autres.map(exo).join("")}`:""}
+   <h4>Les fichiers</h4>${Q.refaire?"":`<div class="rep"><label><input type="checkbox" data-quoi="capsule"${Q.quoi.includes("capsule")?" checked":""}> capsule</label><label><input type="checkbox" data-quoi="questions"${Q.quoi.includes("questions")?" checked":""}> questions</label></div>`}
+   ${x.fichiers.map(f=>`<div class="det"><b class="${f.etat==="existe"?"":"fait"}">${esc(f.etat)}</b> ${esc(f.chemin)} <span class="q">(${esc(f.detail)})</span></div>`).join("")||"<div class='det'>Rien de coché.</div>"}
+   <div class="note" id="sqErreur" hidden></div>
+   ${aFaire?"":`<p class="mute">Tout est déjà enregistré : placer un exercice ou le relier à un objectif s'enregistre sur le moment, et le plan s'enregistre dans « Organiser la capsule ». Ce qui s'écrit ici, ce sont les fichiers qui manquent, par exemple un nouvel exercice.</p>`}<p>${aFaire?`<button id="sqEcrire">${Q.refaire?"Remplacer le plan":aFaire>1?`Écrire ces ${aFaire} fichiers`:"Écrire ce fichier"}</button>`:""} <button id="sqFermer">Fermer</button></p></div>`;
+  const clic=(id,f)=>{if($(id))$(id).onclick=f},bouge=(i,j)=>{[Q.sections[i],Q.sections[j]]=[Q.sections[j],Q.sections[i]];X.sections=Q.sections;dessinerSq()};
+  clic("sqFermer",()=>box.innerHTML="");clic("sqEcrire",e=>{e.target.disabled=true;squelette(true).finally(()=>{if($("sqEcrire"))$("sqEcrire").disabled=false})});
+  clic("sqRefaire",()=>{Q.refaire=true;Q.sections=null;squelette(false)});clic("sqGarder",()=>{Q.refaire=false;Q.sections=null;squelette(false)});
+  box.querySelectorAll("[data-haut]").forEach(b=>b.onclick=()=>bouge(+b.dataset.haut,+b.dataset.haut-1));box.querySelectorAll("[data-bas]").forEach(b=>b.onclick=()=>bouge(+b.dataset.bas,+b.dataset.bas+1));
+  box.querySelectorAll("[data-titre]").forEach(e=>e.oninput=()=>{Q.sections[e.dataset.titre].titre=e.value});box.querySelectorAll("[data-genre]").forEach(e=>e.onchange=()=>{Q.sections[e.dataset.genre].genre=e.value});
+  box.querySelectorAll("[data-exo]").forEach(e=>e.onchange=()=>{Q.ex[e.dataset.exo]=+e.value;squelette(false)});
+  box.querySelectorAll("[data-placer]").forEach(e=>e.onchange=()=>{if(e.value)agirExo({placer:{fiche:e.dataset.placer,section:e.value}})});
+  box.querySelectorAll("[data-relier]").forEach(b=>b.onclick=()=>{const l=b.closest("details"),e=x.exercices.find(e=>e.nom===b.dataset.relier);agirExo({relier:{fiche:e.nom,objectifs:[...e.objectifs.filter(o=>!connus.has(o)),...[...l.querySelectorAll("input:checked")].map(i=>i.value)]}})});
+  box.querySelectorAll("[data-quoi]").forEach(e=>e.onchange=()=>{Q.quoi=[...box.querySelectorAll("[data-quoi]:checked")].map(c=>c.dataset.quoi);squelette(false)})}
+ $("cvTable").addEventListener("click",e=>{const b=e.target.closest("[data-sq]");if(!b)return;sq=b.dataset.sq;Q={quoi:["capsule","questions"],ex:{},sections:null,refaire:false};$("sqBoite").innerHTML="";squelette(false).then(()=>$("sqBoite").scrollIntoView({block:"start"}))});
+ $("cvVersion").onchange=()=>{$("sqBoite").innerHTML="";montrer()};$("cvRelire").onclick=lire;document.querySelector('[data-vue=v6]').addEventListener("click",()=>{if(!C)lire()});
+ if(!$("v6").hidden)lire(); // onglet ouvert avant l'arrivée des données
+})();
+// préparer un choix : l'essai vit dans la page (et dans ce navigateur) ; le serveur calcule, n'écrit que sur demande
+(()=>{const $=id=>document.getElementById(id),CLE="trame-essai-"+D.cours;let E={depart:"",cadre:"",ch:{}},tour=0;
+ const RETIRE="(retirer)",base=()=>D.versions.find(v=>v.id===E.depart);
+ try{const x=JSON.parse(localStorage.getItem(CLE)||"null");if(x&&x.ch&&D.versions.some(v=>v.id===x.depart))E=x}catch(e){}
+ if(!base()){E.depart=(D.versions.find(v=>v.id==="ms101_classe_inversee")||D.versions[0]).id;E.cadre=base().cadre_id}
+ const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(E))}catch(e){}};
+ const cibles=m=>{const s=(mods.find(x=>x.id===m)||{sections:[]}).sections;return s.length?s:[m]}; // un module sans sous-section se change en entier
+ // un module choisi après un autre qui partage ses notions reçoit un statut à lui, sans toucher à celui de l'autre
+ const voisins=m=>Object.entries(E.ch).filter(([k,c])=>k!==m&&!vide(c)&&!c.propre&&cibles(k).some(r=>cibles(m).includes(r))).map(([k])=>k);
+ const vide=c=>!c.vers&&!Object.values(c.detail||{}).some(Boolean);
+ // réponses pour un module changé sans l'avoir demandé (il partage une notion avec un module choisi)
+ const entraines=()=>Object.entries(E.ch).filter(([,c])=>vide(c)&&(c.temps!=null||c.evalue!=null||c.raison)).map(([m,c])=>({module:m,evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""}));
+ const modifiee=()=>D.versions.find(v=>v.id===E.modifie&&v.ecrit_par==="Trame du cours");
+ const descend=(v,id)=>{for(let w=v,n=0;w&&n<50;w=D.versions.find(x=>x.id===w.derive_de),n++)if(w.id===id)return true;return false};
+ function changements(){const out=[];Object.entries(E.ch).forEach(([m,c])=>{if(vide(c))return;const g={};
+   (c.propre?[m]:cibles(m)).forEach(r=>{const t=(c.detail||{})[r]||c.vers;if(t)(g[t]=g[t]||[]).push(r)});
+   Object.entries(g).forEach(([t,refs],i)=>out.push({module:m,cible:refs,vers:t===RETIRE?null:t,...(i?{}:{evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""})}))});return out}
+ const opts=(v,vide)=>`<option value="">${vide}</option>`+[...ORDRE,RETIRE].map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
+ const choisir=(m,ou="s")=>`<select id="pc-${ou}-${m}" data-m="${m}" data-k="vers">${opts((E.ch[m]||{}).vers,voisins(m).length?"comme les notions partagées":"inchangé")}</select>`;
+ const heures=c=>c&&c.seances?`${esc(c.nom)} : ${c.seances} séances, ${c.volume_seances_h??"durée non notée,"} h (cours ${(c.seances*(c.cours_par_seance_h||0)).toLocaleString("fr")} h, TD ${(c.seances*(c.td_par_seance_h||0)).toLocaleString("fr")} h)${c.charge_h!=null?`, charge ${c.charge_h} h`:""}`:"cadre sans volume";
+ function reponses(x,suivi){const c=E.ch[x.module]||{},m=mods.find(y=>y.id===x.module);
+  return (x.module==="m00"?`<div class="det">Sa place (à part, ou au début d'un module) se règle dans « Compléter le fonds », Modules.</div>`:"")+`<div class="rep"><label>Statut ${choisir(x.module)}</label>
+   <label>Évalué ou utilisé au BE <select id="pc-e-${x.module}" data-m="${x.module}" data-k="evalue"><option value="">?</option><option value="1"${c.evalue===true?" selected":""}>oui</option><option value="0"${c.evalue===false?" selected":""}>non</option></select></label>
+   <label>Temps rendu <input type="number" step="0.25" title="Négatif si ce choix prend du temps au lieu d'en rendre" id="pc-t-${x.module}" data-m="${x.module}" data-k="temps" value="${c.temps??""}"> h${x.sens&&x.sens.startsWith("ajouté")?` <span class="q">(négatif : temps pris)</span>`:""}</label></div>
+   <div class="rep"><label style="display:flex;flex:1;gap:8px;align-items:center">Raison <input type="text" id="pc-r-${x.module}" data-m="${x.module}" data-k="raison" value="${esc(c.raison||"")}"></label></div>
+   ${c.propre?`<div class="det">Statut propre à ce module : les notions qu'il partage ${voisins(x.module).length?`avec ${voisins(x.module).map(nomModule).join(", ")} `:""}gardent le leur.</div>`:""}
+   ${!suivi&&!c.propre&&m&&m.sections.length>1?`<details${Object.values(c.detail||{}).some(Boolean)?" open":""}><summary>Notion par notion</summary><div class="rep">${m.sections.map(r=>`<label>${esc(r)} <select id="pc-d-${x.module}-${esc(r)}" data-m="${x.module}" data-k="detail" data-r="${esc(r)}">${opts((c.detail||{})[r],"comme le module")}</select></label>`).join("")}</div></details>`:""}
+   ${(x.conseils||[]).map(k=>`<div class="conseil"><b>${k.question}</b>${esc(k.texte)}</div>`).join("")}`}
+ async function calcule(){garder();const n=++tour;
+  let x;try{x=await api("/api/trame/essayer",{cours:D.cours,depart:E.depart,cadre:E.cadre||null,changements:changements(),entraines:entraines()})}catch(e){x={ok:false,message:"l'atelier ne répond pas"}}
+  if(n!==tour)return;if(x.ok&&!x.non_ajoutes)x={ok:false,message:"L'Atelier ouvert est plus ancien que cette page. Ferme-le, relance-le, puis rouvre la trame : tes choix sont gardés."};if(!x.ok){$("pcMessage").innerHTML=`<div class="note">${esc(x.message)}</div>`;return}
+  $("pcMessage").innerHTML=(x.signalements||[]).map(t=>`<div class="note">${esc(t)}</div>`).join("");
+  const f=document.activeElement&&document.activeElement.id;const [a,b]=x.cadres;$("pcBudget").innerHTML=(a&&b&&a.id!==b.id?`${heures(a)} → <b style="font-size:13px">${heures(b)}</b>`:heures(b||a))+`<br>${x.temps_rendu_h<0?"Temps pris":"Temps rendu"} par ces choix, au total : <b>${Math.abs(x.temps_rendu_h).toLocaleString("fr")} h</b>${x.sans_temps?` (${x.sans_temps} choix sans temps noté)`:""}`;
+  const l=x.version.choix,dem=l.filter(c=>c.demande),sui=l.filter(c=>!c.demande);
+  // un choix demandé peut ne rien changer (même statut qu'au départ) : le garder visible pour pouvoir l'annuler
+  const nuls=Object.entries(E.ch).filter(([m,c])=>!vide(c)&&!dem.some(d=>d.module===m)).map(([m])=>({module:m}));
+  $("pcChoix").innerHTML=(dem.length||nuls.length?`<h3>Tes choix (${dem.length+nuls.length})</h3>`:"")+dem.map(c=>blocChoix(c,reponses(c))).join("")
+   +nuls.map(c=>`<div class="ex"><b>${nomModule(c.module)}</b> <span class="q">· ce choix ne change rien à la version de départ</span>${reponses(c)}</div>`).join("")
+   +(sui.length?`<h3>Ce que ces choix changent aussi</h3><p class="mute">Ces modules partagent une notion avec un module que tu as changé. Leur temps compte aussi : note-le ici, ou mets 0 si tu l'as déjà compté avec l'autre module.</p>${sui.map(c=>blocChoix(c,(c.cause.length?`<div class="det">Entraîné par ton choix sur ${c.cause.map(nomModule).join(", ")}</div>`:"")+(c.sens==="traité autrement"?"":reponses(c,true)))).join("")}`:"")
+   +(x.non_ajoutes.length?`<h3>Pas ajoutés avec tes choix</h3><p class="mute">Ces modules partagent une notion avec un module que tu as ajouté ou renforcé. Ils restent comme dans la version de départ ; donne-leur un statut seulement si tu les veux.</p>${x.non_ajoutes.map(c=>`<div class="ex res"><b>${nomModule(c.module)}</b> <span class="q">· partage une notion avec ${c.cause.map(nomModule).join(", ")}</span><div class="rep"><label>Statut ${choisir(c.module,"n")}</label></div></div>`).join("")}`:"");
+  const trous=x.manquants||[];
+  $("pcManque").innerHTML=trous.length?`<h3>Ce qui manque à cette version</h3><p class="mute">Des modules traités s'appuient dessus, et ni cette version ni un cours précédent ne le donnent. Un prérequis peut aussi être trop fort dans le fonds.</p>${trous.map(t=>`<div class="ex manque"><b>${nomModule(t.module)}</b> <span class="q">· ${esc(t.statut||"absent")}</span>${t.pour.map(y=>`<div class="det">Demandé par ${nomModule(y.module)}${y.rappel?" : un rappel suffit":""}${y.condition?(/\bou\b/.test(y.condition)?` (l'un des deux : ${esc(y.condition)})`:` (seulement dans ce cas : ${esc(y.condition)})`):""}${y.outil?` (outil : ${esc(y.outil)})`:""}</div>`).join("")}<div class="rep"><label>Statut ${choisir(t.module,"m")}</label>${vide(E.ch[t.module]||{})?"":`<span class="q">c'est ton choix actuel, il ne suffit pas</span>`}</div></div>`).join("")}`:"";
+  const st=t=>t?`<i class="pastille" style="background:${fond(t)};margin-right:5px;vertical-align:middle"></i>${esc(t)}`:"absent",td=t=>`<td class="m">${t}</td>`;
+  const troues=new Set([...trous,...x.non_ajoutes,...sui].map(t=>t.module)),vus=new Set([...x.candidats.map(c=>c.module),...troues]);
+  $("pcTable").innerHTML=`<tr>${["Module","Statut","En ont besoin ici","En ont besoin ensuite","Exercices perdus","Ce que dit le fonds","Ressource prévue","Passer à"].map(t=>td(`<b>${t}</b>`)).join("")}</tr>`
+   +x.candidats.map(c=>`<tr>${td(nomModule(c.module)+(c.partage.length?`<br><span class="chiffre">notions partagées avec ${c.partage.map(m=>+m.slice(1)).join(", ")}</span>`:""))}${td(st(c.statut))}${td(c.ici.map(m=>+m.slice(1)).join(", ")||"personne")}${td(c.suite.map(t=>esc(t.replace(/ : m0?/," : "))).join("<br>")||"personne")}${td(c.exercices.length?`<span title="${esc(c.exercices.join("\n"))}">${c.exercices.length}</span>`:"0")}${td([c.remarque,c.usages&&"sert à : "+c.usages].filter(Boolean).map(esc).join("<br>"))}${td(c.ressources.map(esc).join("<br>"))}${td(vide(E.ch[c.module]||{})&&!troues.has(c.module)?choisir(c.module):"voir plus haut")}</tr>`).join("");
+  $("pcAjouts").innerHTML=[...(D.introduction?[D.introduction]:[]),...mods].filter(m=>!vus.has(m.id)&&vide(E.ch[m.id]||{})).map(m=>`<tr>${td(nomModule(m.id))}${td(st(((m.id==="m00"?x.version.introduction:x.version.modules[m.id])||{}).statut))}${td(choisir(m.id))}</tr>`).join("");
+  const g=f&&f.startsWith("pc-")&&$(f);if(g)g.focus()}
+ function listes(){const mo=modifiee();$("pcDepart").innerHTML=D.versions.filter(v=>!mo||!descend(v,mo.id)).map(v=>`<option value="${esc(v.id)}"${v.id===E.depart?" selected":""}>${esc(v.titre)}</option>`).join("");
+  $("pcCadre").innerHTML=(D.cadres||[]).map(c=>`<option value="${esc(c.id)}"${c.id===E.cadre?" selected":""}>${esc(c.nom||c.id)}</option>`).join("");
+  const l=D.versions.filter(v=>v.ecrit_par==="Trame du cours");$("pcReprendreL").hidden=!l.length;$("pcReprendre").innerHTML=`<option value="">— (nouvelle version)</option>`+l.map(v=>`<option value="${esc(v.id)}"${mo===v?" selected":""}>${esc(v.titre)}</option>`).join("");
+  const de=base();$("pcEnregistrer").textContent=mo&&$("pcNom").value.trim()===mo.titre?"Enregistrer les modifications":"Enregistrer comme version";
+  $("pcInfo").innerHTML=(mo?`<div class="note">Tu modifies « <b>${esc(mo.titre)}</b> », partie de « ${esc(de.titre)} ». « Enregistrer les modifications », en bas, la remplace ; avec un autre nom, une nouvelle version est créée.</div>`
+   :de.ecrit_par==="Trame du cours"?`<div class="note">Nouvelle version, qui part de « ${esc(de.titre)} ». Pour changer « ${esc(de.titre)} » elle-même : <button data-modifier="${esc(de.id)}">Modifier « ${esc(de.titre)} »</button></div>`:"")
+   +(ancien?`<div class="note">Tes choix non enregistrés ont été mis de côté. <button id="pcAncien">Les reprendre</button></div>`:"")}
+ let ancien=null;
+ const change=()=>{E.sale=true};
+ function reprendre(id){const v=D.versions.find(w=>w.id===id);if(!v)return;ancien=E.sale&&(changements().length||entraines().length)?E:null;
+  E={depart:v.derive_de,cadre:v.cadre_id,ch:{},modifie:v.id,nom:v.titre};
+  v.changements.forEach(x=>{if(!x.module)return;const c=E.ch[x.module]=E.ch[x.module]||{detail:{}};if([].concat(x.cible).includes(x.module)&&cibles(x.module)[0]!==x.module){c.propre=true;c.vers=x.vers||RETIRE}else[].concat(x.cible).forEach(r=>c.detail[r]=x.vers||RETIRE);
+   if("evalue" in x)c.evalue=x.evalue;if("temps_rendu_h" in x)c.temps=x.temps_rendu_h;if(x.raison)c.raison=x.raison});
+  Object.entries(E.ch).forEach(([m,c])=>{if(c.propre)return;const s=cibles(m),t=[...new Set(s.map(r=>c.detail[r]))];if(t.length===1){c.vers=t[0];c.detail={}}});
+  (v.entraines||[]).forEach(x=>{E.ch[x.module]={evalue:x.evalue,temps:x.temps_rendu_h,raison:x.raison}});
+  $("pcNom").value=v.titre;listes();calcule()}
+ function nouvelle(){E.modifie=undefined;E.nom="";$("pcNom").value="";listes();garder()}
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-modifier],#modifierVersion,#pcAncien");if(!b)return;
+  if(b.id==="pcAncien"){E=ancien;ancien=null;$("pcNom").value=E.nom||"";listes();return calcule()}
+  onglet("v5");scrollTo(0,0);reprendre(b.dataset.modifier||b.dataset.v)});
+ // depuis la fiche d'un module : ouvrir l'essai sur la bonne version, devant ce module
+ document.addEventListener("click",async e=>{const b=e.target.closest("[data-preparer]");if(!b)return;const v=D.versions.find(w=>w.id===b.dataset.preparer);onglet("v5");
+  if(E.modifie===v.id||(!E.modifie&&E.depart===v.id))listes();
+  else if(v.ecrit_par==="Trame du cours")reprendre(v.id);
+  else{ancien=E.sale&&(changements().length||entraines().length)?E:null;E={depart:v.id,cadre:v.cadre_id,ch:{}};nouvelle()}
+  await calcule();const s=document.querySelector(`#v5 select[data-m="${b.dataset.m}"][data-k="vers"]`);
+  if(s){const d=s.closest("details");if(d)d.open=true;s.scrollIntoView({block:"center"});s.focus()}});
+ $("v5").addEventListener("change",e=>{const t=e.target,m=t.dataset.m;if(!m)return;change();const c=E.ch[m]=E.ch[m]||{},k=t.dataset.k;
+  if(k==="vers"){if(vide(c)&&t.value)c.propre=voisins(m).length>0;c.vers=t.value;if(!t.value&&c.propre)c.propre=false;if(vide(c)&&c.temps==null&&c.evalue==null&&!c.raison)delete E.ch[m]}else if(k==="evalue")c.evalue=t.value===""?undefined:t.value==="1";
+  else if(k==="temps")c.temps=t.value===""?undefined:+t.value;else if(k==="raison")c.raison=t.value;
+  else if(k==="detail"){c.detail={...c.detail,[t.dataset.r]:t.value};if(vide(c))delete E.ch[m]}calcule()});
+ $("v5").addEventListener("input",e=>{const t=e.target;if(t.dataset.k==="raison"&&E.ch[t.dataset.m]){E.ch[t.dataset.m].raison=t.value;change();garder()}});
+ $("pcNom").oninput=()=>{E.nom=$("pcNom").value;garder();const mo=modifiee();$("pcEnregistrer").textContent=mo&&E.nom.trim()===mo.titre?"Enregistrer les modifications":"Enregistrer comme version"};
+ $("pcDepart").onchange=e=>{change();E.depart=e.target.value;E.cadre=base().cadre_id;listes();calcule()};
+ $("pcCadre").onchange=e=>{change();E.cadre=e.target.value;calcule()};
+ $("pcVider").onclick=()=>{E.ch={};E.sale=false;ancien=null;nouvelle();calcule()};
+ $("pcReprendre").onchange=e=>e.target.value?reprendre(e.target.value):nouvelle();
+ let confirme="";
+ $("pcEnregistrer").onclick=async()=>{const nom=$("pcNom").value.trim(),M=t=>$("pcMessage").innerHTML=`<div class="note">${t}</div>`;
+  const x=await api("/api/trame/enregistrer",{cours:D.cours,titre:nom,depart:E.depart,cadre:E.cadre||null,changements:changements(),entraines:entraines(),remplacer:!!nom&&(confirme===nom||(modifiee()||{}).titre===nom)});
+  if(x.existe){confirme=nom;return M(`${esc(x.message)}. Clique encore sur « Enregistrer » pour la remplacer.`)}confirme="";
+  if(!x.ok)return M(esc(x.message));
+  E.sale=false;E.modifie=x.id;E.nom=nom;garder();   // les autres onglets relisent la version enregistrée
+  try{sessionStorage.setItem("trame-onglet","v5");sessionStorage.setItem("trame-enregistre",x.chemin)}catch(e){}location.reload()};
+ if(!modifiee())E.modifie=undefined;$("pcNom").value=E.nom||"";
+ try{const o=sessionStorage.getItem("trame-enregistre");if(o){sessionStorage.removeItem("trame-enregistre");dire(`Enregistré : ${o}. La version est à jour dans tous les onglets.`)}}catch(e){}
+ listes();calcule();
+})();
+
+try{const o=sessionStorage.getItem("trame-onglet");if(o){sessionStorage.removeItem("trame-onglet");onglet(o)}}catch(e){}
 }
 </script></body></html>
