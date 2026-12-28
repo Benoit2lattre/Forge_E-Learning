@@ -9,11 +9,19 @@ Une fiche neutre par module (data/cours/<cours>/fiches/mXX.tex) ; ce script en t
     la version ; un module en impasse n'apparaît pas.
   - la fiche d'un module pour une version : --module m02 --version ensta_ms101
 
+La version est lue par scripts/trameforge/trame.py : statuts de la carte, changements décidés ensuite, versions
+dérivées. Dans ses compléments (trame/complements/<version>.yaml, écrit à la main), ce script regarde :
+  sauf:     {m07: {obj-07.01: évoqué}}   statut d'un objectif, quand il diffère de celui de son module.
+            Objectif en impasse : sa partie de la fiche est retirée. Module en impasse avec un objectif
+            qui ne l'est pas : sa fiche se compile seule (--module), comme un « rappel » sans numéro.
+  fiches:   {m04: m04_petites_deformations}   autre fiche que mXX.tex pour cette version
+  rappels:  [{avant: m14, fiche: r_puissances_virtuelles, titre: "…"}]   rappel placé dans le Schéma
+
 Numéros des modules : ceux du fonds (m01, m02…) sont des identifiants pour l'enseignant. Avec
 --version, les modules enseignés sont numérotés de 1 en 1 : les étudiants ne voient pas de trou.
 Dans une fiche, un renvoi s'écrit \\module{m04}. Sans --version, les numéros du fonds sont gardés.
 
-Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml), jamais recopiés.
+Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml, ajouts.yaml), jamais recopiés.
 
     python scripts/fiches/schema.py --version ensta_ms101 [--cours mmc] [-o _brouillons/fiches]
     python scripts/fiches/schema.py --module m01
@@ -118,14 +126,68 @@ def verifier_notations(entrees, creees, dossier_cours):
             print("Glossaire : id inconnu(s), entrée(s) à créer : " + ", ".join(inconnus))
 
 
-def texte_affiche(fiche, neutre):
-    """Texte d'une fiche sans ses commentaires, ni (neutre) ses apartés et ses schémas explicatifs."""
+def texte_affiche(fiche, neutre, numeros=None):
+    """Texte d'une fiche sans ses commentaires, ni (neutre) ses apartés et ses schémas explicatifs.
+
+    \\selonmodule{…}{…}{…} : seul le texte retenu pour cette version (numeros) est gardé."""
     texte = sans_commentaires(fiche.read_text(encoding="utf-8"))
     for commande, n in (("regard", 3), ("schemaexplicatif", 2)) if neutre else ():
         while m := re.search(r"\\" + commande + r"(?![A-Za-z])", texte):
             _, fin = arguments(texte, m.end(), n)
             texte = texte[:m.start()] + texte[fin:]
+    while m := re.search(r"\\selon(module|objectif)(?![A-Za-z])", texte):
+        (cle, avec, sans), fin = arguments(texte, m.end(), 3)
+        garde = (numeros is None or cle in numeros) if m[1] == "module" else cle not in EXCLUS
+        texte = texte[:m.start()] + (avec if garde else sans) + texte[fin:]
     return texte
+
+
+def lire_trame(cours):
+    """(fonds, versions) avec les objectifs ajoutés dans la page Trame (trame/ajouts.yaml)."""
+    sys.path.insert(0, str(RACINE / "scripts" / "trameforge"))
+    import trame
+    _, fonds, _, versions, _ = trame.charger(cours)
+    return fonds, versions
+
+
+def lire_version(cours, version):
+    """Version du cours avec toutes ses décisions appliquées : (version, statuts des modules, objectifs en
+    impasse, modules réduits à un rappel → statut de l'objectif gardé)."""
+    fonds, versions = lire_trame(cours)
+    v = next((x for x in versions if x["id"] == version), None)
+    if v is None:
+        raise SystemExit(f"Version inconnue : {version} ; choisir parmi " + ", ".join(x["id"] for x in versions))
+    entrees = {e["module"]: e for e in v["modules"]}
+    exclus, rappels = set(), {}
+    for m in fonds["modules"]:
+        if m["id"] not in entrees:
+            continue
+        statut, sauf = entrees[m["id"]]["statut"], entrees[m["id"]].get("sauf") or {}
+        etats = {o["id"]: sauf.get(o["id"], statut) for o in m.get("objectifs") or []}
+        exclus |= {o for o, s in etats.items() if statut_principal(s) == "impasse"}
+        gardes = [s for s in etats.values() if statut_principal(s) != "impasse"]
+        if statut_principal(statut) == "impasse" and gardes:
+            rappels[m["id"]] = gardes[0]
+    return v, {mid: e["statut"] for mid, e in entrees.items()}, exclus, rappels
+
+
+def fiche_de(fiches, mid, complements, sortie):
+    """Fiche d'un module pour la version : mXX.tex, ou celle que nomment les compléments ; si un objectif y est
+    en impasse, une copie sans sa partie, écrite dans le dossier de sortie."""
+    f = fiches / f"{(complements.get('fiches') or {}).get(mid, mid)}.tex"
+    if not f.exists():
+        return f
+    texte = f.read_text(encoding="utf-8")
+    if not EXCLUS & set(re.findall(r"\\objectif\{([^}]*)\}", texte)):
+        return f
+    # Une partie va de \\objectif au prochain \\objectif, au prochain trait de commentaire ou à la fin de l'encadré, de la fiche.
+    fin = r"(?=^\s*\\objectif\{|^%-{20,}|^\s*\\end\{pourallerplusloin\}|^\s*\\finfiche)"
+    for o in EXCLUS:
+        texte = re.sub(r"^\s*\\objectif\{" + re.escape(o) + r"\}.*?" + fin, "", texte, flags=re.M | re.S)
+    texte = re.sub(r"\\begin\{pourallerplusloin\}\s*\\end\{pourallerplusloin\}", "", texte)
+    copie = sortie / f"_{f.stem}_sans_impasse.tex"
+    copie.write_text("% Copie écrite par schema.py : ne pas modifier.\n" + texte, encoding="utf-8")
+    return copie
 
 
 def numeroter(fonds, statuts):
@@ -140,7 +202,7 @@ def numeroter(fonds, statuts):
 
 def verifier_renvois(fiche, numeros, modules):
     """Renvois \\module{…} : un id inconnu arrête tout ; un module non enseigné est signalé."""
-    cites = sorted(set(re.findall(r"\\module\{([^}]*)\}", texte_affiche(fiche, not REGARD))))
+    cites = sorted(set(re.findall(r"\\module\{([^}]*)\}", texte_affiche(fiche, not REGARD, numeros))))
     inconnus = [c for c in cites if c not in modules]
     if inconnus:
         raise SystemExit(f"{fiche.name} : module inconnu dans le fonds : " + ", ".join(inconnus))
@@ -149,11 +211,11 @@ def verifier_renvois(fiche, numeros, modules):
             print(f"{fiche.name} renvoie à {c} ({modules[c]['titre']}), non enseigné dans cette version : cité par son titre.")
 
 
-def notations_de(fiche, entrees):
+def notations_de(fiche, entrees, numeros=None):
     """Notations employées par le texte neutre d'une fiche, dans l'ordre de première apparition.
 
     Les apartés et les schémas explicatifs n'y comptent pas : le tableau est le même avec ou sans triplé."""
-    texte = texte_affiche(fiche, neutre=True)
+    texte = texte_affiche(fiche, True, numeros)
     trouvees = []
     for e in entrees:
         d = e["declencheur"]
@@ -165,7 +227,7 @@ def notations_de(fiche, entrees):
 
 
 def lignes_notations(liste, module=None):
-    return "".join(rf"${e['symbole']}$ & {e['sens']}" + (f" & {module}" if module else "") + r"\\" for e in liste)
+    return "".join(rf"\symbolenotation{{{e['symbole']}}} & {e['sens']}" + (f" & {module}" if module else "") + r"\\" for e in liste)
 
 
 def ligne_toc(m, raison, num=None):
@@ -173,7 +235,7 @@ def ligne_toc(m, raison, num=None):
     return rf"\addtocontents{{toc}}{{\protect\tocsanspage{{{num}{tex(m['titre'])}}}{{{raison}}}}}"
 
 
-def definitions(fonds, version, notations=None, numeros=None):
+def definitions(fonds, version, notations=None, numeros=None, rappels=None):
     """Macros lues par fiche_style.tex : numéro, titre, objectifs et statut de chaque module."""
     lignes = []
     numeros = numeros or numeroter(fonds, None)
@@ -189,11 +251,16 @@ def definitions(fonds, version, notations=None, numeros=None):
             court = STATUTS[statut_principal(brut)][0] if statut_principal(brut) else brut
             lignes.append(rf"\expandafter\def\csname statut-{mid}\endcsname{{{tex(brut)}}}")
             lignes.append(rf"\expandafter\def\csname statutcourt-{mid}\endcsname{{{tex(court)}}}")
+    for o in sorted(EXCLUS):
+        lignes.append(rf"\expandafter\def\csname hors-{o}\endcsname{{}}")
+    for mid in rappels or {}:
+        lignes.append(rf"\expandafter\def\csname rappel-{mid}\endcsname{{}}")
     for mid, liste in (notations or {}).items():
         lignes.append(rf"\expandafter\def\csname notations-{mid}\endcsname{{{lignes_notations(liste)}}}")
     return "\n".join(lignes)
 
 
+EXCLUS = set()  # objectifs en impasse dans la version, fixé par main()
 NOTATIONS = None  # data/cours/<cours>/notations.tex, fixé par main()
 # Pièces de formulaire (data/cours/<cours>/formulaires/<pièce>.tex), dans l'ordre d'assemblage
 FORMULAIRES = {"operateurs": "opérateurs différentiels", "cartesien": "coordonnées cartésiennes",
@@ -264,7 +331,7 @@ def main():
         p.error("choisir --version, --module ou --formulaire")
 
     dossier_cours = RACINE / "data" / "cours" / a.cours
-    fonds = yaml.safe_load((dossier_cours / "trame" / "fonds.yaml").read_text(encoding="utf-8"))
+    fonds = lire_trame(a.cours)[0]
     fiches = dossier_cours / "fiches"
     modules = {m["id"]: m for m in fonds["modules"]}
     sortie = Path(a.sortie) if a.sortie else RACINE / "_brouillons" / "fiches"
@@ -285,13 +352,9 @@ def main():
     entrees, creees = lire_notations(NOTATIONS)
     verifier_notations(entrees, creees, dossier_cours)
 
-    v, statuts = None, {}
-    if a.version:
-        fv = dossier_cours / "trame" / "versions" / f"{a.version}.yaml"
-        if not fv.exists():
-            raise SystemExit("Version inconnue : " + str(fv))
-        v = yaml.safe_load(fv.read_text(encoding="utf-8"))
-        statuts = {x["module"]: x["statut"] for x in v["modules"]}
+    global EXCLUS
+    v, statuts, EXCLUS, rappels = lire_version(a.cours, a.version) if a.version else (None, {}, set(), {})
+    complements = (v or {}).get("complements") or {}
     numeros = numeroter(fonds, statuts)
 
     if a.formulaire:
@@ -320,16 +383,18 @@ def main():
     elif a.module:
         if a.module not in modules:
             raise SystemExit(f"Module inconnu dans le fonds : {a.module}")
-        f = fiches / f"{a.module}.tex"
+        f = fiche_de(fiches, a.module, complements, sortie)
         if not f.exists():
             raise SystemExit(f"Pas encore de fiche : {f}")
-        if a.module not in numeros:
+        if a.module not in numeros and a.module not in rappels:
             raise SystemExit(f"{a.module} ({modules[a.module]['titre']}) n'est pas enseigné dans {a.version}.")
         verifier_renvois(f, numeros, modules)
         nom = f"fiche_{a.module}" + ("_" + REGARD if REGARD else "") + ("_" + a.version if a.version else "")
         corps = rf"\input{{{chemin_tex(f)}}}"
         genre = "fiche de révision" + (" \\textendash{} avec " + TRIPLES[REGARD] if REGARD in TRIPLES else "")
-        source = document("", "", corps, definitions(fonds, None, {a.module: notations_de(f, entrees)}, numeros), False, genre)
+        # Un rappel dit ce qu'on en attend : le statut de l'objectif gardé, dans le bandeau
+        statut = {a.module: rappels[a.module]} if a.module in rappels else None
+        source = document("", "", corps, definitions(fonds, statut, {a.module: notations_de(f, entrees, numeros)}, numeros, rappels), False, genre)
     else:
         corps, absents, hors, incluses = [], [], [], {}
         for m in fonds["modules"]:
@@ -343,11 +408,16 @@ def main():
                 if a.brouillon:
                     corps.append(ligne_toc(m, "hors programme"))
                 continue
-            f = fiches / f"{mid}.tex"
+            f = fiche_de(fiches, mid, complements, sortie)
+            for x in complements.get("rappels") or []:
+                if x["avant"] == mid:
+                    g = fiches / "rappels" / f"{x['fiche']}.tex"
+                    verifier_renvois(g, numeros, modules)
+                    corps.append(rf"\debutrappel{{{tex(x['titre'])}}}\input{{{chemin_tex(g)}}}")
             if f.exists():
                 verifier_renvois(f, numeros, modules)
                 corps.append(rf"\input{{{chemin_tex(f)}}}")
-                incluses[mid] = notations_de(f, entrees)
+                incluses[mid] = notations_de(f, entrees, numeros)
             else:
                 absents.append(m)
                 if a.brouillon:
@@ -363,7 +433,9 @@ def main():
             corps.append(r"\begin{indexnotations}" + "".join(index) + r"\end{indexnotations}")
         nom = f"schema_{a.version}" + ("_" + REGARD if REGARD else "")
         source = document("Schéma", v.get("titre", a.version), "\n".join(corps),
-                          definitions(fonds, statuts, incluses, numeros), True)
+                          definitions(fonds, statuts, incluses, numeros, rappels), True)
+        if rappels:
+            print("Rappels sans numéro, à compiler seuls (--module) : " + ", ".join(rappels))
         print(f"{len(incluses)} fiche(s) ; {len(hors)} module(s) hors programme ; "
               f"{len(absents)} fiche(s) à écrire" + (f" : {', '.join(m['id'] for m in absents)}" if absents else ""))
 

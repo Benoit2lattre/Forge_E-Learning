@@ -16,9 +16,11 @@
 \input{ppt_commandes}
 \let\include\fiche@include
 \makeatother
+% Barres de la norme plus écartées que dans ppt_commandes.tex.
+\renewcommand{\norm}[1]{\left\|#1\right\|}
 \usepackage[a4paper,margin=2cm,top=1.8cm,bottom=2.2cm]{geometry}
 \usepackage{graphicx}
-\usepackage{array,tabularx,booktabs}
+\usepackage{array,tabularx,longtable,booktabs}
 \usepackage{enumitem}
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec}
@@ -37,7 +39,7 @@
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.35em}
-\titleformat{\section}{\sffamily\LARGE\bfseries\color{roleMC}}{}{0em}{}
+\titleformat{\section}{\sffamily\LARGE\bfseries\color{roleMC}\raggedright\hyphenpenalty=10000}{}{0em}{}
 \titlespacing*{\section}{0pt}{0pt}{0.6em}
 
 % ---------------------------------------------------------------- une fiche
@@ -46,21 +48,38 @@
 \newcommand{\debutfiche}[1]{%
   \ifschema\clearpage\fi
   \setcounter{equation}{0}%
-  \edef\fichenum{\csname num-#1\endcsname}%
-  \renewcommand{\theequation}{\fichenum.\arabic{equation}}%
-  \section*{{\color{black!45}Module \csname num-#1\endcsname}\quad\csname titre-#1\endcsname}%
-  \addcontentsline{toc}{section}{\csname num-#1\endcsname.~\csname titre-#1\endcsname}%
+  \ifcsname num-#1\endcsname
+    \edef\fichenum{\csname num-#1\endcsname}%
+    \renewcommand{\theequation}{\fichenum.\arabic{equation}}%
+    \section*{{\color{black!45}Module \csname num-#1\endcsname}\quad\csname titre-#1\endcsname}%
+    \addcontentsline{toc}{section}{\csname num-#1\endcsname.~\csname titre-#1\endcsname}%
+  \else % rappel : module en impasse dont la version garde un objectif ; pas de numéro
+    \renewcommand{\theequation}{\arabic{equation}}%
+    \section*{{\color{black!45}Rappel}\quad\csname titre-#1\endcsname}\fi
   \ifcsname statut-#1\endcsname\bandeau{\csname statut-#1\endcsname}{\csname statutcourt-#1\endcsname}\fi
   \ifcsname notations-#1\endcsname
     \begin{notations}\csname notations-#1\endcsname\end{notations}\fi}
 \newcommand{\finfiche}{\par}
+% \debutrappel{titre} : rappel court placé dans le Schéma, avant le module qui en a besoin.
+\newcommand{\debutrappel}[1]{%
+  \clearpage\setcounter{equation}{0}\renewcommand{\theequation}{R.\arabic{equation}}%
+  \section*{{\color{black!45}Rappel}\quad #1}\addcontentsline{toc}{section}{Rappel : #1}}
 % \module{m04} : renvoi à un module par son identifiant du fonds, jamais par un numéro écrit en dur.
 % « module 4 », où 4 est le numéro que voient les étudiants de la version compilée (schema.py --version) ;
 % « module « Déformations » » si la version ne contient pas ce module. S'écrit après « du », « le », « au »…
 \newcommand{\module}[1]{%
   \ifcsname num-#1\endcsname module~\csname num-#1\endcsname\else
+    \ifcsname rappel-#1\endcsname rappel «~\csname titre-#1\endcsname~»\else
     \ifcsname titre-#1\endcsname module «~\csname titre-#1\endcsname~»\else
-      \PackageError{fiche}{Module #1 inconnu dans le fonds}{}\fi\fi}
+      \PackageError{fiche}{Module #1 inconnu dans le fonds}{}\fi\fi\fi}
+
+% \selonmodule{m02}{texte si la version contient ce module}{texte sinon} : à employer dès qu'une fiche renvoie
+% à un module qu'une version peut laisser de côté. Un étudiant ne doit pas voir le nom d'un module supprimé.
+% Sans version (numéros du fonds), c'est toujours le premier texte.
+\newcommand{\selonmodule}[3]{\ifcsname num-#1\endcsname#2\else#3\fi}
+% \selonobjectif{obj-04.02}{texte si la version garde cet objectif}{texte sinon} : même idée, pour un objectif mis en
+% impasse dans un module enseigné. La partie de la fiche qui suit \objectif{obj-04.02} est retirée par schema.py.
+\newcommand{\selonobjectif}[3]{\ifcsname hors-#1\endcsname#3\else#2\fi}
 
 % ---------------------------------------------------------------- regards des triplés
 % \regard{mathis|meriem|phil}{attitude}{texte} : aparté d'un triplé, à la première personne.
@@ -128,13 +147,15 @@
 % Objectif du module : texte lu dans le fonds, jamais recopié
 \newcommand{\objectif}[1]{%
   \par\medskip\noindent
-  {\sffamily\small\bfseries\color{roleMC}\csname #1\endcsname}\par\smallskip}
+  {\sffamily\small\bfseries\color{roleMC}\csname #1\endcsname}\par\nobreak\smallskip\nobreak}
 
 % Point du résumé, à la manière du Schéma
 \newcommand{\point}[1]{\par\noindent\hangindent=1.2em\hangafter=1
   \makebox[1.2em][l]{\color{roleMC}\scriptsize$\blacksquare$}#1\par}
 
 % Résultat à retenir : encadré dans l'équation
+% Une phrase qui annonce une liste ne reste jamais seule en bas de page.
+\setlist{beginpenalty=10000}
 \newcommand{\aretenir}[1]{\fcolorbox{roleMC}{roleMC!6}{$\displaystyle #1$}}
 
 % Pour aller plus loin : non exigible
@@ -142,10 +163,16 @@
   title={\sffamily\small Pour aller plus loin \textendash{} non exigible},
   coltitle=black!70,colbacktitle=black!7,fontupper=\small}
 
+% Un symbole du tableau des notations, avec un peu d'air s'il dépasse la hauteur d'une ligne (transposée, d/dt)
+\newsavebox{\boitesymbole}
+\newcommand{\symbolenotation}[1]{\sbox{\boitesymbole}{$#1$}%
+  \rule{0pt}{\dimexpr\ht\boitesymbole+0.6pt}\rule[-\dimexpr\dp\boitesymbole+0.6pt]{0pt}{0pt}\usebox{\boitesymbole}}
+
 % Index des notations du Schéma
 \newenvironment{indexnotations}
   {\clearpage\section*{Index des notations}\addcontentsline{toc}{section}{Index des notations}
    \small\renewcommand{\arraystretch}{1.25}%
-   \tabularx{\linewidth}{>{\centering\arraybackslash}p{4.2cm}Xr}
-   \toprule\textsf{\textbf{Notation}} & \textsf{\textbf{Signification}} & \textsf{\textbf{Module}}\\\midrule}
-  {\bottomrule\endtabularx}
+   \begin{longtable}{>{\centering\arraybackslash}p{4.2cm}p{\dimexpr\linewidth-4.2cm-1.8cm-6\tabcolsep}r}
+   \toprule\textsf{\textbf{Notation}} & \textsf{\textbf{Signification}} & \textsf{\textbf{Module}}\\\midrule\endhead
+   \bottomrule\endfoot}
+  {\end{longtable}}
