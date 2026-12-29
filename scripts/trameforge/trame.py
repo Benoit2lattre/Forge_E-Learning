@@ -40,7 +40,7 @@ import decisions as DE  # noqa: E402
 import fonds as FO  # noqa: E402
 from choix import EXIGIBLES as TRAVAILLES, RANG, candidats, conseils, examiner, manquants, precede  # noqa: E402
 from reemploi import nourrir  # noqa: E402
-from statuts import statut_de, statut_module  # noqa: E402
+from statuts import statut_de, statut_module, statut_vu  # noqa: E402
 
 STATUTS = ["cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
            "survolé", "évoqué", "impasse"]
@@ -174,7 +174,7 @@ def deriver(versions: list, fonds: dict) -> list:
             if siens and all(ch.get("vers") == decide and all(r in fines and r not in (sauf_m or {}) for r in _liste(ch["cible"])) for ch in siens):
                 refaits.discard(m)
         a_part = {r for ch in changements for r in _liste(ch["cible"]) if r in fines}
-        v["fixes"] = {m: x for m, x in (v.get("fixes") or {}).items() if m not in refaits}
+        herites = v["fixes"] = {m: x for m, x in (v.get("fixes") or {}).items() if m not in refaits}
         # choix faits module par module : en ajouter un ne fait pas entrer ceux qui partagent seulement une notion avec lui
         par_module = bool(changements) and all(ch.get("module") for ch in changements)
         v["non_ajoutes"] = []
@@ -189,7 +189,7 @@ def deriver(versions: list, fonds: dict) -> list:
             for ref in _liste(ch["cible"]):
                 if ref == FO.INTRO:                      # l'introduction générale : voir poser_introduction
                     continue
-                if notions_de.get(ref) == []:            # module sans section de la source : il porte lui-même son statut
+                if notions_de.get(ref) == [] and not ch.get("notions"):   # module sans section de la source : il porte lui-même son statut
                     e = next((e for e in v["modules"] if e["module"] == ref), None)
                     if "de" in ch and (e or {}).get("statut") != ch["de"]:
                         sig.append(f"Version {v['id']}, {ref} : le changement part de « {ch['de']} », mais la version de "
@@ -200,6 +200,10 @@ def deriver(versions: list, fonds: dict) -> list:
                         e["statut"] = vers
                     else:
                         v["modules"].append({**{c: None for c in choix[ref]}, "module": ref, "statut": vers})
+                    continue
+                if "notions" in ch:                      # un module et ses notions, réglés pour lui seul
+                    propres = {r: s for r, s in ch["notions"].items() if s != vers}
+                    v["fixes"] = {**(v.get("fixes") or {}), ref: (vers, {**propres, **(exceptions.get(ref) or {})})}
                     continue
                 if ref in notions_de:                    # module entier, sans toucher aux notions qu'il partage
                     if "de" in ch and next((e["statut"] for e in v["modules"] if e["module"] == ref), None) != ch["de"]:
@@ -225,6 +229,12 @@ def deriver(versions: list, fonds: dict) -> list:
             fixer(v)
             return regler(v, reglages)
         v["notions"] = st
+        # un module décidé dans la version de départ, et qu'elle traite, suit les changements de notions de celle-ci
+        for mid, x in ({} if par_module else herites).items():
+            if x[0] not in (None, "impasse") and (v["fixes"].get(mid) is x) and any(r in touches or _section(r) in touches for r in notions_de[mid]):
+                vu = {r: statut_de(r, st) if r in touches or _section(r) in touches else statut_vu({"statut": x[0], "sauf": x[1]}, r) for r in notions_de[mid]}
+                principal, sauf = statut_module(notions_de[mid], {_section(r): None for r in vu} | vu)
+                v["fixes"] = {**v["fixes"], mid: (principal, {**(sauf or {}), **{k: s for k, s in (x[1] or {}).items() if k.startswith("obj-")}})}
         anciens, modules = {e["module"]: e for e in v.get("modules", [])}, []
         for mid, cites in notions_de.items():
             if not any(r in touches or _section(r) in touches for r in cites):
@@ -343,18 +353,36 @@ def poser_introduction(versions: list, fonds: dict) -> list:
     return sig
 
 
+def vues(v: dict, fonds: dict, section: str) -> dict:
+    """Une section de la source, vue par chaque module de la version qui la traite : {module: {notion citée: statut}}."""
+    e = {x["module"]: x for x in v.get("modules") or []}
+    l = {m["id"]: [r for r in m.get("notions") or [] if _section(r) == section] for m in fonds["modules"] if m["id"] in e}
+    return {mid: {r: statut_vu(e[mid], r) for r in refs} for mid, refs in l.items() if refs}
+
+
 def comparer(v: dict, base: dict, fonds: dict, raisons: dict | None = None):
     """Pose dans ``v`` ce qui la sépare de ``base``, notion par notion."""
     a, b = base.get("notions") or {}, v.get("notions") or {}
     v["depart"] = base["id"]
-    v["ecarts"] = [{"ref": n["ref"], "titre": n.get("titre"), "de": a.get(n["ref"]), "vers": b.get(n["ref"]),
-                    "raison": (raisons or {}).get(n["ref"])}
-                   for n in fonds["notions"] if a.get(n["ref"]) != b.get(n["ref"])]
-    # sous-sections qui ont un statut propre dans l'une des deux versions
-    v["ecarts"] += [{"ref": x["ref"], "titre": x.get("titre"), "de": statut_de(x["ref"], a), "vers": statut_de(x["ref"], b),
-                     "raison": (raisons or {}).get(x["ref"])}
-                    for n in fonds["notions"] for x in n.get("sous_sections") or [] if x["ref"] != n["ref"]
-                    and (x["ref"] in a or x["ref"] in b) and statut_de(x["ref"], a) != statut_de(x["ref"], b)]
+    v["ecarts"], decides = [], set(v.get("fixes") or {}) | set(base.get("fixes") or {})
+    for n in fonds["notions"]:
+        A, B = vues(base, fonds, n["ref"]), vues(v, fonds, n["ref"])
+        if not decides & (set(A) | set(B)):
+            for x in [n, *(s for s in n.get("sous_sections") or [] if s["ref"] != n["ref"] and (s["ref"] in a or s["ref"] in b))]:
+                de, vers = statut_de(x["ref"], a), statut_de(x["ref"], b)
+                if de != vers:
+                    v["ecarts"].append({"ref": x["ref"], "titre": x.get("titre"), "de": de, "vers": vers, "raison": (raisons or {}).get(x["ref"])})
+            continue
+        lignes = {}                                      # (statuts, notions) : modules concernés
+        for mid in sorted(set(A) & set(B)):              # un module présent d'un seul côté a sa propre ligne
+            for paire in dict.fromkeys((A[mid][r], B[mid].get(r)) for r in A[mid]):
+                if paire[0] != paire[1]:
+                    siennes = ", ".join(r for r in A[mid] if (A[mid][r], B[mid].get(r)) == paire)
+                    lignes.setdefault((paire, siennes), []).append(mid)
+        for ((de, vers), siennes), l in lignes.items():
+            nums = ", ".join(str(int(m[1:])) for m in l)
+            raison = next((raisons[k] for k in [*siennes.split(", "), n["ref"], *l] if k in raisons), None) if raisons else None
+            v["ecarts"].append({"ref": siennes, "titre": f"{n.get('titre')} (module{'s' if len(l) > 1 else ''} {nums})", "de": de, "vers": vers, "raison": raison})
     # modules sans section de la source et objectifs ajoutés : ils se comparent un par un
     def statut(w, m, o=None):
         e = next((e for e in w.get("modules", []) if e["module"] == m), None)
@@ -507,6 +535,23 @@ def _section(ref: str) -> str:
     return ref if ref.startswith(("Annexe", "H.")) else ".".join(ref.split(".")[:2])
 
 
+def _statut_notion(v: dict, fonds: dict, section: str):
+    """Statut d'une section dans une version, en toutes lettres : un seul nom si tous ses modules sont d'accord, sinon
+    module par module. Rend aussi ce statut unique, ou None."""
+    par = {}
+    for mid, x in vues(v, fonds, section).items():
+        for s in dict.fromkeys(x.values()):
+            siennes = [r for r in x if x[r] == s]
+            par.setdefault(s, []).append(str(int(mid[1:])) + (f" ({', '.join(siennes)})" if len(siennes) < len(x) else ""))
+    if not par:
+        s = (v.get("notions") or {}).get(section)
+        return s, s
+    if len(par) == 1:
+        s = next(iter(par))
+        return s, s
+    return " ; ".join(f"module{'s' if len(l) > 1 else ''} {', '.join(l)} : {s or 'absent'}" for s, l in par.items()), None
+
+
 def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict:
     """Une version, telle que la page la lit."""
     c = par_cadre.get(v.get("cadre"), {})
@@ -574,6 +619,8 @@ def alertes(v: dict, fonds: dict) -> list:
                 dits.add(quoi or e["module"])
     for n in fonds["notions"]:                           # une notion dont aucun module de la version ne parle déjà ici
         st = (v.get("notions") or {}).get(n["ref"])
+        if any(e["module"] in par_notion.get(n["ref"], []) for e in v.get("modules") or []):
+            continue                                     # ses modules disent déjà quel statut elle a chez eux
         if st in interdits and n["ref"] not in dits and not dits & set(par_notion.get(n["ref"], [])):
             sortie.append({"module": None, "titre": n.get("titre"), "quoi": n["ref"], "statut": st, "pourquoi": interdits[st]})
     return sortie
@@ -609,10 +656,8 @@ def lire(cours: str) -> dict:
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
                 "ns": len(n.get("sous_sections", [])),
                 **{k: n.get(k) for k in ("supports", "remarques", "prevu", "hors_module")},
-                "vers": {v["id"]: v["notions"][n["ref"]] for v in versions if (v.get("notions") or {}).get(n["ref"])},
-                "ss": [{"ref": x["ref"], "titre": x.get("titre"),
-                        **({"vers": p} if x["ref"] != n["ref"] and (p := {v["id"]: v["notions"][x["ref"]] for v in versions
-                                                                         if (v.get("notions") or {}).get(x["ref"])}) else {})} for x in n.get("sous_sections", [])]} for n in fonds["notions"]]
+                "vers": {v["id"]: t for v in versions if (t := _statut_notion(v, fonds, n["ref"])[0])},
+                "ss": [{"ref": x["ref"], "titre": x.get("titre")} for x in n.get("sous_sections", [])]} for n in fonds["notions"]]
     choix = [{"module": m["id"], "type": k[:-1], "nom": o["nom"], "nobj": len(o.get("objectifs", [])),
               "nnot": len(o.get("notions", []))} for m in fonds["modules"] for k in ("approches", "variantes")
              for o in m.get(k, [])]
@@ -698,6 +743,10 @@ def _verifier(changements) -> list:
             x["suit"] = True
         if "dans" in ch and cible == [FO.INTRO]:
             x["dans"] = ch["dans"] or None
+        if "notions" in ch:
+            x["notions"] = {str(r): s for r, s in (ch["notions"] or {}).items()}
+            if len(cible) != 1 or cible != [x.get("module")] or any(s not in (*STATUTS, "vide") for s in x["notions"].values()):
+                raise ValueError(f"changement illisible : {ch}")
         x.update(_reponses(ch))
         propres.append(x)
     return propres
@@ -925,16 +974,9 @@ def exporter(cours: str) -> Path:
                    " ; ".join(f"{k} : {x}" if x else k for k, x in (n.get("supports") or {}).items())])
         r = ws.max_row
         for j, v in enumerate(versions, 5):
-            s = (v.get("notions") or {}).get(n["ref"])
+            s, unique = _statut_notion(v, fonds, n["ref"])
             if s:
-                remplir(ws.cell(r, j, s), s)
-        for x in n.get("sous_sections") or []:           # une ligne de plus pour une sous-section qui a un statut propre
-            if x["ref"] != n["ref"] and any(x["ref"] in (v.get("notions") or {}) for v in versions):
-                ws.append([x["ref"], x.get("titre"), ", ".join(m["id"] for m in fonds["modules"] if x["ref"] in m["notions"]), None])
-                for j, v in enumerate(versions, 5):
-                    s = (v.get("notions") or {}).get(x["ref"])
-                    if s:
-                        remplir(ws.cell(ws.max_row, j, s), s)
+                remplir(ws.cell(r, j, s), unique)        # statuts différents selon le module : écrits, sans couleur
     ws.column_dimensions["B"].width = 44
     ws.column_dimensions["C"].width = 22
     ws.column_dimensions["D"].width = 40

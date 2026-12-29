@@ -436,7 +436,7 @@ def retirer(d: Path, versions: dict, ident: str):
     n = next((n for n in f["notions"] if n["ref"] == ident), None)
     o, liste, module = next((x for x in _objectifs(f) if x[0]["id"] == ident), (None, None, None))
     if n:
-        dits = [v.get("titre") or v["id"] for v in versions.values() if any(_section(r) == ident for r in v.get("notions") or {})]
+        dits = [v.get("titre") or v["id"] for v in versions.values() if any(_section(r) == ident for r in [*(v.get("notions") or {}), *(k for e in v.get("modules") or [] for k in e.get("sauf") or {} if not k.startswith("obj-"))])]
         if dits:
             raise ValueError(f"{ident} a un statut dans {', '.join(dits[:3])}{'…' if len(dits) > 3 else ''} : elle reste dans le fonds")
         changes = _affecter(f, n, set(), None, False)

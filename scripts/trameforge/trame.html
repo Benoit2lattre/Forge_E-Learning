@@ -237,7 +237,7 @@ function alertes(v){const g=new Map();(v.alertes||[]).forEach(a=>{const k=a.stat
 // un enregistrement : sa date, puis chaque changement et sa raison
 function lotDe(x){const quand=x.le.slice(8,10)+"/"+x.le.slice(5,7)+(x.le.length>10?" à "+x.le.slice(11,16):"");
  return `<div class="det"><span class="q">${esc(quand)}${x.note?" · "+esc(x.note):""}</span>${x.changements.map(c=>{const m=byId[c.module]||(c.module==="m00"?D.introduction:null),r=[].concat(c.cible),s=m&&m.sections||[],tout=m&&(r.includes(c.module)||s.every(t=>r.includes(t)));
-  return `<br>${m?nomModule(c.module):r.map(t=>byId[t]||t==="m00"?nomModule(t):esc(t)).join(", ")}${!m||tout?"":` (${r.map(esc).join(", ")})`} : ${esc(c.vers||(c.suit?"comme son module":"retiré"))}${c.dans?`, au début du module ${+c.dans.slice(1)}`:""}${c.sauf&&Object.keys(c.sauf).length?`, sauf ${Object.entries(c.sauf).map(([r,t])=>`${esc(r)} « ${esc(t)} »`).join(", ")}`:""}${c.raison?` · ${esc(c.raison)}`:""}`}).join("")}</div>`}
+  return `<br>${m?nomModule(c.module):r.map(t=>byId[t]||t==="m00"?nomModule(t):esc(t)).join(", ")}${!m||tout?"":` (${r.map(esc).join(", ")})`} : ${esc(c.vers||(c.suit?"comme son module":"retiré"))}${c.dans?`, au début du module ${+c.dans.slice(1)}`:""}${c.notions&&Object.keys(c.notions).length?`, sauf ${Object.entries(c.notions).map(([r,t])=>`${esc(r)} « ${t==="vide"?"non retenue":esc(t)} »`).join(", ")}`:""}${c.sauf&&Object.keys(c.sauf).length?`, sauf ${Object.entries(c.sauf).map(([r,t])=>`${esc(r)} « ${esc(t)} »`).join(", ")}`:""}${c.raison?` · ${esc(c.raison)}`:""}`}).join("")}</div>`}
 // l'introduction générale, à part ou au début d'un module ; puis l'historique de la version
 function entete(v){const o=D.introduction,i=v.introduction,l=v.lots||[],obj=D.objectifs.filter(x=>x.module==="m00");
  document.getElementById("entete").innerHTML=alertes(v)+(o&&i?`<div class="sea"><b>0 ${esc(o.titre)}</b> <span class="q">(${i.dans?"au début du module "+byId[i.dans].num:"à part, avant le premier module"} ; ${esc(i.statut)}${o.etat?" ; "+esc(o.etat):""})</span>${o.remarques?`<div class="det">${esc(o.remarques)}</div>`:""}${obj.length?`<details><summary>${obj.length} objectifs</summary>${obj.map(x=>`<div class="det">${esc(x.id)} · ${esc(x.texte)}</div>`).join("")}</details>`:""}</div>`:"")
@@ -507,7 +507,7 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
    <label>Sources, une par ligne, sous la forme « nom : chapitre »<br><textarea data-c="sources" rows="3">${esc(Object.entries(n.supports||{}).map(([k,x])=>x?k+" : "+x:k).join("\n"))}</textarea></label>
    ${SOURCES.length?`<div class="rep"><select data-src>${`<option value="">Ajouter une source déjà citée…</option>`+SOURCES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div>`:""}${champ("remarques","Remarques",n.remarques)}
    ${(n.ss||[]).length?`<p class="mute">${n.ss.map(s=>esc(s.ref+" "+(s.titre||""))).join(" · ")}</p>`:""}
-   ${n.ref?`<p>${vus.length?"Dans les versions : "+vus.map(v=>`${esc(v.titre)} (${esc(n.vers[v.id])})`).join(", ")+".":"Aucune version ne lui donne de statut à part : elle suit ses modules."}</p>`:""}
+   ${n.ref?`<p>${vus.length?"Dans les versions : "+vus.map(v=>`${esc(v.titre)} (${esc(n.vers[v.id])})`).join(", ")+".":"Aucune version ne la traite."}</p>`:""}
    <p><b>Modules qui la couvrent</b></p><div class="cases">${[...tous.map(m=>[m.id,nomM(m)]),...(D.modules.some(m=>m.id==="histoire")?[["histoire","Fil historique (traitée, sans module précis)"]]:[])].map(([i,t])=>`<label class="coche"><input type="checkbox" data-l="mods" value="${i}"${(n.mods||[]).includes(i)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
    <div class="rep"><label>Si aucun module n'est coché : <select data-c="sinon"><option value="">le module manque</option>${prevus.map(x=>`<option value="ar:${esc(x.nom)}"${etat==="ar:"+x.nom?" selected":""}>le module est à faire : ${esc(x.nom)}</option>`).join("")}<option value="hors"${etat==="hors"?" selected":""}>hors module, c'est mon choix</option></select></label></div>
    <p><button data-a="notOk" data-id="${esc(n.ref||"")}">Enregistrer</button> <button data-a="fermer">Fermer</button>${(n.ref||"").startsWith("H.")?` <button data-a="retirer" data-id="${esc(n.ref)}">Retirer du fonds</button>`:""}</p></div>`}
@@ -629,16 +629,22 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  try{const x=JSON.parse(localStorage.getItem(CLE)||"null");if(x&&x.ch&&D.versions.some(v=>v.id===x.depart))E=x}catch(e){}
  if(!base()){E.depart=(D.versions.find(v=>v.id==="ms101_classe_inversee")||D.versions[0]).id;E.cadre=base().cadre_id}
  const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(E))}catch(e){}};
- const cibles=m=>{const s=(mods.find(x=>x.id===m)||{sections:[]}).sections;return s.length?s:[m]}; // un module sans sous-section se change en entier
- // sous-sections d'une section partagée que ce module est seul à citer ; ce que chaque choix d'un module écrit, élément par élément
- const parties=(m,r)=>{const l=((byId[m]||{}).notions||[]).filter(x=>x!==r&&x.startsWith(r+"."));return ((byId[m]||{}).notions||[]).includes(r)?[]:l};
- const propreN=(p,v)=>{for(const n of D.notions)for(const s of n.ss)if(s.ref===p)return (s.vers||{})[v.id]||null;return null};
- function ecrits(m,c){const o={},d=c.detail||{};if(c.propre)return {[m]:c.vers};
-   const l=cibles(m).map(r=>[r,parties(m,r)]),sien=P=>P.length&&P.every(p=>propreN(p,base()));
-   if(c.vers===RETIRE&&l.some(([,P])=>sien(P)))return {[m]:RETIRE};
-   l.forEach(([r,P])=>{if(P.some(p=>d[p])||(sien(P)&&!d[r])){if(d[r])o[r]=d[r];P.forEach(p=>{const t=d[p]||c.vers;if(t)o[p]=t})}else if(d[r]||c.vers)o[r]=d[r]||c.vers});return o}
- // un module choisi après un autre qui partage ses notions reçoit un statut à lui, sans toucher à celui de l'autre
- const voisins=m=>Object.entries(E.ch).filter(([k,c])=>k!==m&&!vide(c)&&!c.propre&&Object.keys(ecrits(k,c)).some(r=>cibles(m).includes(r))).map(([k])=>k);
+ // les notions d'un module, réunies par section de la source : [section, [notions citées]]
+ const sec=r=>/^(Annexe|H\.)/.test(r)?r:r.split(".").slice(0,2).join("."),notionsDe=m=>(byId[m]||{}).notions||[];
+ const groupes=m=>{const g={};notionsDe(m).forEach(r=>(g[sec(r)]=g[sec(r)]||[]).push(r));return Object.entries(g)};
+ // statut d'une notion DANS un module : l'exception de ce module, sinon le statut du module
+ const statutN=(m,r,v)=>{const e=etatDe(m,v);if(!e)return null;const s=(e.sauf||{})[r]||(e.sauf||{})[sec(r)]||e.statut;return s==="vide"?null:s};
+ // ce qu'un choix donne au module et à chacune de ses notions ; le statut du module ne change que si on le choisit, ou si toutes ses notions en prennent un autre
+ function ecrits(m,c){if(c.vers===RETIRE)return {vers:null,notions:{}};const e=etatDe(m,base()),d=c.detail||{},l=notionsDe(m),t={};
+   l.forEach(r=>{const x=d[r]||c.vers||statutN(m,r,base());t[r]=x===RETIRE?null:x});const u=[...new Set(Object.values(t))];
+   if(l.length&&u.length===1&&!u[0])return {vers:null,notions:{}};
+   const vers=l.length&&u.length===1?u[0]:c.vers||(e&&e.statut)||u.find(Boolean);
+   return {vers,notions:Object.fromEntries(l.filter(r=>t[r]!==vers).map(r=>[r,t[r]||"vide"]))}}
+ // ce qui change pour un module, en toutes lettres
+ function differences(m,c){const x=ecrits(m,c),a=(etatDe(m,base())||{}).statut||null,g={},apres=r=>x.vers===null?null:x.notions[r]?(x.notions[r]==="vide"?null:x.notions[r]):x.vers;
+   notionsDe(m).forEach(r=>{const p=statutN(m,r,base()),q=apres(r);if(p!==q&&!(p===a&&q===x.vers))(g[(p||"absente")+"|"+(q||"non retenue")]=g[(p||"absente")+"|"+(q||"non retenue")]||[]).push(r)});
+   const f=k=>{const [p,q]=k.split("|");return `${esc(p)} → <b>${esc(q)}</b>`};
+   return [...(a!==x.vers?[`module : ${f((a||"absent")+"|"+(x.vers||"retiré"))}`]:[]),...Object.entries(g).map(([k,l])=>`${l.map(esc).join(", ")} : ${f(k)}`)]}
  const vide=c=>!c.vers&&!Object.values(c.detail||{}).some(Boolean);
  // réponses pour un module changé sans l'avoir demandé (il partage une notion avec un module choisi)
  const entraines=()=>Object.entries(E.ch).filter(([,c])=>vide(c)&&(c.temps!=null||c.evalue!=null||c.raison)).map(([m,c])=>({module:m,evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""}));
@@ -646,24 +652,21 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  // version modifiée sur place : ses choix s'ajoutent à son historique. Une version composée ici se rouvre dans son formulaire
  const place=()=>D.versions.find(v=>v.id===E.place&&v.id===E.depart&&v.ecrit_par!=="Trame du cours");
  const descend=(v,id)=>{for(let w=v,n=0;w&&n<50;w=D.versions.find(x=>x.id===w.derive_de),n++)if(w.id===id)return true;return false};
- function changements(){const out=[];Object.entries(E.ch).forEach(([m,c])=>{if(vide(c))return;const g={};
-   Object.entries(ecrits(m,c)).forEach(([r,t])=>(g[t]=g[t]||[]).push(r));
-   Object.entries(g).forEach(([t,refs],i)=>out.push({module:m,cible:refs,vers:t===RETIRE?null:t,...(i?{}:{evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""})}))});return out}
+ function changements(){return Object.entries(E.ch).filter(([,c])=>!vide(c)).map(([m,c])=>({module:m,cible:[m],...ecrits(m,c),evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""}))}
  // l'état enregistré d'un module, de ses notions et de ses objectifs : se lit sans rien changer
- const etatDe=(m,v)=>m==="m00"?v.introduction||null:v.modules[m]||null,statutN=(r,v)=>{const n=D.notions.find(n=>n.ref===r)||D.notions.find(n=>n.ss.some(s=>s.ref===r));return n?(n.ref===r?null:propreN(r,v))||n.vers[v.id]||null:null};
+ const etatDe=(m,v)=>m==="m00"?v.introduction||null:v.modules[m]||null;
  const puce=t=>t?`<i class="pastille" style="background:${fond(t)};margin-right:5px;vertical-align:middle"></i>${esc(t)}`:"absent de cette version";
  function fiche(m){const v=modifiee()||base(),e=etatDe(m,v),mm=byId[m],sauf=(e&&e.sauf)||{},lig=(a,b,c)=>`<tr><td class="m">${a}</td><td class="m">${b}</td><td class="m">${c||""}</td></tr>`;
-  const notions=((mm||{}).sections||[]).map(r=>{const n=D.notions.find(x=>x.ref===r)||{},parts=parties(m,r),siens=[...new Set(parts.map(p=>statutN(p,v)))],avec=mods.filter(x=>x.id!==m&&(x.sections||[]).includes(r)&&v.modules[x.id]);
-   if(parts.length&&parts.some(p=>propreN(p,v)))return {t:siens.length===1?siens[0]:null,h:(siens.length===1?[parts]:parts.map(p=>[p])).map(l=>lig(`<b>${l.map(esc).join(", ")}</b><div class="chiffre">la part de ce module dans ${esc(r)} ${esc(n.titre||"")}</div>`,puce(statutN(l[0],v)),`le reste de ${esc(r)} : ${esc(statutN(r,v)||"absent")}`)).join("")};
-   return {t:statutN(r,v),h:lig(`<b>${esc(r)}</b> ${esc(n.titre||"")}${parts.length?`<div class="chiffre">pour ce module : ${parts.map(esc).join(", ")}</div>`:""}`,puce(statutN(r,v)),avec.length?`partagée avec ${avec.map(x=>`${x.num} ${esc(x.titre)} (${esc(v.modules[x.id].statut)})`).join(" ; ")}`:"")}});
+  const notions=groupes(m).flatMap(([r,refs])=>{const n=D.notions.find(x=>x.ref===r)||{},part=!refs.includes(r),st=[...new Set(refs.map(x=>statutN(m,x,v)))];
+   // la même section dans les autres modules de cette version, avec le statut qu'elle a chez eux
+   const autres=mods.filter(x=>x.id!==m&&v.modules[x.id]).map(x=>[x,notionsDe(x.id).filter(y=>sec(y)===r)]).filter(([,l])=>l.length).map(([x,l])=>`${x.num} ${esc(x.titre)}${l.includes(r)?"":` (${l.map(esc).join(", ")})`} : ${esc([...new Set(l.map(y=>statutN(x.id,y,v)||"absente"))].join(", "))}`);
+   return (st.length===1?[refs]:refs.map(x=>[x])).map(l=>lig(`<b>${l.map(esc).join(", ")}</b> ${part?`<span class="chiffre">dans ${esc(r)}</span> `:""}${esc(n.titre||"")}`,puce(statutN(m,l[0],v)),autres.length?`${part?esc(r)+" est traitée":"Traitée"} aussi dans : ${autres.join(" ; ")}`:""))});
   const objs=D.objectifs.filter(o=>o.module===m).map(o=>lig(`<b>${esc(o.id.replace(/^obj-0?(\w+)\.0?/,"$1."))}</b> ${esc(o.texte)}`,!e?"":((e.non_retenus||[]).includes(o.id)?"non retenu":sauf[o.id]?puce(sauf[o.id]):"comme le module"),o.exigible===false?"complément, non exigible":""));
-  const ecart=e&&notions.some(n=>n.t&&n.t!==e.statut)&&!Object.keys(sauf).some(k=>!k.startsWith("obj-"));
-  return `<div style="overflow-x:auto"><table class="matrice"><tr><td class="m"><b>Dans « ${esc(v.titre)} »</b></td><td class="m"><b>Statut enregistré</b></td><td class="m"></td></tr>${lig("<b>Module entier</b>",puce(e&&e.statut))}${notions.map(n=>n.h).join("")}${objs.join("")}</table></div>`
-   +(ecart?`<p class="mute">Le statut de ce module a été décidé pour le module entier : il passe avant celui de ses notions, qu'il partage avec d'autres modules.</p>`:"")
+  return `<div style="overflow-x:auto"><table class="matrice"><tr><td class="m"><b>Dans « ${esc(v.titre)} »</b></td><td class="m"><b>Statut enregistré</b></td><td class="m"></td></tr>${lig("<b>Module entier</b>",puce(e&&e.statut))}${notions.join("")}${objs.join("")}</table></div>`
    +(objs.length?`<p class="mute">Le statut d'un objectif seul se change dans « Compléter le fonds », Objectifs.</p>`:"")}
  const inchange=t=>`inchangé (${esc(t||"absent")})`;
  const opts=(v,vide)=>`<option value="">${vide}</option>`+[...ORDRE,RETIRE].map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
- const choisir=(m,ou="s")=>`<select id="pc-${ou}-${m}" data-m="${m}" data-k="vers">${opts((E.ch[m]||{}).vers,voisins(m).length?"comme les notions partagées":inchange((etatDe(m,base())||{}).statut))}</select>`;
+ const choisir=(m,ou="s")=>`<select id="pc-${ou}-${m}" data-m="${m}" data-k="vers">${opts((E.ch[m]||{}).vers,inchange((etatDe(m,base())||{}).statut))}</select>`;
  const boutonVoir=m=>`<button data-voir="${m}">Voir</button>`;
  const heures=c=>c&&c.seances?`${esc(c.nom)} : ${c.seances} séances, ${c.volume_seances_h??"durée non notée,"} h (cours ${(c.seances*(c.cours_par_seance_h||0)).toLocaleString("fr")} h, TD ${(c.seances*(c.td_par_seance_h||0)).toLocaleString("fr")} h)${c.charge_h!=null?`, charge ${c.charge_h} h`:""}`:"cadre sans volume";
  function reponses(x,suivi){const c=E.ch[x.module]||{},m=mods.find(y=>y.id===x.module);
@@ -671,9 +674,8 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
    <label>Évalué ou utilisé au BE <select id="pc-e-${x.module}" data-m="${x.module}" data-k="evalue"><option value="">?</option><option value="1"${c.evalue===true?" selected":""}>oui</option><option value="0"${c.evalue===false?" selected":""}>non</option></select></label>
    <label>Temps rendu <input type="number" step="0.25" title="Négatif si ce choix prend du temps au lieu d'en rendre" id="pc-t-${x.module}" data-m="${x.module}" data-k="temps" value="${c.temps??""}"> h${x.sens&&x.sens.startsWith("ajouté")?` <span class="q">(négatif : temps pris)</span>`:""}</label></div>
    <div class="rep"><label style="display:flex;flex:1;gap:8px;align-items:center">Raison <input type="text" id="pc-r-${x.module}" data-m="${x.module}" data-k="raison" value="${esc(c.raison||"")}"></label></div>`}
-   ${c.propre?`<div class="det">Statut propre à ce module : les notions qu'il partage ${voisins(x.module).length?`avec ${voisins(x.module).map(nomModule).join(", ")} `:""}gardent le leur.</div>`:""}
-   ${!suivi&&!c.propre&&m&&(m.sections.length>1||m.sections.some(r=>parties(m.id,r).length))?`<details${Object.values(c.detail||{}).some(Boolean)?" open":""}><summary>Changer notion par notion</summary>${m.sections.map(r=>{const P=parties(m.id,r);if(!P.length)return "";const a=[...new Set(P.map(p=>statutN(p,base())))],d=[...new Set(P.map(p=>(c.detail||{})[p]||""))],avec=mods.filter(y=>y.id!==m.id&&y.sections.includes(r)).map(y=>nomModule(y.id));
-    return `<div class="rep"><label><b>${P.map(esc).join(", ")}</b> : seulement la part de ce module dans ${esc(r)} <select id="pc-d-${x.module}-${esc(P[0])}" data-m="${x.module}" data-k="detail" data-r="${esc(P.join("|"))}">${opts(d.length===1?d[0]:"",c.vers&&P.every(p=>propreN(p,base()))?"comme le module":a.length===1?inchange(a[0]):"inchangé (statuts différents)").replace(`>${RETIRE}<`,` value="${RETIRE}">(comme le reste de ${esc(r)})<`)}</select></label></div>${avec.length?`<div class="det">${esc(r)} en entier, plus bas, change aussi ${avec.join(", ")}.</div>`:""}`}).join("")}<div class="rep">${m.sections.map(r=>`<label>${esc(r)}${parties(m.id,r).length?" en entier":""} <select id="pc-d-${x.module}-${esc(r)}" data-m="${x.module}" data-k="detail" data-r="${esc(r)}">${opts((c.detail||{})[r],c.vers?"comme le module":inchange(statutN(r,base())))}</select></label>`).join("")}</div></details>`:""}
+   ${!suivi&&m&&groupes(m.id).length&&(groupes(m.id).length>1||!m.sections.includes(m.notions[0]))?`<details${Object.values(c.detail||{}).some(Boolean)?" open":""}><summary>Changer notion par notion</summary><p class="mute">Ces choix ne valent que pour ce module. Une notion traitée aussi ailleurs garde son statut dans les autres modules.</p><div class="rep">${groupes(m.id).map(([r,l])=>{const a=[...new Set(l.map(p=>statutN(m.id,p,base())))],d=[...new Set(l.map(p=>(c.detail||{})[p]||""))];
+    return `<label>${l.map(esc).join(", ")} <select id="pc-d-${x.module}-${esc(l[0])}" data-m="${x.module}" data-k="detail" data-r="${esc(l.join("|"))}">${opts(d.length===1?d[0]:"",c.vers?"comme le module":a.length===1?inchange(a[0]):"inchangé (statuts différents)")}</select></label>`}).join("")}</div></details>`:""}
    ${(x.conseils||[]).map(k=>`<div class="conseil"><b>${k.question}</b>${esc(k.texte)}</div>`).join("")}`}
  async function calcule(){garder();const n=++tour;
   let x;try{x=await api("/api/trame/essayer",{cours:D.cours,depart:E.depart,cadre:E.cadre||null,changements:changements(),entraines:entraines()})}catch(e){x={ok:false,message:"l'atelier ne répond pas"}}
@@ -684,20 +686,19 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   // un choix demandé peut ne rien changer (même statut qu'au départ) : le garder visible pour pouvoir l'annuler
   const nuls=Object.entries(E.ch).filter(([m,c])=>!vide(c)&&!dem.some(d=>d.module===m)).map(([m])=>({module:m}));
   // choix qui garde le statut du module mais change des notions : le dire
-  const change_n=m=>{const g={};changements().filter(c=>c.module===m).forEach(c=>c.cible.forEach(r=>{const a=statutN(r,base());if(r!==m&&a!==c.vers)(g[(a||"absent")+" → "+(c.vers||"retiré")]=g[(a||"absent")+" → "+(c.vers||"retiré")]||[]).push(r)}));return Object.entries(g).map(([t,l])=>`${l.map(esc).join(", ")} : ${esc(t)}`).join(" ; ")};
   const avant=m=>`<details><summary>État enregistré, avant ce choix</summary>${fiche(m)}</details>`;
   const ouv=(E.ouv||[]).filter(m=>vide(E.ch[m]||{}));
   $("pcVoir").innerHTML=ouv.length?`<h3>Modules ouverts</h3><p class="mute">Tu les regardes seulement. Rien ne change tant que tu ne choisis pas un autre statut.</p>${ouv.map(m=>`<div class="ex" data-ouvert="${m}"><b>${nomModule(m)}</b>${fiche(m)}${reponses({module:m})}</div>`).join("")}`:"";
   $("pcChoix").innerHTML=(dem.length||nuls.length?`<h3>Tes choix (${dem.length+nuls.length})</h3>`:"")+dem.map(c=>blocChoix(c,reponses(c)+avant(c.module))).join("")
-   +nuls.map(c=>`<div class="ex"><b>${nomModule(c.module)}</b> <span class="q">· ${change_n(c.module)?`le statut du module ne change pas, mais celui de ses notions, oui : ${change_n(c.module)}`:"ce choix ne change rien à la version de départ"}</span>${reponses(c)}${avant(c.module)}</div>`).join("")
-   +(sui.length?`<h3>Ce que ces choix changent aussi</h3><p class="mute">Ces modules partagent une notion avec un module que tu as changé. Leur temps compte aussi : note-le ici, ou mets 0 si tu l'as déjà compté avec l'autre module.</p>${sui.map(c=>blocChoix(c,(c.cause.length?`<div class="det">Entraîné par ton choix sur ${c.cause.map(nomModule).join(", ")}</div>`:"")+(c.sens==="traité autrement"?"":reponses(c,true)))).join("")}`:"")
+   +nuls.map(c=>`<div class="ex"><b>${nomModule(c.module)}</b> <span class="q">· ${differences(c.module,E.ch[c.module]).join(" ; ")||"ce choix ne change rien à la version de départ"}</span>${reponses(c)}${avant(c.module)}</div>`).join("")
+   +(sui.length?`<h3>Ce que ces choix changent aussi</h3><p class="mute">Ils suivent un module que tu as changé. Leur temps compte aussi : note-le ici, ou mets 0 si tu l'as déjà compté avec l'autre module.</p>${sui.map(c=>blocChoix(c,(c.cause.length?`<div class="det">Entraîné par ton choix sur ${c.cause.map(nomModule).join(", ")}</div>`:"")+(c.sens==="traité autrement"?"":reponses(c,true)))).join("")}`:"")
    +(x.non_ajoutes.length?`<h3>Pas ajoutés avec tes choix</h3><p class="mute">Ces modules partagent une notion avec un module que tu as ajouté ou renforcé. Ils restent comme dans la version de départ ; donne-leur un statut seulement si tu les veux.</p>${x.non_ajoutes.map(c=>`<div class="ex res"><b>${nomModule(c.module)}</b> <span class="q">· partage une notion avec ${c.cause.map(nomModule).join(", ")}</span><div class="rep"><label>Statut ${choisir(c.module,"n")}</label></div></div>`).join("")}`:"");
   const trous=x.manquants||[];
   $("pcManque").innerHTML=trous.length?`<h3>Ce qui manque à cette version</h3><p class="mute">Des modules traités s'appuient dessus, et ni cette version ni un cours précédent ne le donnent. Un prérequis peut aussi être trop fort dans le fonds.</p>${trous.map(t=>`<div class="ex manque"><b>${nomModule(t.module)}</b> <span class="q">· ${esc(t.statut||"absent")}</span>${t.pour.map(y=>`<div class="det">Demandé par ${nomModule(y.module)}${y.rappel?" : un rappel suffit":""}${y.condition?(/\bou\b/.test(y.condition)?` (l'un des deux : ${esc(y.condition)})`:` (seulement dans ce cas : ${esc(y.condition)})`):""}${y.outil?` (outil : ${esc(y.outil)})`:""}</div>`).join("")}<div class="rep"><label>Statut ${choisir(t.module,"m")}</label>${vide(E.ch[t.module]||{})?"":`<span class="q">c'est ton choix actuel, il ne suffit pas</span>`}</div></div>`).join("")}`:"";
   const st=t=>t?`<i class="pastille" style="background:${fond(t)};margin-right:5px;vertical-align:middle"></i>${esc(t)}`:"absent",td=t=>`<td class="m">${t}</td>`;
   const troues=new Set([...trous,...x.non_ajoutes,...sui].map(t=>t.module)),vus=new Set([...x.candidats.map(c=>c.module),...troues]);
   $("pcTable").innerHTML=`<tr>${["Module","Statut","En ont besoin ici","En ont besoin ensuite","Exercices perdus","Ce que dit le fonds","Ressource prévue","Passer à"].map(t=>td(`<b>${t}</b>`)).join("")}</tr>`
-   +x.candidats.map(c=>`<tr>${td(nomModule(c.module)+" "+boutonVoir(c.module)+(c.partage.length?`<br><span class="chiffre">notions partagées avec ${c.partage.map(m=>+m.slice(1)).join(", ")}</span>`:""))}${td(st(c.statut)+exceptions(c,x.version))}${td(c.ici.map(m=>+m.slice(1)).join(", ")||"personne")}${td(c.suite.map(t=>esc(t.replace(/ : m0?/," : "))).join("<br>")||"personne")}${td(c.exercices.length?`<span title="${esc(c.exercices.join("\n"))}">${c.exercices.length}</span>`:"0")}${td([c.remarque,c.usages&&"sert à : "+c.usages].filter(Boolean).map(esc).join("<br>"))}${td(c.ressources.map(esc).join("<br>"))}${td(vide(E.ch[c.module]||{})&&!troues.has(c.module)&&!ouv.includes(c.module)?choisir(c.module):"voir plus haut")}</tr>`).join("");
+   +x.candidats.map(c=>`<tr>${td(nomModule(c.module)+" "+boutonVoir(c.module)+(c.partage.length?`<br><span class="chiffre">notions traitées aussi dans ${c.partage.map(m=>+m.slice(1)).join(", ")}</span>`:""))}${td(st(c.statut)+exceptions(c,x.version))}${td(c.ici.map(m=>+m.slice(1)).join(", ")||"personne")}${td(c.suite.map(t=>esc(t.replace(/ : m0?/," : "))).join("<br>")||"personne")}${td(c.exercices.length?`<span title="${esc(c.exercices.join("\n"))}">${c.exercices.length}</span>`:"0")}${td([c.remarque,c.usages&&"sert à : "+c.usages].filter(Boolean).map(esc).join("<br>"))}${td(c.ressources.map(esc).join("<br>"))}${td(vide(E.ch[c.module]||{})&&!troues.has(c.module)&&!ouv.includes(c.module)?choisir(c.module):"voir plus haut")}</tr>`).join("");
   const etatE=m=>(m.id==="m00"?x.version.introduction:x.version.modules[m.id])||{};
   const reste=[...(D.introduction?[D.introduction]:[]),...mods].filter(m=>!vus.has(m.id)&&!ouv.includes(m.id)&&vide(E.ch[m.id]||{}));
   const ligneR=m=>`<tr>${td(nomModule(m.id)+" "+boutonVoir(m.id))}${td(st(etatE(m).statut)+exceptions({module:m.id,sauf:etatE(m).sauf},x.version))}${td(choisir(m.id))}</tr>`,cite=m=>[etatE(m).statut,...Object.values(etatE(m).sauf||{})].some(t=>t&&t!=="impasse"&&t!=="vide");
@@ -707,10 +708,7 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   const g=f&&f.startsWith("pc-")&&$(f);if(g&&g.tagName!=="SELECT")g.focus();$("pcConfirme").innerHTML=""}
  $("v5").addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.tagName==="SELECT")a.blur()},{passive:true});
  // avant d'écrire : ce qui sera enregistré, statut par statut
- function recap(){const l=[];Object.entries(E.ch).forEach(([m,c])=>{if(vide(c))return;const g={};
-   changements().filter(x=>x.module===m).forEach(x=>x.cible.forEach(r=>{const a=(r===m?(etatDe(m,base())||{}).statut:statutN(r,base()))||"absent",k=a+"|"+(x.vers||"retiré");(g[k]=g[k]||[]).push(r)}));
-   const lig=Object.entries(g).map(([k,refs])=>{const [a,b]=k.split("|");return `<div class="det">${refs.includes(m)?"":refs.map(esc).join(", ")+" : "}${a===b?`${esc(b)} (inchangé)`:`${esc(a)} → <b>${esc(b==="retiré"&&refs.every(r=>r!==m&&!cibles(m).includes(r))?"comme le reste de la section":b)}</b>`}</div>`});
-   l.push(`<b>${nomModule(m)}</b>${lig.join("")}`)});return l}
+ function recap(){return Object.entries(E.ch).filter(([,c])=>!vide(c)).map(([m,c])=>`<b>${nomModule(m)}</b>${(differences(m,c).length?differences(m,c):["statuts inchangés"]).map(t=>`<div class="det">${t}</div>`).join("")}`)}
  function listes(){const mo=modifiee();$("pcDepart").innerHTML=D.versions.filter(v=>!mo||!descend(v,mo.id)).map(v=>`<option value="${esc(v.id)}"${v.id===E.depart?" selected":""}>${esc(v.titre)}</option>`).join("");
   $("pcCadre").innerHTML=(D.cadres||[]).map(c=>`<option value="${esc(c.id)}"${c.id===E.cadre?" selected":""}>${esc(c.nom||c.id)}</option>`).join("");
   const pl=place(),ouvre=mo||pl;$("pcCadre").disabled=!!pl;$("pcReprendre").innerHTML=`<option value="">— (nouvelle version)</option>`+D.versions.map(v=>`<option value="${esc(v.id)}"${ouvre===v?" selected":""}>${esc(v.titre)}</option>`).join("");
@@ -728,10 +726,12 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  function reprendre(id){const v=D.versions.find(w=>w.id===id);if(!v)return;if(enCours())cote(E);
   if(v.ecrit_par!=="Trame du cours"){E={depart:v.id,cadre:v.cadre_id,ch:{},place:v.id,nom:v.titre};$("pcNom").value=v.titre;listes();return calcule()}
   E={depart:v.derive_de,cadre:v.cadre_id,ch:{},modifie:v.id,nom:v.titre};
-  v.changements.forEach(x=>{if(!x.module)return;const c=E.ch[x.module]=E.ch[x.module]||{detail:{}};if([].concat(x.cible).includes(x.module)&&cibles(x.module)[0]!==x.module){c.propre=true;c.vers=x.vers||RETIRE}else[].concat(x.cible).forEach(r=>c.detail[r]=x.vers||RETIRE);
-   if("evalue" in x)c.evalue=x.evalue;if("temps_rendu_h" in x)c.temps=x.temps_rendu_h;if(x.raison)c.raison=x.raison});
-  Object.entries(E.ch).forEach(([m,c])=>{if(c.propre)return;const s=cibles(m),t=[...new Set(s.map(r=>c.detail[r]))];if(t.length===1&&t[0]&&!Object.keys(c.detail).some(r=>!s.includes(r))){c.vers=t[0];c.detail={}}});
-  (v.entraines||[]).forEach(x=>{E.ch[x.module]={evalue:x.evalue,temps:x.temps_rendu_h,raison:x.raison}});
+  // chaque module qui n'est pas comme dans la version de départ redevient un choix, qu'il ait été demandé ou entraîné
+  const ici=m=>JSON.stringify([(etatDe(m,v)||{}).statut,notionsDe(m).map(r=>statutN(m,r,v))]),la=m=>JSON.stringify([(etatDe(m,base())||{}).statut,notionsDe(m).map(r=>statutN(m,r,base()))]);
+  new Set([...mods.map(m=>m.id).filter(m=>ici(m)!==la(m)),...v.changements.map(x=>x.module).filter(Boolean)]).forEach(m=>{const e=etatDe(m,v);
+   E.ch[m]=e?{vers:e.statut,detail:Object.fromEntries(notionsDe(m).filter(r=>statutN(m,r,v)!==e.statut).map(r=>[r,statutN(m,r,v)||RETIRE]))}:{vers:RETIRE}});
+  v.changements.forEach(x=>{const c=E.ch[x.module];if(!c)return;if("evalue" in x)c.evalue=x.evalue;if("temps_rendu_h" in x)c.temps=x.temps_rendu_h;if(x.raison)c.raison=x.raison});
+  (v.entraines||[]).forEach(x=>{E.ch[x.module]={...E.ch[x.module],evalue:x.evalue,temps:x.temps_rendu_h,raison:x.raison}});
   $("pcNom").value=v.titre;listes();return calcule()}
  function nouvelle(){E.modifie=undefined;E.place=undefined;E.nom="";$("pcNom").value="";listes();garder()}
  document.addEventListener("click",e=>{const b=e.target.closest("[data-modifier],#modifierVersion,#pcAncien");if(!b)return;
@@ -745,7 +745,7 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   if(E.modifie===v.id||E.place===v.id){listes();await calcule()}else await reprendre(v.id);
   voir(b.dataset.m)});
  $("v5").addEventListener("change",e=>{const t=e.target,m=t.dataset.m;if(!m)return;change();const c=E.ch[m]=E.ch[m]||{},k=t.dataset.k;
-  if(k==="vers"){if(vide(c)&&t.value)c.propre=voisins(m).length>0;c.vers=t.value;if(!t.value&&c.propre)c.propre=false;if(vide(c)&&c.temps==null&&c.evalue==null&&!c.raison)delete E.ch[m]}else if(k==="evalue")c.evalue=t.value===""?undefined:t.value==="1";
+  if(k==="vers"){c.vers=t.value;if(vide(c)&&c.temps==null&&c.evalue==null&&!c.raison)delete E.ch[m]}else if(k==="evalue")c.evalue=t.value===""?undefined:t.value==="1";
   else if(k==="temps")c.temps=t.value===""?undefined:+t.value;else if(k==="raison")c.raison=t.value;
   else if(k==="detail"){c.detail={...c.detail,...Object.fromEntries(t.dataset.r.split("|").map(r=>[r,t.value]))};if(vide(c))delete E.ch[m]}calcule()});
  $("v5").addEventListener("input",e=>{const t=e.target;if(t.dataset.k==="raison"&&E.ch[t.dataset.m]){E.ch[t.dataset.m].raison=t.value;change();garder()}});

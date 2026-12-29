@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from statuts import statut_part
+from statuts import statut_part, statut_vu
 
 EXIGIBLES = ("cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible")
 RANG = {None: 0, "impasse": 0, "évoqué": 1, "survolé": 2, "autonomie libre, non exigible": 2,
@@ -116,6 +116,8 @@ def examiner(v: dict, depart: dict, versions: list, fonds: dict, cadres: dict, e
                    if any(r == mid or r.startswith(f"obj-{mid[1:]}.") for r in manques[e["id"]])]
         seuls = [e for e in ecartes
                  if all(r == mid or r.startswith(f"obj-{mid[1:]}.") for r in manques[e["id"]])]
+        # statut d'une notion pour ce module ; s'il n'est pas dans la version, celui que la version donne à la notion
+        notion = lambda r, m=m, y=b.get(mid): statut_part(r, m["notions"], {x: statut_vu(y, x) for x in m["notions"]} if y else v.get("notions") or {})
         sortie.append({
             "module": mid, "titre": m["titre"],
             "de": x and x["statut"], "de_sauf": x and x.get("sauf"), "vers": y and y["statut"], "vers_sauf": y and y.get("sauf"),
@@ -132,9 +134,9 @@ def examiner(v: dict, depart: dict, versions: list, fonds: dict, cadres: dict, e
                        if w is not v and not w.get("derive_de") and exig(_etat(w).get(mid))],
             "remarques": m.get("remarques"), "usages": m.get("reutilise_dans"), "reserves": m.get("reserves_sources"),
             # supports de l'école pour des notions que la version dit en impasse ou absentes : la carte est à vérifier
-            "a_verifier": [{"ref": r, "statut": statut_part(r, m["notions"], v.get("notions") or {}) or "absente", "support": f"{nom} {t}"}
+            "a_verifier": [{"ref": r, "statut": notion(r) or "absente", "support": f"{nom} {t}"}
                            for r in dict.fromkeys(section(n) for n in m.get("notions") or [])
-                           if RANG.get(statut_part(r, m["notions"], v.get("notions") or {}), 0) == 0
+                           if RANG.get(notion(r), 0) == 0
                            for nom, t in supports.get(r, {}).items() if ecole and ecole in nom],
             "ressources": [r["titre"] for w in versions if w is not v for r in w.get("ressources") or []
                            if any(o == mid or o.startswith(f"obj-{mid[1:]}.") for o in r.get("porte") or [])],

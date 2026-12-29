@@ -27,6 +27,13 @@ def statut_de(ref: str, st: dict):
     return st.get(ref) or st.get(section_de(ref))
 
 
+def statut_vu(e: dict, ref: str):
+    """Statut d'une notion dans un module (``e`` : ce que la version dit de ce module) : l'exception, sinon le module."""
+    sauf = e.get("sauf") or {}
+    s = sauf.get(ref) or sauf.get(section_de(ref)) or e.get("statut")
+    return None if s == "vide" else s
+
+
 def statut_part(section: str, refs: list, st: dict):
     """Statut d'une section vue par un module qui n'en cite que des sous-sections : le leur, si elles ont toutes le même."""
     vus = {statut_de(r, st) for r in refs if section_de(r) == section}

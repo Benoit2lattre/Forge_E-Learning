@@ -19,7 +19,7 @@ Onglet **Une version**. Chaque module a la couleur de son statut ; une flèche r
 ## Je veux corriger le statut d'un module dans une version
 
 1. Onglet **Une version**, choisir la version, puis **Modifier cette version**.
-2. **Voir**, à côté du nom d'un module, montre le statut enregistré du module, de ses notions et de ses objectifs, sans rien changer. **Fermer** le referme. Pour une section partagée entre deux modules, **Changer notion par notion** permet de ne régler que la part de ce module.
+2. **Voir**, à côté du nom d'un module, montre le statut enregistré du module, de ses notions et de ses objectifs, sans rien changer. **Fermer** le referme. **Changer notion par notion** ne règle que ce module : une notion traitée aussi ailleurs garde son statut dans les autres modules.
 3. Changer le statut, noter la raison, enregistrer. La page montre d'abord ce qui sera écrit, statut par statut, et attend une confirmation.
 4. La décision apparaît, datée, dans l'historique de la version. **Annuler cet enregistrement** ne retire que celui-là, en commençant par le plus récent.
 

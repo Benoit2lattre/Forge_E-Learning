@@ -13,7 +13,7 @@ Ils sont dans `data/cours/<cours>/trame/` (à côté de `cours.yaml`) et **font 
 
 Il y a huit **statuts** : cours magistral, TD, autonomie programmée, autonomie libre exigible, autonomie libre non exigible, survolé, évoqué, impasse. Un statut inconnu, écrit à la main, est refusé avec le nom du fichier. L'ancien nom « cours » d'un vieux classeur est lu comme « cours magistral ».
 
-Une version donne un statut par section (`V.3`). Une **sous-section** (`V.3.5`) suit sa section, sauf si la version lui donne un statut propre, écrit de la même façon dans `notions`.
+Le statut d'une notion se lit **dans un module** : c'est l'exception écrite dans le `sauf` de ce module, sinon le statut du module. Une même section peut donc être en cours magistral dans un module et en complément dans un autre. La liste `notions` d'une version ne sert qu'aux modules dont le statut n'a pas été décidé (`decide: true`) et aux notions sans module ; une sous-section (`V.3.5`) y suit sa section, sauf si elle y a sa propre ligne.
 
 La **façon de faire** (`facon`) vaut « traditionnelle », « semi-autonome » ou « classe inversée ». La page signale les statuts qui la contredisent : un cours magistral dans une classe inversée, une autonomie programmée dans une version traditionnelle. Elle ne les corrige pas.
 

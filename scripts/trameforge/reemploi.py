@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from statuts import section_de, statut_part
+from statuts import section_de, statut_part, statut_vu
 
 USAGES = ("tel quel", "à adapter", "à écrire", "hors programme")
 NON_EXIGIBLE = "autonomie libre, non exigible"
@@ -46,7 +46,8 @@ def situation(o: dict, module: dict, v: dict) -> str:
     if o["id"] in sauf:
         st = [sauf[o["id"]]]
     elif module["id"] in (v.get("fixes") or {}):         # statut décidé pour le module entier
-        st = [e["statut"]]
+        refs = module.get("notions") or []
+        st = [statut_part(s, refs, {r: statut_vu(e, r) for r in refs} | {s: statut_vu(e, s)}) or "impasse" for s in sections(o, module)] or [e["statut"]]
     else:
         notions = v.get("notions") or {}
         st = [sauf.get(s) or statut_part(s, module.get("notions") or [], notions) or (e or {}).get("statut") or "impasse" for s in sections(o, module)] or \

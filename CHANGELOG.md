@@ -12,7 +12,7 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Toute version se modifie dans la page**, avec un historique daté des décisions et leur annulation (`scripts/trameforge/decisions.py` ; `scripts/trameforge/fonds.py` remplace `ajouts.py`).
 - **Façon de faire** de chaque version (traditionnelle, semi-autonome, classe inversée) : la page signale les statuts qui la contredisent.
 - Le statut « cours » s'appelle « **cours magistral** » ; les anciens classeurs restent lus.
-- **Statut propre à une partie de section** : un module qui ne cite que quelques sous-sections d'une section partagée règle leur statut sans changer celui du reste de la section, ni les autres modules.
+- **Le statut d'une notion se règle module par module** : une section traitée dans plusieurs modules peut avoir un statut différent dans chacun, et un module qui n'en cite que quelques sous-sections ne règle que celles-là. La page montre où une notion est répétée.
 - L'export Excel porte sa date : c'est une photo, jamais relue.
 
 ### TrameForge 0.1 — importer une carte du fonds, voir la trame
