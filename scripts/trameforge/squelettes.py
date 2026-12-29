@@ -66,7 +66,7 @@ def _num(oid: str) -> str:
 def objectifs(m: dict, v: dict | None) -> list:
     """Objectifs du module dans cette version : [(objectif, exigible)] ; sans version, tous ceux du fonds."""
     if v is None:
-        return [(o, bool(o.get("exigible"))) for o in m.get("objectifs") or [] if o.get("origine") in (None, "fonds")]
+        return [(o, bool(o.get("exigible"))) for o in m.get("objectifs") or []]
     e = next((e for e in v.get("modules", []) if e["module"] == m["id"]), None)
     if not e or (e["statut"] == "impasse" and not any(k.startswith("obj-") and s != "impasse" for k, s in (e.get("sauf") or {}).items())):
         raise ValueError(f"« {v.get('titre') or v['id']} » ne traite pas le module {m['id']}")

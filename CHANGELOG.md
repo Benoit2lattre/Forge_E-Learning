@@ -6,6 +6,15 @@ Chaque outil a son propre numéro de version (voir la page « État des outils �
 
 Premier essai réel de la traduction de bout en bout : un module d'un cours de mécanique des milieux continus traduit en anglais (capsule, questions, exercices), relu, déposé dans Moodle et joué dans les deux langues. Les défauts relevés ont été corrigés dans les outils, pour tous les cas, plutôt que dans ce module.
 
+### TrameForge 0.2 — les fichiers de la trame font foi
+
+- **Un seul jeu de fichiers** : `fonds.yaml` et `versions/<id>.yaml` contiennent toutes les données, qu'elles viennent du premier classeur, de la page ou d'une modification à la main. Les fichiers séparés (`ajouts.yaml`, `corrections.yaml`, `ouverture.yaml`, `parties.yaml`, `complements/`) disparaissent ; l'import ne sert qu'à démarrer un cours et refuse une trame existante.
+- **Toute version se modifie dans la page**, avec un historique daté des décisions et leur annulation (`scripts/trameforge/decisions.py` ; `scripts/trameforge/fonds.py` remplace `ajouts.py`).
+- **Façon de faire** de chaque version (traditionnelle, semi-autonome, classe inversée) : la page signale les statuts qui la contredisent.
+- Le statut « cours » s'appelle « **cours magistral** » ; les anciens classeurs restent lus.
+- **Statut propre à une partie de section** : un module qui ne cite que quelques sous-sections d'une section partagée règle leur statut sans changer celui du reste de la section, ni les autres modules.
+- L'export Excel porte sa date : c'est une photo, jamais relue.
+
 ### TrameForge 0.1 — importer une carte du fonds, voir la trame
 
 - **Import** ponctuel d'une carte du fonds (classeur) vers `data/cours/<cours>/trame/` : fonds (notions, modules, objectifs, approches et variantes), cadres, une version par colonne de cadre, signalements (`scripts/trameforge/import_carte.py`).

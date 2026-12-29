@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import Counter, OrderedDict
 
 # Les huit statuts de la carte (onglet « Options des listes déroulantes », colonne A), dans l'ordre de la carte.
-STATUTS = ["cours", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
+STATUTS = ["cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
            "évoqué", "survolé", "impasse"]
 
 
@@ -22,14 +22,25 @@ def section_de(ref: str) -> str:
     return ".".join(parts[:2])
 
 
+def statut_de(ref: str, st: dict):
+    """Statut d'une section, ou d'une sous-section : le sien si la version lui en donne un, sinon celui de sa section."""
+    return st.get(ref) or st.get(section_de(ref))
+
+
+def statut_part(section: str, refs: list, st: dict):
+    """Statut d'une section vue par un module qui n'en cite que des sous-sections : le leur, si elles ont toutes le même."""
+    vus = {statut_de(r, st) for r in refs if section_de(r) == section}
+    return vus.pop() if len(vus) == 1 else st.get(section)
+
+
 def statut_module(refs: list, st: dict):
-    """Statut principal d'un module et exceptions (``sauf``), d'après le statut des sections qu'il cite."""
-    vus = OrderedDict((ref, st.get(section_de(ref))) for ref in refs)
+    """Statut principal d'un module et exceptions (``sauf``), d'après le statut des sections ou sous-sections qu'il cite."""
+    vus = OrderedDict((ref, statut_de(ref, st)) for ref in refs)
     remplis = [s for s in vus.values() if s]
     if not remplis:
         return None, None
     c = Counter(remplis)
-    # à égalité, le statut le plus « présent » l'emporte (ordre de la carte : cours avant impasse)
+    # à égalité, le statut le plus « présent » l'emporte (ordre de la liste)
     principal = sorted(c, key=lambda k: (-c[k], STATUTS.index(k) if k in STATUTS else 99))[0]
     if len(c) == 1 and len(remplis) == len(vus):
         return principal, None

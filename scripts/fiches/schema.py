@@ -9,8 +9,8 @@ Une fiche neutre par module (data/cours/<cours>/fiches/mXX.tex) ; ce script en t
     la version ; un module en impasse n'apparaît pas.
   - la fiche d'un module pour une version : --module m02 --version ensta_ms101
 
-La version est lue par scripts/trameforge/trame.py : statuts de la carte, changements décidés ensuite, versions
-dérivées. Dans ses compléments (trame/complements/<version>.yaml, écrit à la main), ce script regarde :
+La version est lue par scripts/trameforge/trame.py : statuts, changements décidés ensuite, versions
+dérivées. Dans son fichier (trame/versions/<version>.yaml), ce script regarde :
   sauf:     {m07: {obj-07.01: évoqué}}   statut d'un objectif, quand il diffère de celui de son module.
             Objectif en impasse : sa partie de la fiche est retirée. Module en impasse avec un objectif
             qui ne l'est pas : sa fiche se compile seule (--module), comme un « rappel » sans numéro.
@@ -21,7 +21,7 @@ Numéros des modules : ceux du fonds (m01, m02…) sont des identifiants pour l'
 --version, les modules enseignés sont numérotés de 1 en 1 : les étudiants ne voient pas de trou.
 Dans une fiche, un renvoi s'écrit \\module{m04}. Sans --version, les numéros du fonds sont gardés.
 
-Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml, ajouts.yaml), jamais recopiés.
+Titres des modules et texte des objectifs : lus dans la trame (fonds.yaml), jamais recopiés.
 
     python scripts/fiches/schema.py --version ensta_ms101 [--cours mmc] [-o _brouillons/fiches]
     python scripts/fiches/schema.py --module m01
@@ -45,7 +45,7 @@ PROFIL = RACINE / "profils" / "Autre" / "BD_Green_ColorScheme"
 
 # Statut d'un module dans une version → (libellé court du bandeau, inclus dans le Schéma)
 STATUTS = {
-    "cours": ("Au programme", True),
+    "cours magistral": ("Au programme", True),
     "TD": ("Au programme", True),
     "autonomie programmée": ("Au programme, en autonomie", True),
     "autonomie libre, exigible": ("Au programme, en autonomie", True),
@@ -143,7 +143,7 @@ def texte_affiche(fiche, neutre, numeros=None):
 
 
 def lire_trame(cours):
-    """(fonds, versions) avec les objectifs ajoutés dans la page Trame (trame/ajouts.yaml)."""
+    """(fonds, versions) avec les objectifs ajoutés dans la page Trame."""
     sys.path.insert(0, str(RACINE / "scripts" / "trameforge"))
     import trame
     _, fonds, _, versions, _ = trame.charger(cours)

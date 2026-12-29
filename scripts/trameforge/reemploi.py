@@ -1,6 +1,6 @@
 """TrameForge — nourrir une version avec ce qui a été produit pour une autre.
 
-Le fichier de compléments d'une version (``complements/<version>.yaml``) peut contenir une partie ``reemploi`` :
+Le fichier d'une version (``versions/<version>.yaml``) peut contenir une partie ``reemploi`` :
 
     reemploi:
       etat: brouillon
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from statuts import section_de
+from statuts import section_de, statut_part
 
 USAGES = ("tel quel", "à adapter", "à écrire", "hors programme")
 NON_EXIGIBLE = "autonomie libre, non exigible"
@@ -49,7 +49,7 @@ def situation(o: dict, module: dict, v: dict) -> str:
         st = [e["statut"]]
     else:
         notions = v.get("notions") or {}
-        st = [sauf.get(s) or notions.get(s) or (e or {}).get("statut") or "impasse" for s in sections(o, module)] or \
+        st = [sauf.get(s) or statut_part(s, module.get("notions") or [], notions) or (e or {}).get("statut") or "impasse" for s in sections(o, module)] or \
              [(e or {}).get("statut") or "impasse"]
     vus = [s for s in st if s != "impasse"]
     if not vus:

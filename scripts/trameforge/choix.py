@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import re
 
-EXIGIBLES = ("cours", "TD", "autonomie programmée", "autonomie libre, exigible")
+from statuts import statut_part
+
+EXIGIBLES = ("cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible")
 RANG = {None: 0, "impasse": 0, "évoqué": 1, "survolé": 2, "autonomie libre, non exigible": 2,
         **{s: 3 for s in EXIGIBLES}}
 
@@ -130,9 +132,9 @@ def examiner(v: dict, depart: dict, versions: list, fonds: dict, cadres: dict, e
                        if w is not v and not w.get("derive_de") and exig(_etat(w).get(mid))],
             "remarques": m.get("remarques"), "usages": m.get("reutilise_dans"), "reserves": m.get("reserves_sources"),
             # supports de l'école pour des notions que la version dit en impasse ou absentes : la carte est à vérifier
-            "a_verifier": [{"ref": r, "statut": (v.get("notions") or {}).get(r) or "absente", "support": f"{nom} {t}"}
+            "a_verifier": [{"ref": r, "statut": statut_part(r, m["notions"], v.get("notions") or {}) or "absente", "support": f"{nom} {t}"}
                            for r in dict.fromkeys(section(n) for n in m.get("notions") or [])
-                           if RANG.get((v.get("notions") or {}).get(r), 0) == 0
+                           if RANG.get(statut_part(r, m["notions"], v.get("notions") or {}), 0) == 0
                            for nom, t in supports.get(r, {}).items() if ecole and ecole in nom],
             "ressources": [r["titre"] for w in versions if w is not v for r in w.get("ressources") or []
                            if any(o == mid or o.startswith(f"obj-{mid[1:]}.") for o in r.get("porte") or [])],
@@ -210,7 +212,7 @@ def candidats(v: dict, versions: list, fonds: dict, cadres: dict, exercices: lis
         apres = [f"{w.get('titre')} : {x}" for w, ew in suite for x, e in ew.items()
                  if mid in liens.get(x, {}) and RANG.get(e["statut"], 0) >= 2 and seul(x) and _couvre(ew.get(mid)) != "entier"]
         perdus = [e.get("titre") for e in possibles if not ok(e, voit)]
-        sortie.append({"module": mid, "titre": m["titre"], "statut": etat[mid]["statut"], "ici": ici, "suite": apres,
+        sortie.append({"module": mid, "titre": m["titre"], "statut": etat[mid]["statut"], "sauf": etat[mid].get("sauf") or {}, "ici": ici, "suite": apres,
                        "exercices": perdus, "remarque": m.get("remarques"), "usages": m.get("reutilise_dans"),
                        "partage": [x for x in etat if x != mid and notions[x] & notions[mid]],
                        "ressources": [r["titre"] for w in versions for r in w.get("ressources") or []

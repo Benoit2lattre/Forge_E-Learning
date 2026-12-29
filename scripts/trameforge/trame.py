@@ -1,15 +1,15 @@
 """TrameForge — lecture de la trame d'un cours (pour la page en lecture de l'Atelier) et export en Excel.
 
-La trame est écrite par ``import_carte.py`` dans ``data/cours/<cours>/trame/`` : ``fonds.yaml``, ``cadres.yaml``,
-``versions/<id>.yaml`` et ``import_signalements.yaml``. Ce module ne l'écrit jamais. S'y ajoutent deux sortes de
-fichiers écrits à la main, que l'import ne touche pas : ``exercices.yaml`` (les exercices du fonds : ce qu'ils
-requièrent, ce que leur énoncé fournit) et ``complements/<version>.yaml`` (exceptions au grain de l'objectif, rôle
-des exercices, séances avec leur socle et leur réservoir). Une **version dérivée** (``derive_de`` dans
-``versions/<id>.yaml``, écrite à la main) reprend statuts, séances et limites de sa version de départ et n'écrit que
-ce qu'elle change (``changements`` : statut d'une notion, avec sa raison) ou ajoute (ressources, exercices en
-autonomie, quiz). Une version importée peut aussi dire de quelle version elle vient (``vient_de`` dans ses compléments) :
-les changements sont alors calculés, et les ``raisons`` écrites à la main. Les modules et objectifs ajoutés depuis la page
-sont dans ``ajouts.yaml`` (voir ``ajouts.py``) et se joignent au fonds à la lecture.
+La trame est dans ``data/cours/<cours>/trame/`` et ce sont ces fichiers YAML qui font foi, d'où que viennent les informations
+(classeur importé au départ, page de l'Atelier, modification à la main) :
+
+- ``fonds.yaml`` : modules, objectifs, notions, introduction, modules à faire, grandes parties (écrit par ``fonds.py``) ;
+- ``cadres.yaml`` : les cadres (école, volumes, crédits) ;
+- ``versions/<id>.yaml`` : ce que chaque version fait du fonds, ses séances, sa façon de faire, et l'historique de ses
+  décisions (écrit par ``decisions.py``). Une **version dérivée** (``derive_de``) reprend statuts, séances et limites de sa
+  version de départ et n'écrit que ce qu'elle change ou ajoute. Une version peut aussi dire de laquelle elle vient
+  (``vient_de``) : ce qui les sépare est alors calculé ;
+- ``exercices.yaml`` : les exercices du fonds, ce qu'ils requièrent et ce que leur énoncé fournit.
 
 - ``lire(cours)`` rend ce qu'il faut à la page ``trame.html`` : modules (prérequis, rappels, approches et variantes),
   versions (cadre, statut de chaque module avec ses exceptions, trame détaillée), notions et leurs modules,
@@ -27,25 +27,25 @@ from __future__ import annotations
 import copy
 import re
 import sys
+import time
 import unicodedata
 from pathlib import Path
-
-import yaml
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "commun"))
 import chemins  # noqa: E402
 
 sys.path.insert(0, str(ICI))
-import ajouts as AJ  # noqa: E402
+import decisions as DE  # noqa: E402
+import fonds as FO  # noqa: E402
 from choix import EXIGIBLES as TRAVAILLES, RANG, candidats, conseils, examiner, manquants, precede  # noqa: E402
 from reemploi import nourrir  # noqa: E402
-from statuts import statut_module  # noqa: E402
+from statuts import statut_de, statut_module  # noqa: E402
 
-STATUTS = ["cours", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
+STATUTS = ["cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
            "survolé", "évoqué", "impasse"]
 # couleur par famille ; « r » : rayé (non exigible) — mêmes valeurs que trame.html
-COULEURS = {"cours": ("1F3A5F", "FFFFFF", False), "TD": ("5B8FD6", "FFFFFF", False),
+COULEURS = {"cours magistral": ("1F3A5F", "FFFFFF", False), "TD": ("5B8FD6", "FFFFFF", False),
             "autonomie programmée": ("0F766E", "FFFFFF", False), "autonomie libre, exigible": ("4CAF50", "FFFFFF", False),
             "autonomie libre, non exigible": ("4CAF50", "1D2433", True), "survolé": ("E8A33D", "1D2433", False),
             "évoqué": ("E8A33D", "1D2433", True), "impasse": ("D4D4D4", "555555", False)}
@@ -60,91 +60,47 @@ def dossier(cours: str) -> Path:
                      f"(scripts/trameforge/import_carte.py)")
 
 
-LECTEUR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)     # la version en C, bien plus rapide quand elle est là
-_LUS = {}
-
-
-def _yaml(f: Path):
-    """Un fichier déjà lu et qui n'a pas changé n'est pas relu ; chacun reçoit sa copie."""
-    if not f.is_file():
-        return None
-    e = f.stat()
-    marque = (e.st_mtime_ns, e.st_size)
-    if _LUS.get(f, (None,))[0] != marque:
-        _LUS[f] = (marque, yaml.load(f.read_text(encoding="utf-8"), Loader=LECTEUR))
-    return copy.deepcopy(_LUS[f][1])
+_yaml = DE.lire
 
 
 def charger(cours: str, essai: dict | None = None):
     """``essai`` : version dérivée qui n'est pas encore écrite, traitée comme les autres."""
     d = dossier(cours)
-    fonds = _yaml(d / "fonds.yaml")
+    if (d / "ajouts.yaml").is_file() or (d / "complements").is_dir():
+        raise ValueError("cette trame est encore dans l'ancienne organisation (plusieurs fichiers par origine) : elle doit "
+                         "d'abord être réunie")
+    fonds = FO.charger(d)
     cadres = (_yaml(d / "cadres.yaml") or {}).get("cadres", [])
     ordre = [c["id"] for c in cadres]
-    versions = [_yaml(f) for f in sorted((d / "versions").glob("*.yaml"))]
+    versions = DE.lire_versions(d)
     versions.sort(key=lambda v: (ordre.index(v.get("cadre")) if v.get("cadre") in ordre else 99, v["id"]))
-    sig = (_yaml(d / "import_signalements.yaml") or {}).get("signalements", [])
-    comp = {c.get("version"): c for c in (_yaml(f) for f in sorted((d / "complements").glob("*.yaml"))) if c}
-    for v in versions:
-        c = comp.get(v["id"])
-        if not c:
-            continue
-        for e in v.get("modules", []):
-            if e["module"] in (c.get("sauf") or {}):
-                e["sauf"] = {**(e.get("sauf") or {}), **c["sauf"][e["module"]]}
-        v["complements"] = c
-        # ce que l'enseignant corrige du cadre lu dans la carte (cours d'avant, remarque…)
-        for cadre in cadres:
-            if cadre["id"] == v.get("cadre"):
-                cadre.update(c.get("cadre") or {})
+    for v in versions:                                   # un fichier modifié à la main peut contenir une faute
+        for quoi, st in [*((e["module"], e["statut"]) for e in v.get("modules") or []), *(v.get("notions") or {}).items(),
+                         *(x for e in v.get("modules") or [] for x in (e.get("sauf") or {}).items() if x[1] != "vide"),
+                         *([("introduction", v["introduction"]["statut"])] if (v.get("introduction") or {}).get("statut") else [])]:
+            if st not in STATUTS:
+                raise ValueError(f"versions/{v['id']}.yaml : le statut « {st} » de {quoi} n'existe pas ; les statuts sont : {', '.join(STATUTS)}")
     if essai:
         versions.append(essai)
-    s = retirer_liens(fonds, (_yaml(d / "corrections.yaml") or {}).get("liens_retires"))
-    joints, s2 = AJ.joindre(fonds, AJ.charger(d))
-    s += s2
-    _redire_statuts(versions, fonds)
-    sig = sig + s + deriver(versions, fonds, joints) + AJ.poser_introduction(versions, fonds)
-    return d, fonds, cadres, versions, sig
+    return d, fonds, cadres, versions, controler(fonds) + deriver(versions, fonds) + poser_introduction(versions, fonds)
 
 
-def _redire_statuts(versions: list, fonds: dict):
-    """Un module dont les notions ont changé (page « Compléter le fonds ») prend, dans chaque version de la carte, le
-    statut que donnent ses notions d'aujourd'hui."""
-    ordre = {m["id"]: i for i, m in enumerate(fonds["modules"])}
-    ajoutees = {n["ref"] for n in fonds["notions"] if n.get("ajoutee")}
-    for m in fonds["modules"]:
-        if m["id"] not in fonds["liens_changes"] or m["id"] == "histoire":
-            continue
-        for v in versions:
-            if v.get("derive_de"):
-                continue
-            # une notion ajoutée n'a pas de statut dans la carte : elle suit le module
-            refs = [r for r in m["notions"] if _section(r) not in ajoutees or (v.get("notions") or {}).get(_section(r))]
-            e = next((e for e in v.get("modules", []) if e["module"] == m["id"]), None)
-            principal, sauf = statut_module(refs, v.get("notions") or {})
-            if principal is None:
-                v["modules"] = [x for x in v.get("modules", []) if x is not e]
-                continue
-            if e is None:
-                e = {"module": m["id"], **{c: None for c in ("approche", "variante") if m.get(c + "s")}}
-                v["modules"] = sorted(v.get("modules", []) + [e], key=lambda x: ordre.get(x["module"], 99))
-            e["statut"] = principal
-            e.pop("sauf", None)
-            sauf = {**(sauf or {}), **(((v.get("complements") or {}).get("sauf") or {}).get(m["id"]) or {})}
-            if sauf:
-                e["sauf"] = sauf
-
-
-def retirer_liens(fonds: dict, liens: list | None) -> list:
-    """Liens notion → support que l'enseignant a jugés faux (``corrections.yaml``) : retirés du fonds lu, pas du fichier
-    ni de la carte, pour qu'un nouvel import ne les ramène pas. Rend les signalements."""
-    par_ref, sig = {n["ref"]: n for n in fonds["notions"]}, []
-    for x in liens or []:
-        for ref in _liste(x["notion"]):
-            if x["support"] not in (par_ref.get(ref, {}).get("supports") or {}):
-                sig.append(f"corrections.yaml : pas de lien entre « {ref} » et « {x['support']} », rien à retirer")
-                continue
-            par_ref[ref]["supports"] = {k: t for k, t in par_ref[ref]["supports"].items() if k != x["support"]}
+def controler(fonds: dict) -> list:
+    """Ce qui reste à préciser dans le fonds, tel qu'il est aujourd'hui."""
+    sig, pris = [], {_section(r) for m in FO.tous(fonds, histoire=True) for r in m["notions"]}
+    for m in FO.tous(fonds):
+        for genre in ("approches", "variantes"):
+            l = m.get(genre) or []
+            if len(l) > 1 and not any(x.get("notions") for x in l):
+                sig.append(f"Module {m['num']} : {len(l)} {genre} ({', '.join(x['nom'] for x in l)}), sans dire quelles sections "
+                           f"de la source vont avec chacune")
+        fines = [r for r in m["notions"] if _section(r) != r]
+        if fines:
+            sig.append(f"Module {m['num']} : il cite des sous-sections ({', '.join(fines)}) ; elles suivent le statut de la "
+                       f"section entière, sauf dans les versions qui leur donnent un statut propre")
+    for n in fonds["notions"]:
+        if n["ref"] not in pris and not n.get("hors_module"):
+            sig.append(f"Notion {n['ref']} : " + (f"le module est à faire ({n['prevu']})" if n.get("prevu") else "aucun module ne la couvre"))
     return sig
 
 
@@ -152,13 +108,14 @@ def _liste(x) -> list:
     return x if isinstance(x, list) else [x]
 
 
-def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
+def deriver(versions: list, fonds: dict) -> list:
     """Complète chaque version dérivée à partir de sa version de départ, sans rien écrire : reprend ses statuts et ses
     séances, applique les changements de statut des notions, puis redéduit le statut des modules. Pose aussi dans
     ``ecarts`` ce qui change d'une version à l'autre, notion par notion. Rend les signalements."""
     par_id = {v["id"]: v for v in versions}
     faites, sig = set(), []
     refs = {n["ref"] for n in fonds["notions"]}
+    fines = {x["ref"] for n in fonds["notions"] for x in n.get("sous_sections") or []} - refs
     notions_de = {m["id"]: m.get("notions") or [] for m in fonds["modules"] if m["id"] != "histoire"}
     choix = {m["id"]: [c for c in ("approche", "variante") if m.get(c + "s")] for m in fonds["modules"]}
     ordre = {m["id"]: i for i, m in enumerate(fonds["modules"])}
@@ -178,16 +135,50 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
             if sauf:
                 e["sauf"] = dict(sauf)
 
+    def regler(v, reglages):
+        """Un objectif qui a son propre statut, qui suit de nouveau son module (``suit``), ou que la version ne prend pas."""
+        for ch in reglages:
+            for ref in _liste(ch["cible"]):
+                mid = _module_de(ref)
+                e = next((e for e in v["modules"] if e["module"] == mid), None)
+                if mid == FO.INTRO:
+                    continue
+                if e is None:
+                    sig.append(f"Version {v['id']} : elle ne contient pas le module de l'objectif {ref}, changement non pris en compte")
+                    continue
+                sauf = {k: s for k, s in (e.get("sauf") or {}).items() if k != ref}
+                reste = [o for o in e.get("non_retenus") or [] if o != ref]
+                if ch.get("vers") and ch["vers"] != e["statut"]:
+                    sauf[ref] = ch["vers"]
+                elif not ch.get("vers") and not ch.get("suit"):
+                    reste.append(ref)
+                for cle, val in (("sauf", sauf), ("non_retenus", reste)):
+                    e.pop(cle, None)
+                    if val:
+                        e[cle] = val
+                if mid in (v.get("fixes") or {}):
+                    v["fixes"][mid] = (v["fixes"][mid][0], sauf)
+
     def appliquer(v, changements):
         st, touches = dict(v.get("notions") or {}), set()
-        exceptions = {} if v.get("derive_de") else (v.get("complements") or {}).get("sauf") or {}
+        # un objectif réglé à part : à la fin, une fois connu le statut de son module
+        reglages = [ch for ch in changements or [] if all(r.startswith("obj-") for r in _liste(ch["cible"]))]
+        changements = [ch for ch in changements or [] if ch not in reglages]
+        exceptions = {e["module"]: x for e in v.get("modules") or []
+                      if (x := {k: s for k, s in (e.get("sauf") or {}).items() if k.startswith("obj-")})}
         # un choix fait dans la page sur un module que la version de départ avait décidé en entier remplace cette décision
-        refaits = {ch.get("module") for ch in changements or []}
+        refaits = {ch.get("module") for ch in changements}
+        # régler ses sous-sections sur le statut décidé pour le module entier confirme cette décision, sans la défaire
+        for m, (decide, sauf_m) in (v.get("fixes") or {}).items():
+            siens = [ch for ch in changements if ch.get("module") == m]
+            if siens and all(ch.get("vers") == decide and all(r in fines and r not in (sauf_m or {}) for r in _liste(ch["cible"])) for ch in siens):
+                refaits.discard(m)
+        a_part = {r for ch in changements for r in _liste(ch["cible"]) if r in fines}
         v["fixes"] = {m: x for m, x in (v.get("fixes") or {}).items() if m not in refaits}
         # choix faits module par module : en ajouter un ne fait pas entrer ceux qui partagent seulement une notion avec lui
         par_module = bool(changements) and all(ch.get("module") for ch in changements)
         v["non_ajoutes"] = []
-        for ch in changements or []:
+        for ch in changements:
             if ch.get("type", "statut") != "statut":
                 sig.append(f"Version {v['id']} : changement de type « {ch['type']} » non pris en compte")
                 continue
@@ -196,7 +187,7 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
                 sig.append(f"Version {v['id']} : statut inconnu « {vers} », changement non pris en compte")
                 continue
             for ref in _liste(ch["cible"]):
-                if ref == AJ.INTRO:                      # l'introduction générale : voir ajouts.poser_introduction
+                if ref == FO.INTRO:                      # l'introduction générale : voir poser_introduction
                     continue
                 if notions_de.get(ref) == []:            # module sans section de la source : il porte lui-même son statut
                     e = next((e for e in v["modules"] if e["module"] == ref), None)
@@ -213,32 +204,37 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
                 if ref in notions_de:                    # module entier, sans toucher aux notions qu'il partage
                     if "de" in ch and next((e["statut"] for e in v["modules"] if e["module"] == ref), None) != ch["de"]:
                         sig.append(f"Version {v['id']}, {ref} : le changement part de « {ch['de']} », mais la version de départ dit autre chose")
-                    v["fixes"] = {**(v.get("fixes") or {}), ref: (vers, ch.get("sauf") or exceptions.get(ref) or {})}
+                    v["fixes"] = {**(v.get("fixes") or {}), ref: (vers, ch["sauf"] if "sauf" in ch else exceptions.get(ref) or {})}
                     continue
-                if ref not in refs:
+                if ref not in refs and ref not in fines:
                     sig.append(f"Version {v['id']} : notion inconnue « {ref} », changement non pris en compte")
                     continue
-                if "de" in ch and st.get(ref) != ch["de"]:
+                if "de" in ch and statut_de(ref, st) != ch["de"]:
                     sig.append(f"Version {v['id']}, {ref} : le changement part de « {ch['de']} », mais la version de "
-                               f"départ dit « {st.get(ref) or 'absente'} »")
+                               f"départ dit « {statut_de(ref, st) or 'absente'} »")
+                if ref in refs:                          # la section entière : ses parties suivent, sauf celles des autres modules
+                    miennes = notions_de.get(ch.get("module"))
+                    for r in [r for r in st if r in fines and _section(r) == ref and r not in a_part and (miennes is None or r in miennes)]:
+                        st.pop(r)
                 if vers is None:
                     st.pop(ref, None)
                 else:
                     st[ref] = vers
                 touches.add(ref)
         if not touches:
-            return fixer(v)
+            fixer(v)
+            return regler(v, reglages)
         v["notions"] = st
         anciens, modules = {e["module"]: e for e in v.get("modules", [])}, []
         for mid, cites in notions_de.items():
-            if not any(_section(r) in touches for r in cites):
+            if not any(r in touches or _section(r) in touches for r in cites):
                 if mid in anciens:
                     modules.append(anciens[mid])
                 continue
             principal, sauf = statut_module(cites, st)
             if principal is None:
                 continue
-            if exceptions.get(mid):          # exceptions écrites à la main : le nouveau calcul ne doit pas les perdre
+            if exceptions.get(mid):          # un objectif réglé à part le reste quand le module est recalculé
                 sauf = {**(sauf or {}), **exceptions[mid]}
             e = {**{c: None for c in choix[mid]}, **anciens.get(mid, {}), "module": mid, "statut": principal}
             e.pop("sauf", None)
@@ -254,6 +250,7 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
             modules.append(e)
         v["modules"] = modules
         fixer(v)
+        regler(v, reglages)
         # la trame détaillée commente les statuts de départ : on n'en garde que la séance
         if v.get("trame_detaillee"):
             v["trame_detaillee"] = {"modules": [{k: x[k] for k in ("module", "seance") if k in x}
@@ -271,19 +268,18 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
         # dans un autre cadre, les séances et les limites de la version de départ ne valent plus
         meme = v.get("cadre", base.get("cadre")) == base.get("cadre")
         v.setdefault("cadre", base.get("cadre"))
+        if not v.get("facon"):                           # à dire seulement si elle change
+            v["facon"], v["facon_de"] = base.get("facon"), base["id"]
         for cle in ("modules", "notions", "fixes") + (("trame_detaillee", "complements") if meme else ()):
             if cle not in v and cle in base:
                 v[cle] = copy.deepcopy(base[cle])
         (v.get("complements") or {}).pop("vient_de", None)
-        AJ.poser(v, joints or [], par_id, ("module",))
+        v.setdefault("modules", [])
         appliquer(v, v.get("changements"))
-        AJ.poser(v, joints or [], par_id, ("objectif",))
+        for lot in v.get("decisions") or []:
+            appliquer(v, lot.get("changements"))
         faites.add(v["id"])
 
-    for v in versions:
-        if not v.get("derive_de"):
-            AJ.poser(v, joints or [], par_id)
-            appliquer(v, (v.get("complements") or {}).get("changements"))
     for v in versions:
         completer(v)
     for v in versions:
@@ -294,15 +290,57 @@ def deriver(versions: list, fonds: dict, joints: list | None = None) -> list:
         if depart not in par_id:
             sig.append(f"Version {v['id']} : elle dit venir de « {depart} », qui n'existe pas")
             continue
-        raisons = {r: ch.get("raison") for ch in (v.get("changements") if v.get("derive_de") else c.get("raisons")) or []
-                   for r in _liste(ch["cible"])}
-        comparer(v, par_id[depart], fonds, raisons)
+        comparer(v, par_id[depart], fonds, raisons_de(v))
     return sig
 
 
-def raisons_ici(v: dict) -> dict:
-    """Raisons des changements écrits dans les compléments d'une version importée."""
-    return {r: ch.get("raison") for ch in (v.get("complements") or {}).get("changements") or [] for r in _liste(ch["cible"])}
+def raisons_de(v: dict) -> dict:
+    """La dernière raison donnée pour chaque élément qu'une version change."""
+    l = [*(v.get("changements") or []), *((v.get("complements") or {}).get("raisons") or []),
+         *(ch for lot in DE.lots(v) for ch in lot.get("changements") or [])]
+    return {r: ch["raison"] for ch in l if ch.get("raison") for r in _liste(ch["cible"])}
+
+
+def poser_introduction(versions: list, fonds: dict) -> list:
+    """Dit, pour chaque version, si elle donne l'introduction générale, avec quel statut et à quelle place. Une fois les
+    versions complètes, car au début d'un module elle en prend le statut. Une version dérivée suit sa version de départ."""
+    m, sig, par_id = fonds.get("introduction"), [], {v["id"]: v for v in versions}
+    propres = {v["id"]: v.pop("introduction", None) for v in versions}
+
+    def choix(v):
+        if not v.get("derive_de"):
+            return copy.deepcopy(propres[v["id"]])
+        x = choix(par_id[v["derive_de"]])
+        for ch in [*(v.get("changements") or []), *(ch for lot in v.get("decisions") or [] for ch in lot.get("changements") or [])]:
+            for ref in _liste(ch["cible"]):
+                if ref == FO.INTRO:
+                    if not ch.get("vers") and not ch.get("suit"):
+                        x = None
+                        continue
+                    x = {**(x or {}), "statut": ch.get("vers")}
+                    if "dans" in ch:
+                        x["dans"] = ch["dans"]
+                elif ref.startswith("obj-00.") and x is not None:
+                    x["sauf"] = {k: s for k, s in (x.get("sauf") or {}).items() if k != ref}
+                    if ch.get("vers"):
+                        x["sauf"][ref] = ch["vers"]
+        return x
+
+    for v in versions if m else ():
+        x = choix(v)
+        if x is None:
+            continue
+        hote, statut = x.get("dans"), x.get("statut")
+        if hote:
+            e = next((e for e in v.get("modules", []) if e["module"] == hote), None)
+            if e is None:
+                sig.append(f"Introduction, {v.get('titre') or v['id']} : placée au début du module {int(hote[1:])}, que cette "
+                           f"version ne contient pas")
+            statut = statut or (e["statut"] if e else "impasse")
+        statut = statut or "autonomie programmée"
+        sauf = {i: s for i, s in (x.get("sauf") or {}).items() if s and s != statut}
+        v["introduction"] = {"statut": statut, "dans": hote, **({"sauf": sauf} if sauf else {})}
+    return sig
 
 
 def comparer(v: dict, base: dict, fonds: dict, raisons: dict | None = None):
@@ -312,6 +350,11 @@ def comparer(v: dict, base: dict, fonds: dict, raisons: dict | None = None):
     v["ecarts"] = [{"ref": n["ref"], "titre": n.get("titre"), "de": a.get(n["ref"]), "vers": b.get(n["ref"]),
                     "raison": (raisons or {}).get(n["ref"])}
                    for n in fonds["notions"] if a.get(n["ref"]) != b.get(n["ref"])]
+    # sous-sections qui ont un statut propre dans l'une des deux versions
+    v["ecarts"] += [{"ref": x["ref"], "titre": x.get("titre"), "de": statut_de(x["ref"], a), "vers": statut_de(x["ref"], b),
+                     "raison": (raisons or {}).get(x["ref"])}
+                    for n in fonds["notions"] for x in n.get("sous_sections") or [] if x["ref"] != n["ref"]
+                    and (x["ref"] in a or x["ref"] in b) and statut_de(x["ref"], a) != statut_de(x["ref"], b)]
     # modules sans section de la source et objectifs ajoutés : ils se comparent un par un
     def statut(w, m, o=None):
         e = next((e for e in w.get("modules", []) if e["module"] == m), None)
@@ -323,15 +366,15 @@ def comparer(v: dict, base: dict, fonds: dict, raisons: dict | None = None):
     for m in fonds["modules"]:
         if m["id"] in connus and statut(base, m["id"]) != statut(v, m["id"]):
             v["ecarts"].append({"ref": m["id"], "titre": m["titre"], "de": statut(base, m["id"]), "vers": statut(v, m["id"]),
-                                "raison": (raisons or {}).get(m["id"]) or (raisons_ici(v).get(m["id"])), "ajout": bool(m.get("origine"))})
+                                "raison": (raisons or {}).get(m["id"])})
         for o in m.get("objectifs") or []:
-            if o.get("origine") in (None, "fonds") or m["id"] in connus:
+            ea, eb = (next((e for e in w.get("modules", []) if e["module"] == m["id"]), None) for w in (base, v))
+            if not ea or not eb:
                 continue
-            x, y = (o["id"] not in ((next((e for e in w.get("modules", []) if e["module"] == m["id"]), None) or
-                                     {"non_retenus": [o["id"]]}).get("non_retenus") or []) for w in (base, v))
-            if x != y:
-                v["ecarts"].append({"ref": o["id"], "titre": o["texte"], "de": statut(base, m["id"], o["id"]),
-                                    "vers": statut(v, m["id"], o["id"]), "raison": None, "ajout": True})
+            x, y = statut(base, m["id"], o["id"]), statut(v, m["id"], o["id"])
+            # un objectif pris par une seule des deux versions, ou réglé à part : le reste suit son module
+            if (x is None) != (y is None) or (ea["statut"] == eb["statut"] and x != y):
+                v["ecarts"].append({"ref": o["id"], "titre": o["texte"], "de": x, "vers": y, "raison": (raisons or {}).get(o["id"])})
 
 
 PRESENT = lambda st: bool(st) and st != "impasse"  # noqa: E731
@@ -480,9 +523,11 @@ def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict
                    "seances": seances(d, v), "hors_seance": hors_seance(d, v),
                    "limites": (v.get("complements") or {}).get("limites") or [],
                    "a_rappeler": (v.get("complements") or {}).get("a_rappeler") or [],
-                   "decisions": [{"cible": _liste(ch["cible"]), "vers": ch.get("vers"), "sauf": ch.get("sauf") or next((x for r in _liste(ch["cible"]) for x in [((v.get("complements") or {}).get("sauf") or {}).get(r)] if x), None),
-                                  "raison": ch.get("raison")}
-                                 for ch in (v.get("complements") or {}).get("changements") or []] if not v.get("derive_de") else [],
+                   "facon": v.get("facon"), "facon_detail": v.get("facon_detail"), "facon_de": v.get("facon_de"), "alertes": alertes(v, fonds),
+                   "lots": [{"le": x["le"], "note": x.get("note"), "changements": x.get("changements") or [], "entraines": x.get("entraines") or [],
+                             "annulable": bool(v.get("derive_de")) or "avant" in x} for x in DE.lots(v)],
+                   "propres": sorted({r for ch in [*(v.get("changements") or []), *(c for x in v.get("decisions") or [] for c in x["changements"])]
+                                      for r in [*_liste(ch["cible"]), *([ch["module"]] if ch.get("module") else [])]}) if v.get("derive_de") else [],
                    "depart": v.get("depart"), "ecarts": v.get("ecarts") or [],
                    "choix": examen(d, v, versions, fonds, par_cadre),
                    "etat": v.get("etat"), "ressources": v.get("ressources") or [], "quiz": v.get("quiz") or [],
@@ -492,16 +537,46 @@ def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict
                    "modules": mods}
 
 
-def parties(d: Path, fonds: dict) -> list:
-    """Les grandes parties du cours : ``trame/parties.yaml`` s'il existe, sinon la colonne « Partie du cours » du classeur."""
-    ecrites = (_yaml(d / "parties.yaml") or {}).get("parties")
-    if ecrites:
-        return [{"titre": p["titre"], "modules": p.get("modules") or []} for p in ecrites]
+def parties(fonds: dict) -> list:
+    """Les grandes parties du cours : celles du fonds, sinon la partie écrite sur chaque module."""
+    if fonds.get("parties"):
+        return [{"titre": p["titre"], "modules": p.get("modules") or []} for p in fonds["parties"]]
     sortie = {}
     for m in fonds["modules"]:
         if m.get("partie"):
             sortie.setdefault(m["partie"], []).append(m["id"])
     return [{"titre": t, "modules": l} for t, l in sortie.items()]
+
+
+# --- façon de faire -----------------------------------------------------------------------------------------------
+
+# un statut que la façon de faire d'une version contredit, et pourquoi
+CONTREDIT = {"classe inversée": {"cours magistral": "en classe inversée, rien ne se découvre en amphi"},
+             "traditionnelle": {"autonomie programmée": "dans un cours traditionnel, une séance ne compte pas sur un travail fait avant"}}
+
+
+def alertes(v: dict, fonds: dict) -> list:
+    """Ce que la façon de faire de la version contredit : modules, notions et objectifs, avec leur statut."""
+    interdits, sortie = CONTREDIT.get(v.get("facon")) or {}, []
+    if not interdits:
+        return []
+    titres = {m["id"]: m["titre"] for m in FO.tous(fonds, histoire=True)}
+    par_notion = {}
+    for m in fonds["modules"]:
+        for r in m["notions"]:
+            par_notion.setdefault(_section(r), []).append(m["id"])
+    dits = set()
+    intro = v.get("introduction")
+    for e in [*([{"module": FO.INTRO, **intro}] if intro else []), *(v.get("modules") or [])]:
+        for quoi, st in [(None, e["statut"]), *(e.get("sauf") or {}).items()]:
+            if st in interdits:
+                sortie.append({"module": e["module"], "titre": titres.get(e["module"]), "quoi": quoi, "statut": st, "pourquoi": interdits[st]})
+                dits.add(quoi or e["module"])
+    for n in fonds["notions"]:                           # une notion dont aucun module de la version ne parle déjà ici
+        st = (v.get("notions") or {}).get(n["ref"])
+        if st in interdits and n["ref"] not in dits and not dits & set(par_notion.get(n["ref"], [])):
+            sortie.append({"module": None, "titre": n.get("titre"), "quoi": n["ref"], "statut": st, "pourquoi": interdits[st]})
+    return sortie
 
 
 def _objectifs(d: Path, fonds: dict) -> list:
@@ -533,21 +608,20 @@ def lire(cours: str) -> dict:
     sortie = [_lue(d, fonds, par_cadre, versions, v) for v in versions]
     notions = [{"ref": n["ref"], "titre": n.get("titre"), "mods": sorted(rattache.get(n["ref"], [])),
                 "ns": len(n.get("sous_sections", [])),
-                **{k: n.get(k) for k in ("supports", "remarques", "prevu", "hors_module", "ajoutee")},
+                **{k: n.get(k) for k in ("supports", "remarques", "prevu", "hors_module")},
                 "vers": {v["id"]: v["notions"][n["ref"]] for v in versions if (v.get("notions") or {}).get(n["ref"])},
-                "ss": [{"ref": x["ref"], "titre": x.get("titre")} for x in n.get("sous_sections", [])]} for n in fonds["notions"]]
+                "ss": [{"ref": x["ref"], "titre": x.get("titre"),
+                        **({"vers": p} if x["ref"] != n["ref"] and (p := {v["id"]: v["notions"][x["ref"]] for v in versions
+                                                                         if (v.get("notions") or {}).get(x["ref"])}) else {})} for x in n.get("sous_sections", [])]} for n in fonds["notions"]]
     choix = [{"module": m["id"], "type": k[:-1], "nom": o["nom"], "nobj": len(o.get("objectifs", [])),
               "nnot": len(o.get("notions", []))} for m in fonds["modules"] for k in ("approches", "variantes")
              for o in m.get(k, [])]
     return {"ok": True, "cours": cours, "dossier": str(d.relative_to(chemins.RACINE)).replace("\\", "/"),
             "origine": fonds.get("origine"), "statuts": fonds.get("statuts") or STATUTS,
-            "parties": parties(d, fonds), "introduction": introduction, "prevus": fonds["prevus"], "modules": modules, "versions": sortie, "notions": notions, "choix": choix,
+            "parties": parties(fonds), "introduction": introduction, "prevus": fonds["prevus"], "modules": modules, "versions": sortie, "notions": notions, "choix": choix,
             "objectifs": _objectifs(d, fonds), "signalements": sig,
             "cadres": [{"id": c["id"], "nom": c.get("nom")} for c in cadres],
-            "ajouts": [{"genre": g, **{k: x.get(k) for k in ("id", "module", "titre", "texte", "exigible", "origine", "ajoute_le") if k != "ajoute_le" or x.get(k)},
-                        "retenu_par": x.get("retenu_par") or {}}
-                       for g, x in AJ.joindre(copy.deepcopy(fonds), AJ.charger(d))[0]
-                       + ([("module", intro)] + [("objectif", o) for o in intro["objectifs"]] if intro else [])],
+            "facons": list(DE.FACONS),
             "export": (d / "export_trame.xlsx").is_file()}
 
 
@@ -555,32 +629,46 @@ def lire(cours: str) -> dict:
 
 def completer_fonds(cours: str, action: str, p: dict) -> dict:
     """Crée ou modifie un ``objectif``, un ``module``, une ``notion`` ou un module à faire (``prevu``) ; écrit les
-    ``chemins`` (approches, variantes) d'un module, ou les modules d'un chemin (``transverse``) ; fait ``retenir`` un
-    ajout par une version, le ``retirer``, ou ``placer`` l'introduction générale."""
-    d, fonds, _, versions, _ = charger(cours)
-    par_id = {v["id"]: v for v in versions}
+    ``chemins`` (approches, variantes) d'un module, ou les modules d'un chemin (``transverse``) ; donne un statut à un
+    élément dans une version (``retenir``), ``placer`` l'introduction générale, ou ``retirer`` un élément du fonds."""
+    d, _, _, versions, _ = charger(cours)
+    par_id, ident, version = {v["id"]: v for v in versions}, str(p.get("id") or ""), str(p.get("version") or "")
     if action == "objectif":
-        return AJ.objectif(d, fonds, par_id, p)
+        return FO.objectif(d, par_id, p)
     if action == "module":
-        return AJ.module(d, fonds, par_id, p)
+        return FO.module(d, par_id, p)
     if action == "notion":
-        return AJ.notion(d, fonds, p)
+        return FO.notion(d, p)
     if action == "prevu":
-        return AJ.prevu(d, p)
-    if action == "placer":
-        return AJ.placer(d, par_id, str(p.get("version") or ""), p.get("module") or None)
+        return FO.prevu(d, p)
     if action == "transverse":
-        return AJ.chemin_transverse(d, fonds, par_id, str(p.get("genre") or ""), p.get("ancien") or None,
-                                    str(p.get("nom") or ""), p.get("liste") or [])
+        return FO.chemin_transverse(d, par_id, str(p.get("genre") or ""), p.get("ancien") or None, str(p.get("nom") or ""), p.get("liste") or [])
     if action == "chemins":
-        return AJ.chemins_du_module(d, fonds, par_id, str(p.get("module") or ""), str(p.get("genre") or ""), p.get("liste") or [])
-    if action == "retenir":
-        AJ.retenir(d, par_id, str(p.get("id") or ""), str(p.get("version") or ""), p.get("statut"))
-    elif action == "retirer":
-        AJ.retirer(d, str(p.get("id") or ""))
-    else:
+        return FO.chemins_du_module(d, par_id, str(p.get("module") or ""), str(p.get("genre") or ""), p.get("liste") or [])
+    if action == "retirer":
+        FO.retirer(d, par_id, ident)
+        return {"id": ident}
+    if action not in ("retenir", "placer"):
         raise ValueError(f"action inconnue : « {action} »")
-    return {"id": p.get("id")}
+    v = par_id.get(version)
+    if not v:
+        raise ValueError(f"version inconnue : « {version} »")
+    if action == "placer":
+        hote = p.get("module") or None
+        if hote and not any(e["module"] == hote for e in v["modules"]):
+            raise ValueError("cette version ne contient pas ce module")
+        # au début d'un module, l'introduction en suit le statut ; à part, elle garde celui qu'elle avait
+        ch = {"cible": [FO.INTRO], "dans": hote, **({"suit": True} if hote else {"vers": (v.get("introduction") or {}).get("statut") or p.get("statut")})}
+        if not hote and not ch["vers"]:
+            raise ValueError("donne d'abord un statut à l'introduction dans cette version")
+        ident = FO.INTRO
+    else:
+        st = p.get("statut")
+        ch = {"cible": [ident], "vers": None if st == "non" else st or None, **({} if st else {"suit": True})}
+        if not ident.startswith("obj-") and any(c.get("module") == ident for c in v.get("changements") or []) and v.get("ecrit_par"):
+            raise ValueError(f"« {v['titre']} » a déjà un choix sur ce module dans « Préparer un choix » : change-le là")
+    decider(cours, version, [ch])
+    return {"id": ident}
 
 
 # --- préparer un choix --------------------------------------------------------------------------------------------
@@ -606,6 +694,10 @@ def _verifier(changements) -> list:
         x = {"type": "statut", "cible": cible, "vers": vers}
         if ch.get("module"):
             x["module"] = str(ch["module"])
+        if ch.get("suit") and vers is None:
+            x["suit"] = True
+        if "dans" in ch and cible == [FO.INTRO]:
+            x["dans"] = ch["dans"] or None
         x.update(_reponses(ch))
         propres.append(x)
     return propres
@@ -696,14 +788,66 @@ def enregistrer(cours: str, titre: str, depart: str, cadre: str | None, changeme
             raise FileExistsError(f"« {titre} » existe déjà")
         if depart == vid:
             raise ValueError("une version ne peut pas partir d'elle-même")
+    avant = _yaml(f) or {} if f.exists() else {}
     v = {"format": "forge-version/1", "id": vid, **({"cadre": cadre} if cadre else {}), "titre": titre,
          "derive_de": depart, "ecrit_par": "Trame du cours", "etat": "essai", "changements": chg,
          **({"entraines": aussi} if aussi else {})}
-    provisoire = f.with_suffix(".tmp")
-    provisoire.write_text("# Version dérivée, écrite par la page « Trame du cours » (onglet Préparer un choix).\n"
-                          + yaml.safe_dump(v, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
-    provisoire.replace(f)
+    # le reste du fichier (façon de faire, décisions, séances…) ne vient pas de ce formulaire : il reste
+    v = {**v, **{k: x for k, x in avant.items() if k not in v and k != "entraines"}, "etat": avant.get("etat") or "essai"}
+    if not f.exists():
+        f.write_text("# Version dérivée, commencée dans la page « Trame du cours » (onglet Préparer un choix).\n", encoding="utf-8")
+    DE.ecrire(f, v)
     return f
+
+
+def _ordre(cours: str) -> list:
+    return [m["id"] for m in FO.charger(dossier(cours))["modules"]]
+
+
+def decider(cours: str, version: str, changements: list, entraines: list | None = None) -> Path:
+    """Enregistre des changements dans la version elle-même, avec leur date, pour pouvoir les annuler."""
+    chg = _verifier(changements)
+    if not chg:
+        raise ValueError("aucun changement à enregistrer")
+    essai = {"id": "_essai", "titre": "Essai", "derive_de": version, "changements": copy.deepcopy(chg)}
+    d, fonds, _, versions, sig = charger(cours, essai)
+    v = next((w for w in versions if w["id"] == version), None)
+    if v is None:
+        raise ValueError(f"version inconnue : « {version} »")
+    refus = [x for x in sig if x.startswith("Version _essai")]
+    if refus:
+        raise ValueError(refus[0].split(" : ", 1)[-1])
+    demandes = {ch.get("module") for ch in chg}
+    aussi = [e for e in _verifier_entraines(entraines, demandes)]
+    lot = {"changements": chg, **({"entraines": aussi} if aussi else {})}
+    if v.get("derive_de"):
+        return DE.noter(d, version, lot, None, _ordre(cours))
+    fixes = essai.get("fixes") or {}
+    modules = [{**e, **({"decide": True} if e["module"] in fixes else {})} for e in essai["modules"]]
+    modules += [{"module": m, "statut": None, "decide": True} for m, (st, _) in fixes.items() if st is None]
+    # l'introduction garde ce qui a été choisi, pas ce qui en est déduit
+    intro = (DE.lire(d / "versions" / f"{version}.yaml") or {}).get("introduction")
+    for ch in chg:
+        for ref in ch["cible"]:
+            if ref == FO.INTRO:
+                intro = None if not ch.get("vers") and not ch.get("suit") else \
+                    {**(intro or {}), "statut": ch.get("vers"), **({"dans": ch["dans"]} if "dans" in ch else {})}
+            elif ref.startswith("obj-00."):
+                if intro is None:
+                    raise ValueError("cette version n'a pas l'introduction générale")
+                sauf = {k: x for k, x in (intro.get("sauf") or {}).items() if k != ref} | ({ref: ch["vers"]} if ch.get("vers") else {})
+                intro = {**{k: x for k, x in intro.items() if k != "sauf"}, **({"sauf": sauf} if sauf else {})}
+    return DE.noter(d, version, lot, {"modules": modules, "notions": essai.get("notions") or {},
+                                      **({"introduction": intro} if intro is not None else {})}, _ordre(cours))
+
+
+def annuler(cours: str, version: str, le: str) -> Path:
+    """Annule des changements enregistrés dans une version."""
+    return DE.annuler(dossier(cours), version, le, _ordre(cours))
+
+
+def choisir_facon(cours: str, version: str, facon: str | None) -> Path:
+    return DE.choisir_facon(dossier(cours), version, facon or None)
 
 
 # --- export Excel ---------------------------------------------------------------------------------------------
@@ -784,6 +928,13 @@ def exporter(cours: str) -> Path:
             s = (v.get("notions") or {}).get(n["ref"])
             if s:
                 remplir(ws.cell(r, j, s), s)
+        for x in n.get("sous_sections") or []:           # une ligne de plus pour une sous-section qui a un statut propre
+            if x["ref"] != n["ref"] and any(x["ref"] in (v.get("notions") or {}) for v in versions):
+                ws.append([x["ref"], x.get("titre"), ", ".join(m["id"] for m in fonds["modules"] if x["ref"] in m["notions"]), None])
+                for j, v in enumerate(versions, 5):
+                    s = (v.get("notions") or {}).get(x["ref"])
+                    if s:
+                        remplir(ws.cell(ws.max_row, j, s), s)
     ws.column_dimensions["B"].width = 44
     ws.column_dimensions["C"].width = 22
     ws.column_dimensions["D"].width = 40
@@ -918,9 +1069,8 @@ def exporter(cours: str) -> Path:
             ws.column_dimensions[col].width = w
         ws.freeze_panes = "D2"
 
-    # 5. Cadres
-    # 5. Ce qui ouvre le cours, et ce qui a été décidé après l'import de la carte
-    lignes = [(v, ch) for v in versions if not v.get("derive_de") for ch in (v.get("complements") or {}).get("changements") or []]
+    # 5. Ce qui ouvre le cours, et l'historique des décisions
+    lignes = [(v, x, ch) for v in versions for x in DE.lots(v) for ch in x.get("changements") or []]
     if intro or lignes:
         ws = wb.create_sheet("Ouverture et décisions")
         ws.append(["Version", "Quoi", "Statut", "Sauf", "Raison ou objet"])
@@ -934,10 +1084,9 @@ def exporter(cours: str) -> Path:
         for v in versions:
             for x in (v.get("complements") or {}).get("a_rappeler") or []:
                 ws.append([v.get("titre") or v["id"], f"À rappeler : {x['objectif']}", "", "", x.get("quand") or ""])
-        for v, ch in lignes:
-            ws.append([v.get("titre") or v["id"], ", ".join(_liste(ch["cible"])), ch.get("vers") or "",
-                       " ; ".join(f"{r} : {s}" for m in _liste(ch["cible"])
-                                  for r, s in (ch.get("sauf") or ((v.get("complements") or {}).get("sauf") or {}).get(m) or {}).items()), ch.get("raison") or ""])
+        for v, x, ch in lignes:
+            ws.append([v.get("titre") or v["id"], ", ".join(_liste(ch["cible"])), ch.get("vers") or ("comme le module" if ch.get("suit") else "retiré"),
+                       " ; ".join(f"{r} : {s}" for r, s in (ch.get("sauf") or {}).items()), f"{x['le'][:10]} : {ch.get('raison') or 'sans raison notée'}"])
         for col, w in zip("ABCDE", (24, 60, 26, 30, 80)):
             ws.column_dimensions[col].width = w
 
@@ -951,7 +1100,7 @@ def exporter(cours: str) -> Path:
 
     # 6. Signalements
     ws = wb.create_sheet("Signalements")
-    ws.append(["Signalements de l'import (" + str(fonds.get("origine") or "") + ")"])
+    ws.append(["Ce qui reste à préciser dans le fonds"])
     ws.cell(1, 1).font = gras
     for s in sig:
         ws.append([s])
@@ -966,7 +1115,7 @@ def exporter(cours: str) -> Path:
         remplir(ws.cell(ws.max_row, 1), s)
     ws.column_dimensions["A"].width = 34
     ws.append([])
-    ws.append([f"Exporté par TrameForge depuis {d.relative_to(chemins.RACINE)} ; l'Excel n'est pas relu par l'import."])
+    ws.append([f"Photo de la trame au {time.strftime('%d/%m/%Y à %H:%M')}, pour relire et partager. TrameForge ne relit pas ce classeur : ce qu'on y change n'entre pas dans la trame."])
 
     sortie = d / "export_trame.xlsx"
     wb.save(sortie)

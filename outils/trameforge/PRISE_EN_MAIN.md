@@ -6,7 +6,7 @@ Dans l'atelier, écran **Cours**, bouton **Trame du cours**. Les images montrent
 
 1. Écran **Cours** : créer le cours, puis ouvrir **Trame du cours**.
 2. **Créer le classeur modèle**. Il s'ouvre dans Excel ; son premier onglet explique comment le remplir. Trois onglets suffisent : Cadres, Modules, Objectifs.
-3. Enregistrer dans Excel, revenir à la page, **Importer**. Ce qui n'a pas pu être lu est listé dans « Compléter le fonds », sous « Signalements de l'import ».
+3. Enregistrer dans Excel, revenir à la page, **Importer**. Ce classeur ne sert qu'une fois : ensuite, tout se change dans la page.
 
 ![Un cours sans trame](captures/depart.png)
 
@@ -15,6 +15,15 @@ Dans l'atelier, écran **Cours**, bouton **Trame du cours**. Les images montrent
 Onglet **Une version**. Chaque module a la couleur de son statut ; une flèche rouge signale un prérequis qui manque. « Comparer à » montre ce qui change par rapport à une autre version.
 
 ![Une version en entier](captures/version.png)
+
+## Je veux corriger le statut d'un module dans une version
+
+1. Onglet **Une version**, choisir la version, puis **Modifier cette version**.
+2. **Voir**, à côté du nom d'un module, montre le statut enregistré du module, de ses notions et de ses objectifs, sans rien changer. **Fermer** le referme. Pour une section partagée entre deux modules, **Changer notion par notion** permet de ne régler que la part de ce module.
+3. Changer le statut, noter la raison, enregistrer. La page montre d'abord ce qui sera écrit, statut par statut, et attend une confirmation.
+4. La décision apparaît, datée, dans l'historique de la version. **Annuler cet enregistrement** ne retire que celui-là, en commençant par le plus récent.
+
+En tête de la version, choisir aussi sa **façon de faire** : traditionnelle, semi-autonome ou classe inversée. La page signale alors les statuts qui la contredisent, par exemple un cours magistral dans une classe inversée.
 
 ## Je veux réduire un cours
 

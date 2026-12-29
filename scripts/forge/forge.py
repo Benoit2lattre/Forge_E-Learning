@@ -17,6 +17,7 @@ Routes :
        /api/trame/confronter {cours, version, depart}, /api/trame/essayer {cours, depart, cadre, changements, entraines} (n'écrit rien),
        /api/trame/couverture {cours} (ce qui existe par module, objectifs et sections),
        /api/trame/enregistrer {cours, titre, depart, cadre, changements, entraines, remplacer},
+       /api/trame/decider {cours, version, changements, entraines} (change la version elle-même), {…, annuler: date} ou {…, facon},
        /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer, …} (travail sur le fonds),
        /api/trame/squelette {cours, module, version, quoi, exercices, sections, refaire, ecrire} (n'écrase rien de rempli)
        ou {cours, module, placer: {fiche, section}} (fait appeler un exercice par une section de la capsule)
@@ -1553,7 +1554,8 @@ def gestionnaire(at: Atelier):
                                                       p.get("sections") or None, bool(p.get("refaire"))))
                     except (ValueError, OSError) as e:
                         return self._json({"ok": False, "message": str(e)})
-                if chemin in ("/api/trame/couverture", "/api/trame/confronter", "/api/trame/essayer", "/api/trame/enregistrer"):
+                if chemin in ("/api/trame/couverture", "/api/trame/confronter", "/api/trame/essayer", "/api/trame/enregistrer",
+                              "/api/trame/decider"):
                     import trame as TR
                     cours, depart = str(p.get("cours") or ""), str(p.get("depart") or "")
                     try:
@@ -1565,6 +1567,12 @@ def gestionnaire(at: Atelier):
                         if chemin.endswith("essayer"):
                             return self._json(TR.essayer(cours, depart, p.get("cadre") or None, p.get("changements") or [],
                                                          p.get("entraines") or []))
+                        if chemin.endswith("decider"):
+                            version = str(p.get("version") or "")
+                            f = (TR.annuler(cours, version, str(p["annuler"])) if p.get("annuler") else
+                                 TR.choisir_facon(cours, version, p["facon"]) if "facon" in p else
+                                 TR.decider(cours, version, p.get("changements") or [], p.get("entraines") or []))
+                            return self._json({"ok": True, "chemin": str(f.relative_to(RACINE)).replace("\\", "/")})
                         f = TR.enregistrer(cours, str(p.get("titre") or ""), depart, p.get("cadre") or None,
                                            p.get("changements") or [], bool(p.get("remplacer")),
                                            p.get("entraines") or [])

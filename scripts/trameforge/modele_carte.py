@@ -65,12 +65,12 @@ MODE = [
     ("Un petit exemple (onglet Modules)", "h"),
 ]
 EXEMPLE = [["N°", "Module", "Prérequis", "Licence 3", "Remise à niveau"],
-           [1, "Statique du solide", None, "cours", "autonomie programmée"],
-           [2, "Traction simple", "1", "cours", "cours"],
+           [1, "Statique du solide", None, "cours magistral", "autonomie programmée"],
+           [2, "Traction simple", "1", "cours magistral", "cours magistral"],
            [3, "Flexion des poutres", "1 ; 2", "TD", "impasse"]]
 FIN = ["", "Ensuite", "Enregistrez le classeur dans data/cours/<cours>/, fermez-le, puis lancez :",
        "python scripts/trameforge/import_carte.py data/cours/<cours>/<classeur>.xlsx",
-       "L'import liste ce qu'il n'a pas su lire. Il ne remplace jamais une trame déjà écrite, sauf si vous le demandez (--remplacer)."]
+       "L'import liste ce qu'il n'a pas su lire. Il ne remplace jamais une trame déjà écrite : une fois importée, la trame fait foi."]
 
 
 # --- écrire le modèle ----------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@ def creer(chemin: Path) -> Path:
         listes.cell(k, 1, s)
     listes.sheet_state = "hidden"
     source = f"Listes!$A$1:$A${len(STATUTS)}"
-    couleurs = {"cours": "C9D5E6", "TD": "D6E4F7", "autonomie programmée": "C9E8E4", "autonomie libre, exigible": "D3EED4",
+    couleurs = {"cours magistral": "C9D5E6", "TD": "D6E4F7", "autonomie programmée": "C9E8E4", "autonomie libre, exigible": "D3EED4",
                 "autonomie libre, non exigible": "E8F6E9", "survolé": "FBE6C6", "évoqué": "FDF3E3", "impasse": "E3E3E3"}
     for nom, tete, largeurs in (("Modules", MODULES, [6, 40, 22, 14, 14, 26, 26, 36, 24]), ("Carte du fonds", CARTE, [10, 46, 8, 40])):
         w = onglet(nom, tete + noms, largeurs + [20] * NB_CADRES)
@@ -226,6 +226,7 @@ def importer(chemin: Path, wb):
         return [n for n in noms if n in tete]
 
     def statut(v, ou):
+        v = I.ANCIENS_NOMS.get(v, v)
         if v is None or v in STATUTS:
             return v
         proche = {s.lower(): s for s in STATUTS}.get(str(v).strip().lower())

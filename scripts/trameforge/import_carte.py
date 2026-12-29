@@ -11,14 +11,15 @@ L'import le lit une fois et écrit, dans un dossier ``trame/`` à côté de ``co
 
 Rien n'est recopié d'un niveau à l'autre : une version cite les notions, modules et objectifs du fonds par leur
 identifiant. Ce que l'import ne sait pas lire (référence de section libre, module sans notion…) est écrit dans
-``import_signalements.yaml`` au lieu d'être deviné.
+la liste des signalements au lieu d'être deviné.
 
 Deux formes de classeur sont lues : la carte du cours de MMC, et le modèle à remplir écrit par ``modele_carte.py``
 (onglets Cadres, Modules, Objectifs, et Carte du fonds si l'on part d'une source découpée en sections). Dans le modèle,
 une version peut donner le statut de chaque module directement dans l'onglet Modules.
 
 Commande : ``python scripts/trameforge/import_carte.py <classeur.xlsx> [<dossier de sortie>]``
-(sortie par défaut : ``trame/`` à côté du classeur). Ne remplace jamais un fichier existant sans ``--remplacer``.
+(sortie par défaut : ``trame/`` à côté du classeur). Ne sert qu'à démarrer une trame :
+une fois écrite, c'est elle qui fait foi, et l'import refuse de la remplacer.
 
 Licence : GPL v3.
 """
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 import unicodedata
 from collections import OrderedDict
 from pathlib import Path
@@ -36,8 +38,11 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from statuts import STATUTS, section_de, statut_module  # noqa: E402
 
-EXIGIBLE = {"cours": True, "TD": True, "autonomie programmée": True, "autonomie libre, exigible": True,
+EXIGIBLE = {"cours magistral": True, "TD": True, "autonomie programmée": True, "autonomie libre, exigible": True,
             "autonomie libre, non exigible": False, "évoqué": False, "survolé": None, "impasse": False}
+
+# noms de statut des anciens classeurs
+ANCIENS_NOMS = {"cours": "cours magistral"}
 
 ROMAINS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 
@@ -201,6 +206,7 @@ def importer(chemin: Path):
         for i, c in zip(i_cadres, cadres_carte):
             v = r[i]
             if v:
+                v = ANCIENS_NOMS.get(v, v)
                 if v not in STATUTS:
                     sig.append(f"Carte du fonds, {ref}, cadre {c} : statut inconnu « {v} »")
                 statuts_par_cadre[c][ref] = v
@@ -386,10 +392,7 @@ def _repr_od(dumper, data):
 yaml.SafeDumper.add_representer(OrderedDict, _repr_od)
 
 
-def ecrire(chemin: Path, entete: str, donnees, remplacer: bool):
-    if chemin.exists() and not remplacer:
-        print(f"  existe déjà, laissé tel quel : {chemin}")
-        return False
+def ecrire(chemin: Path, entete: str, donnees):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     texte = yaml.safe_dump(donnees, allow_unicode=True, sort_keys=False, width=110)
     chemin.write_text(entete + texte, encoding="utf-8")
@@ -398,20 +401,31 @@ def ecrire(chemin: Path, entete: str, donnees, remplacer: bool):
 
 
 def main(argv):
-    remplacer = "--remplacer" in argv
     args = [a for a in argv if not a.startswith("--")]
     if not args:
         print(__doc__)
         return 1
     src = Path(args[0])
     sortie = Path(args[1]) if len(args) > 1 else src.parent / "trame"
+    if (sortie / "fonds.yaml").exists():
+        sys.exit("ce cours a déjà une trame : elle fait foi, l'import ne la remplace pas")
     fonds, cadres, versions, sig = importer(src)
-    tete = f"# Écrit par TrameForge (import de {src.name}). Mode d'emploi : _pilotage/trameforge_formats.md\n"
-    ecrire(sortie / "fonds.yaml", tete, fonds, remplacer)
-    ecrire(sortie / "cadres.yaml", tete, cadres, remplacer)
+    tete = "# Ce fichier fait foi. La page « Trame du cours » le lit et l'écrit ; tu peux aussi le modifier à la main.\n"
+    note = [OrderedDict(le=time.strftime("%Y-%m-%d"), note=f"commencé à partir du classeur {src.name}")]
+    fonds.pop("origine", None)
+    fonds["historique"] = note
+    for m in fonds["modules"]:
+        for o in m.get("objectifs", []):
+            o.pop("origine", None)
+    for v in versions.values():
+        v.pop("origine", None)
+        v["historique"] = note
+    ecrire(sortie / "fonds.yaml", tete, fonds)
+    ecrire(sortie / "cadres.yaml", tete, cadres)
     for vid, v in versions.items():
-        ecrire(sortie / "versions" / f"{vid}.yaml", tete, v, remplacer)
-    ecrire(sortie / "import_signalements.yaml", tete, {"signalements": sig}, True)
+        ecrire(sortie / "versions" / f"{vid}.yaml", tete, v)
+    for s in sig:
+        print("  à vérifier :", s)
     n_obj = sum(len(m.get("objectifs", [])) for m in fonds["modules"])
     print(f"{len(fonds['notions'])} notions, {len(fonds['modules'])} modules, {n_obj} objectifs, "
           f"{len(cadres['cadres'])} cadres, {len(versions)} versions, {len(sig)} signalements")
