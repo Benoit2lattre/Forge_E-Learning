@@ -6,7 +6,7 @@ exercices du fonds que le choix écarte ; remarques et usages déjà notés dans
 restent à l'enseignant.
 
 - ``examiner`` : les changements d'une version par rapport à une autre ;
-- ``conseils`` : ce que cinq questions, dans l'ordre, suggèrent pour un choix (qui en a besoin ? est-ce évalué ?
+- ``conseils`` : ce que cinq questions, dans l'ordre, suggèrent pour un choix (qui en a besoin ? est-ce exigible ?
   combien de temps rendu ? possible en autonomie ? sinon, impasse assumée) ;
 - ``candidats`` : ce que coûterait de mettre en impasse chaque module traité, du moins au plus coûteux.
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from statuts import statut_part, statut_vu
+from statuts import est_exigible, statut_part, statut_vu
 
 EXIGIBLES = ("cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible")
 RANG = {None: 0, "impasse": 0, "évoqué": 1, "survolé": 2, "autonomie libre, non exigible": 2,
@@ -109,7 +109,7 @@ def examiner(v: dict, depart: dict, versions: list, fonds: dict, cadres: dict, e
         if (x and (x["statut"], x.get("sauf") or {})) == (y and (y["statut"], y.get("sauf") or {})):
             continue
         ra, rb = RANG.get(x and x["statut"], 0), RANG.get(y and y["statut"], 0)
-        exig = lambda e: bool(e) and e["statut"] in EXIGIBLES
+        exig = lambda e: bool(e) and est_exigible(e["statut"])
         objectifs = [{"id": o["id"], "texte": o.get("texte")} for o in m.get("objectifs", [])
                      if o.get("exigible") and o["id"] not in ((y or x or {}).get("non_retenus") or [])]
         ecartes = [e for e in exercices
@@ -165,7 +165,7 @@ def manquants(v: dict, versions: list, fonds: dict, cadres: dict) -> list:
 
 
 def conseils(x: dict, reponse: dict) -> list:
-    """Suggestions pour un choix examiné. ``reponse`` : ``evalue`` (True, False ou None), ``temps_rendu_h``, ``raison``."""
+    """Suggestions pour un choix examiné. ``reponse`` : ``temps_rendu_h``, ``raison`` (les anciennes réponses ``evalue`` restent dans les fichiers, sans effet : ``exigible`` le dit)."""
     if x["sens"] not in ("réduit", "réduit en partie"):
         return []
     l = []
@@ -176,10 +176,8 @@ def conseils(x: dict, reponse: dict) -> list:
             quoi = "au moins un rappel" if y["rappel"] else "ce module traité"
             cond = f" ({y['condition']})" if y["condition"] else ""
             l.append({"question": 1, "texte": f"Garder {quoi} : le module {int(y['module'][1:])} « {y['titre']} » en a besoin dans {ou}{cond}."})
-    if reponse.get("evalue") and not x["exigible"][1]:
-        l.append({"question": 2, "texte": "Évalué ou utilisé au bureau d'étude : devrait rester exigible."})
-    if reponse.get("evalue") is None:
-        l.append({"question": 2, "texte": "À répondre : est-ce évalué, ou utilisé au bureau d'étude ?"})
+    if x["exigible"][0] and not x["exigible"][1]:
+        l.append({"question": 2, "texte": "N'est plus exigible : à retirer des évaluations, bureau d'étude compris."})
     if reponse.get("temps_rendu_h") is None:
         l.append({"question": 3, "texte": "À répondre : combien de temps cette réduction rend-elle ?"})
     if RANG.get(x["vers"], 0) == 0:

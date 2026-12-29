@@ -44,7 +44,7 @@ for d in (ICI, ICI.parent / "commun", ICI.parent / "capsuleforge", ICI.parent / 
 import chemins  # noqa: E402
 import couverture  # noqa: E402
 import trame  # noqa: E402
-from choix import EXIGIBLES  # noqa: E402
+from statuts import est_exigible  # noqa: E402
 
 VIDES = {"de", "du", "des", "la", "le", "les", "et", "en", "un", "une", "au", "aux", "par", "sur", "dans", "retrouvees"}
 QUESTIONS_PAR_SECTION = [("QCM", 2), ("VF", 1), ("Numerique", 1)]
@@ -74,7 +74,7 @@ def objectifs(m: dict, v: dict | None) -> list:
     for o in m.get("objectifs") or []:
         st = (e.get("sauf") or {}).get(o["id"], e["statut"])
         if o["id"] not in (e.get("non_retenus") or []) and st != "impasse":
-            sortie.append((o, bool(o.get("exigible")) and st in EXIGIBLES))
+            sortie.append((o, bool(o.get("exigible")) and est_exigible(st)))
     return sortie
 
 

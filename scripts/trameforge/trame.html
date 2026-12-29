@@ -56,9 +56,11 @@ nav.onglets button[aria-selected=true]{background:var(--navy);color:#fff;border-
 .vue[hidden]{display:none}
 #v1 .bandeau button,#v5 button,#v6 button,#v5 input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--card);color:var(--ink)}#v5 button,#v6 button{cursor:pointer}#v5 .matrice td.m,#v6 .matrice td.m{white-space:normal;max-width:300px;vertical-align:top}.nuit select{background:var(--card);color:var(--ink)}
 .conseil{margin:4px 0 4px 2px;font-size:13px}.conseil b{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;margin-right:6px}.nuit .conseil b{background:#3d6ea8}
-.rep{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:13px}.rep input[type=text]{flex:1;min-width:260px}.rep input[type=number]{width:80px}#message{margin:10px 0}
+.acompleter{color:#a8480a;font-weight:600}.nuit .acompleter{color:#ffb27a}.quatre{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:end}.quatre label{display:flex;flex-direction:column;gap:2px;font-size:12px}.qn{border-left:3px solid var(--line,#ccd3de);padding-left:10px;margin:8px 0}.rep{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:13px}.rep input[type=text]{flex:1;min-width:260px}.rep input[type=number]{width:80px}#message{margin:10px 0}
 details.sig summary{cursor:pointer;font-weight:600}details.sig li{font-size:13px;margin:3px 0}
 a{color:#3d6ea8}.nuit a{color:#7fa6cf}
+.lien{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.vise{outline:2px solid currentColor;outline-offset:5px;border-radius:4px}
 </style></head><body>
 <header><div class="t"><h1 id="titre">Trame du cours</h1><p id="sous"></p></div>
 <button id="b-export" class="principal" title="Écrire une photo datée de la trame (export_trame.xlsx), à relire ou à partager. Trame ne la relit pas.">Exporter en Excel</button>
@@ -75,7 +77,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <button role="tab" data-vue="v3" aria-selected="false">Compléter le fonds</button>
 </nav>
 <div class="vue" id="leg" hidden><section><h2>Les huit statuts : une couleur par famille, des rayures pour « non exigible »</h2>
-<p class="mute">Le sigle en gras est celui des jauges et des cases. Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
+<p class="mute">Un statut résume en un mot les réponses à quatre questions : la profondeur, le cours magistral, les travaux dirigés, et si c'est exigible. Le détail est dans « Une version en entier ». Le sigle en gras est celui des jauges et des cases. Trois familles de couleur (en classe, en autonomie, en marge du programme), et le gris pour l'impasse. Dans une même famille, ce qui n'est pas exigible est rayé : c'est la texture qui distingue, pas une nuance de plus. L'abréviation est aussi écrite dans chaque case.</p>
 <div class="legende" id="legende"></div>
 <p class="mute" style="font-size:13px"><span style="display:inline-block;width:22px;height:5px;border-radius:2px;background:#e8a33d;vertical-align:middle"></span> petite bande en bas d'un module ou d'une case (dans les deux vues) : une partie du module (notion ou objectif) a un autre statut, dans la couleur de ce statut · <span class="choix">⇄</span> : une approche ou une variante est à choisir.</p>
 </section>
@@ -87,7 +89,7 @@ a{color:#3d6ea8}.nuit a{color:#7fa6cf}
 <div id="sqBoite"></div><div id="cvBilan" class="chiffre"></div><div style="overflow-x:auto"><table class="matrice" id="cvTable"></table></div><div id="cvDetail"></div>
 </section></div>
 <div class="vue" id="v5" hidden><section><h2>Préparer un choix</h2>
-<p class="mute">Pars d'une version, choisis un cadre, essaie des statuts : la page montre aussitôt ce que chaque choix entraîne. Cinq questions, dans l'ordre : <b>1.</b> qui en a besoin ? <b>2.</b> est-ce évalué, ou utilisé au bureau d'étude ? <b>3.</b> combien de temps cela rend-il ? <b>4.</b> est-ce possible en autonomie ? <b>5.</b> sinon, l'impasse est assumée, avec sa raison. Les suggestions viennent de ces questions ; la décision reste la tienne. Rien n'est écrit tant que tu n'enregistres pas.</p>
+<p class="mute">Pars d'une version, choisis un cadre, essaie des statuts : la page montre aussitôt ce que chaque choix entraîne. Cinq questions, dans l'ordre : <b>1.</b> qui en a besoin ? <b>2.</b> est-ce exigible, donc évaluable ? <b>3.</b> combien de temps cela rend-il ? <b>4.</b> est-ce possible en autonomie ? <b>5.</b> sinon, l'impasse est assumée, avec sa raison. Les suggestions viennent de ces questions ; la décision reste la tienne. Rien n'est écrit tant que tu n'enregistres pas.</p>
 <div class="bandeau"><label>Partir de : <select id="pcDepart"></select></label><label>Pour le cadre : <select id="pcCadre"></select></label>
 <label id="pcReprendreL">Modifier une version : <select id="pcReprendre"></select></label><button id="pcVider" title="Retire les choix qui ne sont pas enregistrés ; ils sont mis de côté et peuvent être repris">Tout remettre à zéro</button></div>
 <div id="pcInfo"></div><div class="chiffre" id="pcBudget"></div><div id="pcMessage"></div>
@@ -183,6 +185,35 @@ const ORDRE=["cours magistral","TD","autonomie programmée","autonomie libre, ex
 const raye=c=>`repeating-linear-gradient(135deg,${c} 0 5px,#ffffff 5px 8px)`;
 const fond=s=>ST[s].r?raye(ST[s].c):ST[s].c;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// les quatre questions : un statut est un mot (ancien) ou des réponses en JSON ; mêmes règles que statuts.py
+const SEANCES=["cours magistral","travaux dirigés","travaux pratiques"],CLES=["profondeur",...SEANCES,"autonomie","exigible"],PROFONDEURS=["travaillé","survolé","évoqué","impasse"],ENCADREMENTS=["présentiel","autonomie programmée","autonomie libre","rien"];
+function ranger(x){x=Object.fromEntries(Object.entries(x).filter(([,v])=>v));if(x.profondeur==="impasse")return {profondeur:"impasse"};if(x.profondeur==="évoqué")x.exigible="non";
+ if(SEANCES.some(s=>(x[s]||"").startsWith("autonomie"))||x["cours magistral"])delete x.autonomie;return Object.fromEntries(CLES.filter(k=>x[k]).map(k=>[k,x[k]]))}
+function nomCourt(x){if(!x.profondeur)return null;if(x.profondeur!=="travaillé")return x.profondeur;
+ const p=["cours magistral","autonomie","travaux dirigés","travaux pratiques"].map(k=>x[k]).find(v=>v&&v!=="rien");if(!p)return null;
+ return p==="présentiel"?(x["cours magistral"]==="présentiel"?"cours magistral":"TD"):p==="autonomie programmée"?p:x.exigible==="non"?"autonomie libre, non exigible":"autonomie libre, exigible"}
+const court=t=>t&&t[0]==="{"?nomCourt(JSON.parse(t)):t;
+function repondu(t,facon){if(!t||t==="vide")return {};if(t[0]==="{")return JSON.parse(t);if(t==="impasse"||t==="survolé")return {profondeur:t};if(t==="évoqué")return {profondeur:t,exigible:"non"};
+ const x={profondeur:"travaillé",exigible:t==="autonomie libre, non exigible"?"non":"oui"};if(t==="cours magistral")x[t]="présentiel";else if(t==="TD")x["travaux dirigés"]="présentiel";else x[facon==="classe inversée"?"cours magistral":"autonomie"]=t.split(",")[0];return ranger(x)}
+const manquent=(t,facon)=>{const x=repondu(t,facon);return !x.profondeur||x.profondeur==="impasse"?[]:["cours magistral","travaux dirigés","exigible"].filter(k=>!x[k])};
+const lettres=(t,facon)=>{const x=repondu(t,facon);return !x.profondeur||x.profondeur==="impasse"?String(court(t)||""):[x.profondeur,...[...SEANCES,"autonomie"].filter(k=>x[k]).map(k=>`${k} : ${x[k]}`),...(x.exigible?[x.exigible==="oui"?"exigible":"non exigible"]:[])].join(" ; ")};
+const refCourte=r=>r.replace(/^obj-0?(\w+)\.0?/,"$1.");
+const titreN=r=>{for(const n of D.notions){if(n.ref===r)return n.titre;const x=(n.ss||[]).find(y=>y.ref===r);if(x)return x.titre}return ""};
+// tableau des réponses d'une version ; une réponse qui manque se voit
+function quatreQuestions(v){const l=[...(v.introduction&&!v.introduction.dans?[["m00",v.introduction]]:[]),...mods.filter(m=>v.modules[m.id]).map(m=>[m.id,v.modules[m.id]])];let n=0;
+ const lig=(titre,t,m,r)=>{const x=repondu(t,v.facon),q=manquent(t,v.facon);n+=q.length;const c=k=>x[k]?esc(x[k]):q.includes(k)?`<button class="lien acompleter" data-completer="${esc(m)}" data-r="${esc(r)}" data-v="${esc(v.id)}">à compléter</button>`:"";
+  return `<tr><td>${titre}</td><td style="white-space:nowrap"><i class="pastille" style="background:${fond(court(t))};margin-right:5px;vertical-align:middle"></i>${c("profondeur")}</td><td>${c("cours magistral")}${x.autonomie?`<div class="chiffre">${esc(x.autonomie)} : à la place de quelle séance ?</div>`:""}</td><td>${c("travaux dirigés")}</td><td>${c("exigible")}</td></tr>`};
+ const corps=l.filter(([,e])=>e.statut!=="impasse"||e.sauf).map(([m,e])=>{const g={};Object.entries(e.plein).forEach(([r,t])=>{if(r&&t!=="vide")(g[t]=g[t]||[]).push(r)});return lig(`<b>${nomModule(m)}</b>`,e.plein[""],m,"")+Object.entries(g).map(([t,l])=>lig(`<span class="q">— ${l.map(r=>esc(refCourte(r)+(titreN(r)?" "+titreN(r):""))).join(" ; ")}</span>`,t,m,l[0])).join("")}).join("");
+ const seuls=l.filter(([,e])=>e.statut==="impasse"&&!e.sauf).map(([m])=>nomModule(m));
+ return `<details class="sea" id="quatre"${n?"":" open"}><summary><b>Les quatre questions, module par module</b> <span class="q">(${n?`<span class="acompleter">${n} réponse${n>1?"s":""} à compléter</span>`:"complet"})</span></summary><p class="mute">Jusqu'où va-t-on ? Sous quelle forme, avec l'enseignant ou seul ? Peut-on l'évaluer ? Une réponse inconnue n'est pas devinée. Clique sur « à compléter » pour aller droit à la bonne liste.</p>
+ <div style="overflow-x:auto"><table class="simple"><tr><th>Module, puis ce qui y diffère</th><th>Profondeur</th><th>Cours magistral</th><th>Travaux dirigés</th><th>Exigible</th></tr>${corps}</table></div>${seuls.length?`<p class="mute">En impasse, donc sans autre réponse : ${seuls.join(" ; ")}.</p>`:""}</details>`}
+// un module en impasse dont une partie est travaillée : le nom du module cache ce qui est traité
+function impassesPartielles(v){const l=mods.map(m=>[m.id,v.modules[m.id]]).filter(([,e])=>e&&e.statut==="impasse").map(([m,e])=>[m,Object.entries(e.sauf||{}).filter(([,t])=>!["impasse","évoqué","vide"].includes(t))]).filter(([,s])=>s.length);
+ return l.length?`<div class="note"><b>${l.length>1?"Des modules sont":"Un module est"} en impasse, alors qu'une partie est traitée.</b> Vérifie que c'est voulu.${l.map(([m,s])=>`<div class="det">${nomModule(m)} : ${s.map(([r,t])=>`${esc(refCourte(r))} (${esc(t)})`).join(", ")}</div>`).join("")}</div>`:""}
+// le fil historique accompagne tout le cours : ni un module, ni un statut, mais une forme
+function filHistorique(v){return `<div class="sea"><b>Fil historique</b> <span class="q">(un portrait et un petit texte sur ses apports, tout au long du cours)</span><div class="rep"><label style="display:flex;flex:1;gap:8px;align-items:center">Sa forme dans cette version <input type="text" id="filForme" list="filFormes" placeholder="à choisir" value="${esc(v.fil_de?"":v.fil_historique||"")}"></label><datalist id="filFormes"><option value="première diapositive de chaque capsule"><option value="insert dans Moodle avant chaque module"><option value="aucun dans cette version"></datalist><button id="filOk">Enregistrer</button></div>${v.fil_de?`<div class="det">Comme ${esc(titreV0(v.fil_de))} : ${esc(v.fil_historique)}</div>`:""}</div>`}
+document.addEventListener("click",async e=>{if(e.target.id!=="filOk")return;const v=D.versions[sel.value],x=await api("/api/trame/decider",{cours:D.cours,version:v.id,fil_historique:document.getElementById("filForme").value});if(!x.ok)return dire(x.message,true);
+ try{sessionStorage.setItem("trame-version",v.id);sessionStorage.setItem("trame-onglet","v1")}catch(e){}location.reload()});
 // légende
 (()=>{const l=document.getElementById("legende");let fam="";ORDRE.forEach(s=>{if(ST[s].f!==fam){fam=ST[s].f;const h=document.createElement("div");h.className="fam";h.textContent=fam;l.appendChild(h)}
  const e=document.createElement("span");e.innerHTML=`<i class="pastille" style="background:${fond(s)}"></i><b style="min-width:2.4em;display:inline-block">${esc(ST[s].a)}</b>${esc(s)}`;l.appendChild(e)})})();
@@ -203,7 +234,7 @@ const nomModule=m=>{const x=[...mods,...(D.introduction?[D.introduction]:[])].fi
 const appuisTexte=a=>a.map(y=>y.outil?`${y.suffit?nomModule(y.module):`<b style="color:#d22">${nomModule(y.module)} (il manque)</b>`} <span class="q">outil : ${esc(y.outil)}</span>`:y.suffit?nomModule(y.module):`<b style="color:#d22">${nomModule(y.module)} (il manque${y.condition?" : "+esc(y.condition):""})</b>`).join(" ; ");
 const blocChoix=(x,plus="")=>{const f=[];
   const garde=x.sens.startsWith("réduit")&&x.vers==="impasse"?Object.entries(x.vers_sauf||{}).filter(([,t])=>t!=="impasse"&&t!=="vide"):[];
-  if(garde.length)f.push(`En garde quand même : ${garde.map(([r,t])=>`${esc(r)} (${esc(t)})`).join(", ")}`);
+  if(garde.length)f.push(`En garde quand même : ${garde.map(([r,t])=>`${esc(refCourte(r))} (${esc(t)})`).join(", ")}`);
   if(x.objectifs.length)f.push(`${x.exigible[0]?"Ne sont plus exigibles":"Deviennent exigibles"} : ${x.objectifs.map(o=>`<span title="${esc(o.texte)}">${esc(o.id.slice(4).replace(/^0/,"").replace(".0","."))}</span>`).join(", ")}`);
   if(x.ici.length)f.push(`S'appuient dessus dans cette version : ${appuisTexte(x.ici)}`);
   x.suite.filter(s=>s.appuis.length).forEach(s=>f.push(`S'appuient dessus dans ${esc(s.version)}${s.refait?" (qui le traite aussi)":""} : ${appuisTexte(s.appuis)}`));
@@ -219,11 +250,11 @@ function examen(v){const l=v.choix||[];if(!l.some(x=>x.sens!=="traité autrement
 // ce qui change par rapport à la version de départ, regroupé par changement et par raison
 function ecarts(v){const box=document.getElementById("ecarts"),l=v.ecarts||[];const base=D.versions.find(w=>w.id===v.depart);if(!base){box.innerHTML="";return}
  if(!l.length){box.innerHTML=`<div class="sea"><b>Par rapport à ${esc(base.titre)}</b> : aucun statut ne change.</div>`;return}
- const g=new Map();l.forEach(x=>{const k=JSON.stringify([x.de,x.vers,x.raison]);if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
+ const g=new Map();l.forEach(x=>{const k=JSON.stringify([x.de,x.vers,x.precise,x.raison]);if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
  const st=s=>s?`<span title="${esc(s)}" style="white-space:nowrap"><i class="pastille" style="background:${fond(s)};margin-right:5px"></i>${esc(s)}</span>`:"<i>absente</i>";
  const sans=l.filter(x=>!x.raison).length;
  box.innerHTML=`<div class="sea"><h3>Ce qui change par rapport à ${esc(base.titre)}</h3><p class="mute">${l.length} ${l.length>1?"changements de statut":"changement de statut"}${sans&&sans<l.length?`, dont ${sans} sans raison notée`:""}.</p>`
-  +[...g.values()].map(n=>`<div class="ex"><b>${st(n[0].de)} → ${st(n[0].vers)}</b> <span class="q">· ${n.length}</span><div>${n.map(x=>`${esc(x.ref)} ${esc(x.titre||"")}`).join(" ; ")}</div>${n[0].raison?`<div class="det">${esc(n[0].raison)}</div>`:""}</div>`).join("")+`</div>`+examen(v)}
+  +[...g.values()].map(n=>`<div class="ex"><b>${n[0].precise?`${esc(n[0].precise[0])} → ${esc(n[0].precise[1])}`:`${st(n[0].de)} → ${st(n[0].vers)}`}</b> <span class="q">· ${n.length}</span><div>${n.map(x=>`${esc(x.ref)} ${esc(x.titre||"")}`).join(" ; ")}</div>${n[0].raison?`<div class="det">${esc(n[0].raison)}</div>`:""}</div>`).join("")+`</div>`+examen(v)}
 const titreV0=id=>(D.versions.find(w=>w.id===id)||{titre:id}).titre;
 // la façon de faire d'une version, et les statuts qui la contredisent
 function facon(v){const s=document.getElementById("choixFacon");s.innerHTML=`<option value="">${v.facon_de&&v.facon?esc(v.facon)+" (comme "+esc(titreV0(v.facon_de))+")":"à choisir"}</option>`+D.facons.map(f=>`<option${f===v.facon&&!v.facon_de?" selected":""}>${esc(f)}</option>`).join("");
@@ -237,10 +268,10 @@ function alertes(v){const g=new Map();(v.alertes||[]).forEach(a=>{const k=a.stat
 // un enregistrement : sa date, puis chaque changement et sa raison
 function lotDe(x){const quand=x.le.slice(8,10)+"/"+x.le.slice(5,7)+(x.le.length>10?" à "+x.le.slice(11,16):"");
  return `<div class="det"><span class="q">${esc(quand)}${x.note?" · "+esc(x.note):""}</span>${x.changements.map(c=>{const m=byId[c.module]||(c.module==="m00"?D.introduction:null),r=[].concat(c.cible),s=m&&m.sections||[],tout=m&&(r.includes(c.module)||s.every(t=>r.includes(t)));
-  return `<br>${m?nomModule(c.module):r.map(t=>byId[t]||t==="m00"?nomModule(t):esc(t)).join(", ")}${!m||tout?"":` (${r.map(esc).join(", ")})`} : ${esc(c.vers||(c.suit?"comme son module":"retiré"))}${c.dans?`, au début du module ${+c.dans.slice(1)}`:""}${c.notions&&Object.keys(c.notions).length?`, sauf ${Object.entries(c.notions).map(([r,t])=>`${esc(r)} « ${t==="vide"?"non retenue":esc(t)} »`).join(", ")}`:""}${c.sauf&&Object.keys(c.sauf).length?`, sauf ${Object.entries(c.sauf).map(([r,t])=>`${esc(r)} « ${esc(t)} »`).join(", ")}`:""}${c.raison?` · ${esc(c.raison)}`:""}`}).join("")}</div>`}
+  return `<br>${m?nomModule(c.module):r.map(t=>byId[t]||t==="m00"?nomModule(t):esc(t)).join(", ")}${!m||tout?"":` (${r.map(esc).join(", ")})`} : ${esc(c.vers?lettres(c.vers):c.suit?"comme son module":"retiré")}${c.dans?`, au début du module ${+c.dans.slice(1)}`:""}${c.notions&&Object.keys(c.notions).length?`, sauf ${Object.entries(c.notions).map(([r,t])=>`${esc(refCourte(r))} « ${t==="vide"?"non retenue":esc(lettres(t))} »`).join(", ")}`:""}${c.sauf&&Object.keys(c.sauf).length?`, sauf ${Object.entries(c.sauf).map(([r,t])=>`${esc(r)} « ${esc(lettres(t))} »`).join(", ")}`:""}${c.raison?` · ${esc(c.raison)}`:""}`}).join("")}</div>`}
 // l'introduction générale, à part ou au début d'un module ; puis l'historique de la version
 function entete(v){const o=D.introduction,i=v.introduction,l=v.lots||[],obj=D.objectifs.filter(x=>x.module==="m00");
- document.getElementById("entete").innerHTML=alertes(v)+(o&&i?`<div class="sea"><b>0 ${esc(o.titre)}</b> <span class="q">(${i.dans?"au début du module "+byId[i.dans].num:"à part, avant le premier module"} ; ${esc(i.statut)}${o.etat?" ; "+esc(o.etat):""})</span>${o.remarques?`<div class="det">${esc(o.remarques)}</div>`:""}${obj.length?`<details><summary>${obj.length} objectifs</summary>${obj.map(x=>`<div class="det">${esc(x.id)} · ${esc(x.texte)}</div>`).join("")}</details>`:""}</div>`:"")
+ document.getElementById("entete").innerHTML=alertes(v)+impassesPartielles(v)+quatreQuestions(v)+filHistorique(v)+(o&&i?`<div class="sea"><b>0 ${esc(o.titre)}</b> <span class="q">(${i.dans?"au début du module "+byId[i.dans].num:"à part, avant le premier module"} ; ${esc(i.statut)}${o.etat?" ; "+esc(o.etat):""})</span>${o.remarques?`<div class="det">${esc(o.remarques)}</div>`:""}${obj.length?`<details><summary>${obj.length} objectifs</summary>${obj.map(x=>`<div class="det">${esc(x.id)} · ${esc(x.texte)}</div>`).join("")}</details>`:""}</div>`:"")
   +((v.a_rappeler||[]).length?`<div class="sea"><b>À rappeler d'un cours précédent</b>${v.a_rappeler.map(x=>`<div class="det">${esc(x.objectif)}${x.quand?" : "+esc(x.quand):""}</div>`).join("")}</div>`:"")
   +(l.length?`<details class="sea"><summary><b>Historique de cette version</b> <span class="q">(${l.length})</span></summary>${[...l].reverse().map(lotDe).join("")}</details>`:"")}
 function dessine(){
@@ -634,17 +665,33 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  const groupes=m=>{const g={};notionsDe(m).forEach(r=>(g[sec(r)]=g[sec(r)]||[]).push(r));return Object.entries(g)};
  // statut d'une notion DANS un module : l'exception de ce module, sinon le statut du module
  const statutN=(m,r,v)=>{const e=etatDe(m,v);if(!e)return null;const s=(e.sauf||{})[r]||(e.sauf||{})[sec(r)]||e.statut;return s==="vide"?null:s};
+ // les objectifs que la version retient dans ce module ; sans statut à eux, ils suivent le module
+ const SUIT="(comme le module)",objsDe=m=>{const n=(etatDe(m,base())||{}).non_retenus||[];return D.objectifs.filter(o=>o.module===m&&!n.includes(o.id)).map(o=>o.id)};
+ // les sections du module sur lesquelles un objectif s'appuie, d'après sa source ; null si l'une d'elles n'est pas dans le module
+ const appuisO=o=>{const src=String(o.source||""),l=notionsDe(o.module);if(/^hors/.test(src))return null;const r=new Set();
+  for(const [,a,fin] of src.replace(/\(.*?\)/g,"").matchAll(/(Annexe [IVX]+|[IVX]+\.\d+(?:\.\d+)?)(?:[–-](\d+)(?![.\d]))?/g)){const p=a.split(".");
+   if(fin&&p.length===2)for(let i=+p[1];i<=+fin;i++)r.add(p[0]+"."+i);else r.add(a)}
+  const s=[...r].map(x=>l.includes(x)?x:l.includes(sec(x))?sec(x):null);return s.length&&!s.includes(null)?[...new Set(s)]:null};
+ // un objectif traité alors que toute sa source ne l'est pas, ou exigible alors que rien de sa source ne l'est
+ function fragile(o,st){const a=appuisO(o);if(!a)return "";const f=base().facon,x=repondu(st(o.id),f),l=a.map(r=>repondu(st(r),f));if(!x.profondeur||x.profondeur==="impasse")return "";
+  if(l.every(y=>!y.profondeur||y.profondeur==="impasse"))return `ne s'appuie que sur ${a.join(", ")}, en impasse`;
+  return x.exigible==="oui"&&o.exigible!==false&&l.every(y=>y.exigible!=="oui")?`est exigible, mais ne s'appuie que sur ${a.join(", ")}, non exigible${a.length>1?"s":""}`:""}
  // ce qu'un choix donne au module et à chacune de ses notions ; le statut du module ne change que si on le choisit, ou si toutes ses notions en prennent un autre
  function ecrits(m,c){if(c.vers===RETIRE)return {vers:null,notions:{}};const e=etatDe(m,base()),d=c.detail||{},l=notionsDe(m),t={};
-   l.forEach(r=>{const x=d[r]||c.vers||statutN(m,r,base());t[r]=x===RETIRE?null:x});const u=[...new Set(Object.values(t))];
+   const garde=r=>{const s=statutN(m,r,base());return e&&s!==e.statut&&!c.tout&&s!==court(c.vers)?s:null};
+   l.forEach(r=>{const x=d[r]||(c.vers&&(garde(r)||c.vers))||statutN(m,r,base());t[r]=x===RETIRE?null:x});const u=[...new Set(Object.values(t))];
    if(l.length&&u.length===1&&!u[0])return {vers:null,notions:{}};
-   const vers=l.length&&u.length===1?u[0]:c.vers||(e&&e.statut)||u.find(Boolean);
-   return {vers,notions:Object.fromEntries(l.filter(r=>t[r]!==vers).map(r=>[r,t[r]||"vide"]))}}
+   const vers=l.length&&u.length===1&&!c.vers?u[0]:c.vers||(e&&e.statut)||u.find(Boolean);
+   const notions=Object.fromEntries(l.filter(r=>t[r]!==vers).map(r=>[r,t[r]||"vide"]));
+   objsDe(m).forEach(r=>{const sien=((e||{}).sauf||{})[r]||null,x=d[r]===SUIT?null:d[r]||(c.vers?garde(r):sien);if(x&&x!==vers)notions[r]=x;else if(sien)notions[r]=vers});
+   return {vers,notions}}
  // ce qui change pour un module, en toutes lettres
  function differences(m,c){const x=ecrits(m,c),a=(etatDe(m,base())||{}).statut||null,g={},apres=r=>x.vers===null?null:x.notions[r]?(x.notions[r]==="vide"?null:x.notions[r]):x.vers;
-   notionsDe(m).forEach(r=>{const p=statutN(m,r,base()),q=apres(r);if(p!==q&&!(p===a&&q===x.vers))(g[(p||"absente")+"|"+(q||"non retenue")]=g[(p||"absente")+"|"+(q||"non retenue")]||[]).push(r)});
-   const f=k=>{const [p,q]=k.split("|");return `${esc(p)} → <b>${esc(q)}</b>`};
-   return [...(a!==x.vers?[`module : ${f((a||"absent")+"|"+(x.vers||"retiré"))}`]:[]),...Object.entries(g).map(([k,l])=>`${l.map(esc).join(", ")} : ${f(k)}`)]}
+   [...notionsDe(m),...objsDe(m)].forEach(r=>{const p=statutN(m,r,base()),q=apres(r);if(p!==q&&!(p===a&&q===x.vers))(g[(p||"absente")+"|"+(q||"non retenue")]=g[(p||"absente")+"|"+(q||"non retenue")]||[]).push(r)});
+   const fa=base().facon,f=k=>{const [p,q]=k.split("|");return `${esc(lettres(p,fa))} → <b>${esc(lettres(q,fa))}</b>`};
+   return [...(a!==x.vers?[`module : ${f((a||"absent")+"|"+(x.vers||"retiré"))}`]:[]),...Object.entries(g).map(([k,l])=>`${l.map(r=>esc(refCourte(r))).join(", ")} : ${f(k)}`),...aRegarder(m)]}
+ // après ce choix, les objectifs à regarder
+ const aRegarder=m=>D.objectifs.filter(o=>objsDe(m).includes(o.id)).map(o=>[o,fragile(o,r=>actuel(m,r))]).filter(([,t])=>t).map(([o,t])=>`<span class="acompleter">à regarder</span> : l'objectif ${esc(refCourte(o.id))} ${esc(t)}`);
  const vide=c=>!c.vers&&!Object.values(c.detail||{}).some(Boolean);
  // réponses pour un module changé sans l'avoir demandé (il partage une notion avec un module choisi)
  const entraines=()=>Object.entries(E.ch).filter(([,c])=>vide(c)&&(c.temps!=null||c.evalue!=null||c.raison)).map(([m,c])=>({module:m,evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""}));
@@ -654,33 +701,51 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  const descend=(v,id)=>{for(let w=v,n=0;w&&n<50;w=D.versions.find(x=>x.id===w.derive_de),n++)if(w.id===id)return true;return false};
  function changements(){return Object.entries(E.ch).filter(([,c])=>!vide(c)).map(([m,c])=>({module:m,cible:[m],...ecrits(m,c),evalue:c.evalue??null,temps_rendu_h:c.temps??null,raison:c.raison||""}))}
  // l'état enregistré d'un module, de ses notions et de ses objectifs : se lit sans rien changer
- const etatDe=(m,v)=>m==="m00"?v.introduction||null:v.modules[m]||null;
- const puce=t=>t?`<i class="pastille" style="background:${fond(t)};margin-right:5px;vertical-align:middle"></i>${esc(t)}`:"absent de cette version";
+ const etatDe=(m,v)=>{const e=m==="m00"?v.introduction:v.modules[m];if(!e)return null;const {"":s,...r}=e.plein;return {...e,statut:s,sauf:r}};
+ const puce=t=>t?`<i class="pastille" style="background:${fond(court(t))};margin-right:5px;vertical-align:middle"></i>${esc(lettres(t,(modifiee()||base()).facon))}${manque(t)}`:"absent de cette version";
+ const manque=t=>{const q=manquent(t,(modifiee()||base()).facon);return q.length?`<div class="chiffre acompleter">à compléter : ${q.join(", ")}</div>`:""};
  function fiche(m){const v=modifiee()||base(),e=etatDe(m,v),mm=byId[m],sauf=(e&&e.sauf)||{},lig=(a,b,c)=>`<tr><td class="m">${a}</td><td class="m">${b}</td><td class="m">${c||""}</td></tr>`;
   const notions=groupes(m).flatMap(([r,refs])=>{const n=D.notions.find(x=>x.ref===r)||{},part=!refs.includes(r),st=[...new Set(refs.map(x=>statutN(m,x,v)))];
    // la même section dans les autres modules de cette version, avec le statut qu'elle a chez eux
    const autres=mods.filter(x=>x.id!==m&&v.modules[x.id]).map(x=>[x,notionsDe(x.id).filter(y=>sec(y)===r)]).filter(([,l])=>l.length).map(([x,l])=>`${x.num} ${esc(x.titre)}${l.includes(r)?"":` (${l.map(esc).join(", ")})`} : ${esc([...new Set(l.map(y=>statutN(x.id,y,v)||"absente"))].join(", "))}`);
    return (st.length===1?[refs]:refs.map(x=>[x])).map(l=>lig(`<b>${l.map(esc).join(", ")}</b> ${part?`<span class="chiffre">dans ${esc(r)}</span> `:""}${esc(n.titre||"")}`,puce(statutN(m,l[0],v)),autres.length?`${part?esc(r)+" est traitée":"Traitée"} aussi dans : ${autres.join(" ; ")}`:""))});
-  const objs=D.objectifs.filter(o=>o.module===m).map(o=>lig(`<b>${esc(o.id.replace(/^obj-0?(\w+)\.0?/,"$1."))}</b> ${esc(o.texte)}`,!e?"":((e.non_retenus||[]).includes(o.id)?"non retenu":sauf[o.id]?puce(sauf[o.id]):"comme le module"),o.exigible===false?"complément, non exigible":""));
+  const objs=D.objectifs.filter(o=>o.module===m).map(o=>lig(`<b>${esc(o.id.replace(/^obj-0?(\w+)\.0?/,"$1."))}</b> ${esc(o.texte)}`,!e?"":((e.non_retenus||[]).includes(o.id)?"non retenu":sauf[o.id]?puce(sauf[o.id]):"comme le module"),e&&!(e.non_retenus||[]).includes(o.id)&&fragile(o,r=>statutN(m,r,v))?`<span class="acompleter">${esc(fragile(o,r=>statutN(m,r,v)))}</span>`:o.exigible===false?"complément, non exigible":""));
   return `<div style="overflow-x:auto"><table class="matrice"><tr><td class="m"><b>Dans « ${esc(v.titre)} »</b></td><td class="m"><b>Statut enregistré</b></td><td class="m"></td></tr>${lig("<b>Module entier</b>",puce(e&&e.statut))}${notions.join("")}${objs.join("")}</table></div>`
-   +(objs.length?`<p class="mute">Le statut d'un objectif seul se change dans « Compléter le fonds », Objectifs.</p>`:"")}
- const inchange=t=>`inchangé (${esc(t||"absent")})`;
- const opts=(v,vide)=>`<option value="">${vide}</option>`+[...ORDRE,RETIRE].map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
- const choisir=(m,ou="s")=>`<select id="pc-${ou}-${m}" data-m="${m}" data-k="vers">${opts((E.ch[m]||{}).vers,inchange((etatDe(m,base())||{}).statut))}</select>`;
+   +(objs.length?`<p class="mute">Le statut d'un objectif se change juste en dessous, dans « Changer notion par notion, objectif par objectif ».</p>`:"")}
+ const inchange=t=>`inchangé (${esc(court(t)||"absent")})`;
+ // les quatre questions, en listes : pour un module (r vide), ou pour des notions de ce module
+ const liste=(m,r,cle,l,x,q)=>`<label>${q}<select data-m="${m}" data-r="${esc(r)}" data-k="q" data-cle="${cle}">${x[cle]?"":`<option value="">${cle==="profondeur"?"absent":"à compléter"}</option>`}${l.map(t=>`<option${t===x[cle]?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+ function quatre(m,r,t){const x=t===RETIRE?{profondeur:RETIRE}:repondu(t,base().facon),p=x.profondeur;
+  return `<div class="quatre">${liste(m,r,"profondeur",r.startsWith("obj-")?PROFONDEURS:[...PROFONDEURS,RETIRE],x,"Profondeur")}${p&&p!=="impasse"&&p!==RETIRE?SEANCES.filter(s=>s!=="travaux pratiques"||x[s]).map(s=>liste(m,r,s,ENCADREMENTS,x,s[0].toUpperCase()+s.slice(1))).join("")+(p==="évoqué"?"":liste(m,r,"exigible",["oui","non"],x,"Exigible")):""}</div>${x.autonomie?`<div class="chiffre acompleter">Aujourd'hui « ${esc(x.autonomie)} » : dis à la place de quelle séance.</div>`:""}${p==="travaillé"&&!nomCourt(x)?`<div class="chiffre acompleter">Dis où il est travaillé : tant que rien n'est choisi, ce choix n'est pas pris en compte.</div>`:""}`}
+ // ce que vaut aujourd'hui le module ou la notion, avec les choix en cours
+ const actuel=(m,r)=>{const c=E.ch[m]||{},b=(c.brouillon||{})[r];if(b)return b;if(!r)return c.vers||(etatDe(m,base())||{}).statut||null;const x=ecrits(m,c),r0=r.split("|")[0];return x.vers===null?null:x.notions[r0]==="vide"?null:x.notions[r0]||x.vers};
+ function repondre(m,r,cle,val){const c=E.ch[m]=E.ch[m]||{},fa=base().facon,poser=v=>{if(!r)c.vers=v;else{c.detail=c.detail||{};r.split("|").forEach(p=>c.detail[p]=v)}};
+  const t=actuel(m,r);delete (c.brouillon||{})[r];if(!r)E.ouv=[m,...(E.ouv||[]).filter(x=>x!==m)];if(val===RETIRE)return poser(RETIRE);
+  const x={...(t===RETIRE?{}:repondu(t,fa))};x[cle]=val;const y=ranger(x);
+  if(!nomCourt(y)){c.brouillon={...c.brouillon,[r]:JSON.stringify(y)};return poser("")}
+  const b=r?statutN(m,r.split("|")[0],base()):(etatDe(m,base())||{}).statut,neuf=JSON.stringify(y),pareil=b&&JSON.stringify(repondu(b,fa))===neuf;
+  poser(pareil&&(!r||!c.vers)?"":pareil?b:neuf)}
+ const optsP=(v,vide)=>`<option value="">${vide}</option>`+[...PROFONDEURS,RETIRE].map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
+ const choisir=(m,ou="s")=>`<select id="pc-${ou}-${m}" data-m="${m}" data-r="" data-k="q" data-cle="profondeur">${optsP("",inchange((etatDe(m,base())||{}).statut))}</select>`;
  const boutonVoir=m=>`<button data-voir="${m}">Voir</button>`;
+ // un objectif : comme le module, en impasse, ou ses propres réponses
+ function ligneO(m,r){const o=D.objectifs.find(x=>x.id===r),c=E.ch[m]||{},x=ecrits(m,c),t=x.notions[r]&&x.notions[r]!==x.vers?x.notions[r]:null,ouv=(c.ouvO||{})[r]||(c.brouillon||{})[r],k=t==="impasse"&&!ouv?"impasse":t||ouv?"autre":"",mal=fragile(o,y=>actuel(m,y));
+  return `<div class="qn"><b>${esc(refCourte(r))}</b> ${esc(o.texte)}${mal?`<div class="chiffre acompleter">Cet objectif ${esc(mal)}.</div>`:""}<div class="rep"><label>Statut <select data-m="${m}" data-r="${esc(r)}" data-k="qo">${[["","comme le module"],["impasse","impasse"],["autre","ses propres réponses"]].map(([v,n])=>`<option value="${v}"${v===k?" selected":""}>${n}</option>`).join("")}</select></label></div>${k==="autre"?quatre(m,r,actuel(m,r)):""}</div>`}
+ function reglerO(m,r,val){const c=E.ch[m]=E.ch[m]||{},sien=((etatDe(m,base())||{}).sauf||{})[r];c.detail={...c.detail};c.ouvO={...c.ouvO};delete c.ouvO[r];if(c.brouillon)delete c.brouillon[r];
+  E.ouv=[m,...(E.ouv||[]).filter(x=>x!==m)];
+  if(val==="autre"){c.ouvO[r]=true;if(c.detail[r]==="impasse"||c.detail[r]===SUIT)c.detail[r]=""}else c.detail[r]=val==="impasse"?(sien==="impasse"&&!c.vers?"":"impasse"):sien?SUIT:""}
  const heures=c=>c&&c.seances?`${esc(c.nom)} : ${c.seances} séances, ${c.volume_seances_h??"durée non notée,"} h (cours ${(c.seances*(c.cours_par_seance_h||0)).toLocaleString("fr")} h, TD ${(c.seances*(c.td_par_seance_h||0)).toLocaleString("fr")} h)${c.charge_h!=null?`, charge ${c.charge_h} h`:""}`:"cadre sans volume";
  function reponses(x,suivi){const c=E.ch[x.module]||{},m=mods.find(y=>y.id===x.module);
-  return (x.module==="m00"?`<div class="det">Sa place (à part, ou au début d'un module) se règle dans « Compléter le fonds », Modules.</div>`:"")+`<div class="rep"><label>Statut ${choisir(x.module)}</label>${suivi?"":`<button data-fermer="${x.module}">${vide(c)?"Fermer":"Fermer sans rien changer"}</button>`}</div>${!suivi&&vide(c)?"":`<div class="rep">
-   <label>Évalué ou utilisé au BE <select id="pc-e-${x.module}" data-m="${x.module}" data-k="evalue"><option value="">?</option><option value="1"${c.evalue===true?" selected":""}>oui</option><option value="0"${c.evalue===false?" selected":""}>non</option></select></label>
+  return (x.module==="m00"?`<div class="det">Sa place (à part, ou au début d'un module) se règle dans « Compléter le fonds », Modules.</div>`:"")+`${quatre(x.module,"",actuel(x.module,""))}${c.vers&&c.vers!==RETIRE&&[...notionsDe(x.module),...objsDe(x.module)].some(r=>etatDe(x.module,base())&&statutN(x.module,r,base())!==etatDe(x.module,base()).statut)?`<div class="rep"><label>Les notions et les objectifs qui avaient un autre statut que le module <select data-m="${x.module}" data-k="tout"><option value="">gardent le leur</option><option value="1"${c.tout?" selected":""}>prennent celui du module</option></select></label></div>`:""}<div class="rep">${suivi?"":`<button data-fermer="${x.module}">${vide(c)?"Fermer":"Fermer sans rien changer"}</button>`}</div>${!suivi&&vide(c)?"":`<div class="rep">
    <label>Temps rendu <input type="number" step="0.25" title="Négatif si ce choix prend du temps au lieu d'en rendre" id="pc-t-${x.module}" data-m="${x.module}" data-k="temps" value="${c.temps??""}"> h${x.sens&&x.sens.startsWith("ajouté")?` <span class="q">(négatif : temps pris)</span>`:""}</label></div>
    <div class="rep"><label style="display:flex;flex:1;gap:8px;align-items:center">Raison <input type="text" id="pc-r-${x.module}" data-m="${x.module}" data-k="raison" value="${esc(c.raison||"")}"></label></div>`}
-   ${!suivi&&m&&groupes(m.id).length&&(groupes(m.id).length>1||!m.sections.includes(m.notions[0]))?`<details${Object.values(c.detail||{}).some(Boolean)?" open":""}><summary>Changer notion par notion</summary><p class="mute">Ces choix ne valent que pour ce module. Une notion traitée aussi ailleurs garde son statut dans les autres modules.</p><div class="rep">${groupes(m.id).map(([r,l])=>{const a=[...new Set(l.map(p=>statutN(m.id,p,base())))],d=[...new Set(l.map(p=>(c.detail||{})[p]||""))];
-    return `<label>${l.map(esc).join(", ")} <select id="pc-d-${x.module}-${esc(l[0])}" data-m="${x.module}" data-k="detail" data-r="${esc(l.join("|"))}">${opts(d.length===1?d[0]:"",c.vers?"comme le module":a.length===1?inchange(a[0]):"inchangé (statuts différents)")}</select></label>`}).join("")}</div></details>`:""}
+   ${!suivi&&m&&(groupes(m.id).length&&(groupes(m.id).length>1||!m.sections.includes(m.notions[0]))||objsDe(m.id).length)?`<details${Object.values(c.detail||{}).some(Boolean)||c.ouvO?" open":""}><summary>Changer notion par notion, objectif par objectif</summary><p class="mute">Ces choix ne valent que pour ce module. Une notion traitée aussi ailleurs garde son statut dans les autres modules.</p>${groupes(m.id).length?"<h4>Les notions</h4>":""}${groupes(m.id).map(([r,l])=>{const n=D.notions.find(y=>y.ref===r)||{},g={};l.forEach(p=>{const t=actuel(m.id,p)||"";(g[t]=g[t]||[]).push(p)});
+    return Object.entries(g).map(([t,q])=>`<div class="qn"><b>${q.map(esc).join(", ")}</b> ${esc(n.titre||"")}${quatre(m.id,q.join("|"),t||null)}</div>`).join("")}).join("")}${objsDe(m.id).length&&actuel(m.id,"")&&actuel(m.id,"")!==RETIRE?`<h4>Les objectifs</h4><p class="mute">Un objectif suit son module, sauf si tu lui donnes un autre statut.</p>${objsDe(m.id).map(r=>ligneO(m.id,r)).join("")}`:""}</details>`:""}
    ${(x.conseils||[]).map(k=>`<div class="conseil"><b>${k.question}</b>${esc(k.texte)}</div>`).join("")}`}
  async function calcule(){garder();const n=++tour;
   let x;try{x=await api("/api/trame/essayer",{cours:D.cours,depart:E.depart,cadre:E.cadre||null,changements:changements(),entraines:entraines()})}catch(e){x={ok:false,message:"l'atelier ne répond pas"}}
   if(n!==tour)return;if(x.ok&&!x.non_ajoutes)x={ok:false,message:"L'Atelier ouvert est plus ancien que cette page. Ferme-le, relance-le, puis rouvre la trame : tes choix sont gardés."};if(!x.ok){$("pcMessage").innerHTML=`<div class="note">${esc(x.message)}</div>`;return}
-  $("pcMessage").innerHTML=(x.signalements||[]).map(t=>`<div class="note">${esc(t)}</div>`).join("")+alertes(x.version);
+  $("pcMessage").innerHTML=(x.signalements||[]).map(t=>`<div class="note">${esc(t)}</div>`).join("")+alertes(x.version)+resteAcompleter();
   const f=document.activeElement&&document.activeElement.id;const [a,b]=x.cadres;$("pcBudget").innerHTML=(a&&b&&a.id!==b.id?`${heures(a)} → <b style="font-size:13px">${heures(b)}</b>`:heures(b||a))+`<br>${x.temps_rendu_h<0?"Temps pris":"Temps rendu"} par ces choix, au total : <b>${Math.abs(x.temps_rendu_h).toLocaleString("fr")} h</b>${x.sans_temps?` (${x.sans_temps} choix sans temps noté)`:""}`;
   const l=x.version.choix,dem=l.filter(c=>c.demande),sui=l.filter(c=>!c.demande);
   // un choix demandé peut ne rien changer (même statut qu'au départ) : le garder visible pour pouvoir l'annuler
@@ -716,7 +781,7 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   const histo=faits.length?`<details open><summary><b>Déjà enregistré</b></summary>${faits.map((x,i)=>`<div class="rep" style="align-items:flex-start"><div style="flex:1">${lotDe(x)}</div>${i&&!ouvre.derive_de?"":`<button data-annuler="${esc(x.le)}">Annuler cet enregistrement</button>`}</div>`).join("")}${faits.length>1&&!ouvre.derive_de?`<p class="mute">On annule en commençant par le plus récent ; les autres restent.</p>`:""}</details>`:"";
   $("pcInfo").innerHTML=(pl?`<div class="note">Tu modifies « <b>${esc(pl.titre)}</b> » elle-même. Change des statuts, puis clique sur « Enregistrer les modifications », en bas. Avec un autre nom, une nouvelle version est créée et celle-ci ne change pas.${histo}</div>`:mo?`<div class="note">Tu modifies « <b>${esc(mo.titre)}</b> », partie de « ${esc(de.titre)} ». « Enregistrer les modifications », en bas, la remplace ; avec un autre nom, une nouvelle version est créée.${histo}</div>`
    :`<div class="note">Nouvelle version, qui part de « ${esc(de.titre)} ». Pour changer « ${esc(de.titre)} » elle-même : <button data-modifier="${esc(de.id)}">Modifier « ${esc(de.titre)} »</button></div>`)
-   +(ancien?`<div class="note">Tes choix non enregistrés ont été mis de côté : ${Object.entries(ancien.ch).filter(([,c])=>!vide(c)).map(([m,c])=>nomModule(m)+(c.vers?" ("+esc(c.vers)+")":"")).join(", ")}. <button id="pcAncien">Les reprendre</button></div>`:"")}
+   +(ancien?`<div class="note">Tes choix non enregistrés ont été mis de côté : ${Object.entries(ancien.ch).filter(([,c])=>!vide(c)).map(([m,c])=>nomModule(m)+(c.vers?" ("+esc(lettres(c.vers))+")":"")).join(", ")}. <button id="pcAncien">Les reprendre</button></div>`:"")}
  const bouton=()=>{const w=modifiee()||place();$("pcEnregistrer").textContent=w&&$("pcNom").value.trim()===w.titre?"Enregistrer les modifications":"Enregistrer comme version"};
  // choix non enregistrés mis de côté : gardés dans le navigateur, même après un rechargement
  let ancien=null;try{const o=JSON.parse(localStorage.getItem(CLE+"-cote")||"null");if(o&&o.ch&&D.versions.some(v=>v.id===o.depart))ancien=o}catch(e){}
@@ -727,9 +792,9 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   if(v.ecrit_par!=="Trame du cours"){E={depart:v.id,cadre:v.cadre_id,ch:{},place:v.id,nom:v.titre};$("pcNom").value=v.titre;listes();return calcule()}
   E={depart:v.derive_de,cadre:v.cadre_id,ch:{},modifie:v.id,nom:v.titre};
   // chaque module qui n'est pas comme dans la version de départ redevient un choix, qu'il ait été demandé ou entraîné
-  const ici=m=>JSON.stringify([(etatDe(m,v)||{}).statut,notionsDe(m).map(r=>statutN(m,r,v))]),la=m=>JSON.stringify([(etatDe(m,base())||{}).statut,notionsDe(m).map(r=>statutN(m,r,base()))]);
+  const ici=m=>JSON.stringify([(etatDe(m,v)||{}).statut,[...notionsDe(m),...objsDe(m)].map(r=>statutN(m,r,v))]),la=m=>JSON.stringify([(etatDe(m,base())||{}).statut,[...notionsDe(m),...objsDe(m)].map(r=>statutN(m,r,base()))]);
   new Set([...mods.map(m=>m.id).filter(m=>ici(m)!==la(m)),...v.changements.map(x=>x.module).filter(Boolean)]).forEach(m=>{const e=etatDe(m,v);
-   E.ch[m]=e?{vers:e.statut,detail:Object.fromEntries(notionsDe(m).filter(r=>statutN(m,r,v)!==e.statut).map(r=>[r,statutN(m,r,v)||RETIRE]))}:{vers:RETIRE}});
+   E.ch[m]=e?{vers:e.statut,tout:true,detail:Object.fromEntries([...notionsDe(m),...objsDe(m)].filter(r=>statutN(m,r,v)!==e.statut).map(r=>[r,statutN(m,r,v)||RETIRE]))}:{vers:RETIRE}});
   v.changements.forEach(x=>{const c=E.ch[x.module];if(!c)return;if("evalue" in x)c.evalue=x.evalue;if("temps_rendu_h" in x)c.temps=x.temps_rendu_h;if(x.raison)c.raison=x.raison});
   (v.entraines||[]).forEach(x=>{E.ch[x.module]={...E.ch[x.module],evalue:x.evalue,temps:x.temps_rendu_h,raison:x.raison}});
   $("pcNom").value=v.titre;listes();return calcule()}
@@ -737,6 +802,16 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
  document.addEventListener("click",e=>{const b=e.target.closest("[data-modifier],#modifierVersion,#pcAncien");if(!b)return;
   if(b.id==="pcAncien"){E=ancien;cote(null);$("pcNom").value=E.nom||"";listes();return calcule()}
   onglet("v5");scrollTo(0,0);reprendre(b.dataset.modifier||b.dataset.v)});
+ // les réponses qui manquent encore dans la version ouverte, choix en cours compris
+ function resteAcompleter(){const v=base(),f=v.facon,l=[];[...(v.introduction&&!v.introduction.dans?["m00"]:[]),...mods.map(m=>m.id)].forEach(m=>{const e=etatDe(m,v);if(!e)return;
+   const g={};["",...Object.keys(e.sauf)].forEach(r=>{const t=actuel(m,r);if(!t||t===RETIRE||(r&&t===actuel(m,"")))return;const q=manquent(t,f);if(q.length)(g[q.join(", ")]=g[q.join(", ")]||[]).push(r)});
+   Object.entries(g).forEach(([q,r])=>l.push(`<div class="det">${nomModule(m)}${r[0]===""?"":` · ${r.map(x=>esc(refCourte(x)+(titreN(x)?" "+titreN(x):""))).join(" ; ")}`} : ${q} <button data-completer="${m}" data-r="${esc(r[0])}">Compléter</button></div>`))});
+  return l.length?`<details class="sea"${l.length<=6?" open":""}><summary><b>Ce qui reste à compléter</b> <span class="q">(${l.length} ligne${l.length>1?"s":""})</span></summary>${l.join("")}</details>`:""}
+ async function completer(m,r){await voir(m);const s=[...$("v5").querySelectorAll(`select[data-m="${m}"][data-k="q"],select[data-m="${m}"][data-k="qo"]`)].filter(x=>x.dataset.r.split("|").includes(r)),b=s[0];if(!b)return;
+  const d=b.closest("details");if(d)d.open=true;const bloc=b.closest(".qn")||b.closest(".quatre");bloc.classList.add("vise");bloc.scrollIntoView({block:"center"})}
+ document.addEventListener("click",async e=>{const b=e.target.closest("[data-completer]");if(!b)return;const id=b.dataset.v;
+  if(id){const v=D.versions.find(w=>w.id===id);onglet("v5");if(E.modifie===v.id||E.place===v.id){listes();await calcule()}else await reprendre(v.id)}
+  completer(b.dataset.completer,b.dataset.r)});
  async function voir(m){E.ouv=[m,...(E.ouv||[]).filter(x=>x!==m)];await calcule();const b=document.querySelector(`#pcVoir [data-ouvert="${m}"]`)||document.querySelector(`#pcChoix select[data-m="${m}"]`);if(b)b.scrollIntoView({block:"start"})}
  $("v5").addEventListener("click",e=>{const v=e.target.closest("[data-voir]"),f=e.target.closest("[data-fermer]");if(v)return voir(v.dataset.voir);
   if(f){const m=f.dataset.fermer;delete E.ch[m];E.ouv=(E.ouv||[]).filter(x=>x!==m);calcule()}});
@@ -745,6 +820,9 @@ let pick=[];tb.querySelectorAll("th.v").forEach(t=>t.addEventListener("click",()
   if(E.modifie===v.id||E.place===v.id){listes();await calcule()}else await reprendre(v.id);
   voir(b.dataset.m)});
  $("v5").addEventListener("change",e=>{const t=e.target,m=t.dataset.m;if(!m)return;change();const c=E.ch[m]=E.ch[m]||{},k=t.dataset.k;
+  if(k==="q"){repondre(m,t.dataset.r,t.dataset.cle,t.value);t.blur();return calcule()}
+  if(k==="qo"){reglerO(m,t.dataset.r,t.value);t.blur();return calcule()}
+  if(k==="tout"){c.tout=!!t.value;t.blur();return calcule()}
   if(k==="vers"){c.vers=t.value;if(vide(c)&&c.temps==null&&c.evalue==null&&!c.raison)delete E.ch[m]}else if(k==="evalue")c.evalue=t.value===""?undefined:t.value==="1";
   else if(k==="temps")c.temps=t.value===""?undefined:+t.value;else if(k==="raison")c.raison=t.value;
   else if(k==="detail"){c.detail={...c.detail,...Object.fromEntries(t.dataset.r.split("|").map(r=>[r,t.value]))};if(vide(c))delete E.ch[m]}calcule()});

@@ -13,7 +13,11 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Façon de faire** de chaque version (traditionnelle, semi-autonome, classe inversée) : la page signale les statuts qui la contredisent.
 - Le statut « cours » s'appelle « **cours magistral** » ; les anciens classeurs restent lus.
 - **Le statut d'une notion se règle module par module** : une section traitée dans plusieurs modules peut avoir un statut différent dans chacun, et un module qui n'en cite que quelques sous-sections ne règle que celles-là. La page montre où une notion est répétée.
-- L'export Excel porte sa date : c'est une photo, jamais relue.
+- **Quatre questions à la place du statut unique** : profondeur (travaillé, survolé, évoqué, impasse), cours magistral, travaux dirigés (en présentiel, en autonomie programmée, en autonomie libre, rien) et exigible. Les anciens statuts restent lus ; une réponse inconnue s'affiche « à compléter », elle n'est jamais devinée. Le statut court des jauges et des cases en est déduit.
+- **Retrouver ce qui manque** : chaque « à compléter » mène droit à la liste à remplir, et « Préparer un choix » montre ce qui reste. La question « Évalué ou utilisé au bureau d'étude » disparaît : « Exigible » la remplace.
+- **Un objectif se règle comme une notion**, dans « Préparer un choix » ; la page signale un objectif traité dont toute la source est en impasse, et un module en impasse dont une partie est traitée.
+- **Fil historique** : sa forme se note pour chaque version (`fil_historique`).
+- L'export Excel porte sa date : c'est une photo, jamais relue. Il a une feuille « Quatre questions ».
 
 ### TrameForge 0.1 — importer une carte du fonds, voir la trame
 

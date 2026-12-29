@@ -23,6 +23,8 @@ from pathlib import Path
 
 import yaml
 
+from statuts import Statut, clair, convertir
+
 LECTEUR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)     # la version en C, bien plus rapide quand elle est là
 MARQUE = "# --- décisions enregistrées par la page « Trame du cours » (ce qui précède n'est pas réécrit) ---\n"
 # trois organisations possibles pour toute une version
@@ -46,6 +48,10 @@ def lire(f: Path):
 class _Dumper(yaml.SafeDumper):
     def ignore_aliases(self, data):
         return True
+
+
+# un statut s'écrit d'un mot, ou en réponses aux quatre questions
+_Dumper.add_representer(Statut, lambda d, s: d.represent_data(clair(s)))
 
 
 def texte(x) -> str:
@@ -83,6 +89,11 @@ def _fichier(d: Path, vid: str) -> Path:
     return f
 
 
+def lire_version(f: Path) -> dict | None:
+    v = lire(f)
+    return convertir(v) if v else v
+
+
 def _ecrire_version(d: Path, v: dict):
     f = _fichier(d, v["id"])
     if not v.get("derive_de"):
@@ -98,7 +109,10 @@ def lire_versions(d: Path) -> list:
     """Les versions, prêtes pour ``trame.deriver`` : décisions sur un module entier, et ce qui entoure les statuts."""
     versions = []
     for f in sorted((d / "versions").glob("*.yaml")):
-        v = lire(f)
+        try:
+            v = lire_version(f)
+        except ValueError as e:
+            raise ValueError(f"versions/{f.name} : {e}") from None
         if not v:
             continue
         v["complements"] = {k: v[k] for k in AUTOUR if v.get(k)}
@@ -145,7 +159,7 @@ def _remettre(v: dict, etat: dict, ordre: list):
 def noter(d: Path, vid: str, lot: dict, nouveau: dict | None, ordre: list) -> Path:
     """Enregistre des décisions. ``nouveau`` : pour une version qui a ses propres statuts, ce qu'ils deviennent."""
     f = _fichier(d, vid)
-    v, lot = lire(f), {"le": _date(), **lot}
+    v, lot = lire_version(f), {"le": _date(), **lot}
     while any(x.get("le") == lot["le"] for x in lots(v)):              # deux enregistrements dans la même seconde
         lot["le"] += "+"
     if v.get("derive_de"):
@@ -169,7 +183,7 @@ def noter(d: Path, vid: str, lot: dict, nouveau: dict | None, ordre: list) -> Pa
 def annuler(d: Path, vid: str, le: str, ordre: list) -> Path:
     """Annule des décisions : la version retrouve, pour ces éléments, ce qu'elle avait juste avant."""
     f = _fichier(d, vid)
-    v = lire(f)
+    v = lire_version(f)
     lot = next((x for x in lots(v) if x.get("le") == le), None)
     if lot is None:
         raise ValueError("cette décision n'existe plus : recharge la page")
@@ -198,6 +212,21 @@ def annuler(d: Path, vid: str, le: str, ordre: list) -> Path:
     return f
 
 
+def choisir_fil(d: Path, vid: str, forme: str | None) -> Path:
+    """Écrit la forme du fil historique d'une version, sans toucher au reste du fichier."""
+    f, forme = _fichier(d, vid), " ".join(str(forme or "").split())
+    t = f.read_text(encoding="utf-8")
+    ligne = texte({"fil_historique": forme}) if forme else ""
+    if re.search(r"^fil_historique:", t, re.M):
+        t = re.sub(r"^fil_historique:.*\n(?:[ \t]+.*\n)*", lambda _: ligne, t, count=1, flags=re.M)
+    else:
+        t = re.sub(r"^titre:.*\n(?:[ \t]+.*\n)*", lambda m: m[0] + ligne, t, count=1, flags=re.M)
+    if ((yaml.load(t, Loader=LECTEUR) or {}).get("fil_historique") or "") != forme:
+        raise ValueError("la forme du fil historique n'a pas pu être écrite : le fichier de la version n'a pas de titre")
+    _poser(f, t)
+    return f
+
+
 def choisir_facon(d: Path, vid: str, facon: str | None) -> Path:
     """Écrit la façon de faire d'une version, sans toucher au reste du fichier."""
     if facon and facon not in FACONS:
@@ -222,7 +251,7 @@ def choisir_facon(d: Path, vid: str, facon: str | None) -> Path:
 # --- quand le fonds change ----------------------------------------------------------------------------------------
 
 def _toutes(d: Path) -> list:
-    return [v for v in (lire(f) for f in sorted((d / "versions").glob("*.yaml"))) if v]
+    return [v for v in (lire_version(f) for f in sorted((d / "versions").glob("*.yaml"))) if v]
 
 
 def nouvel_objectif(d: Path, module: str | None, ids: list, partout: bool):

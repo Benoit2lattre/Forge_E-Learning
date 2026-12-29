@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from statuts import section_de, statut_part, statut_vu
+from statuts import est_exigible, section_de, statut_part, statut_vu
 
 USAGES = ("tel quel", "à adapter", "à écrire", "hors programme")
 NON_EXIGIBLE = "autonomie libre, non exigible"
@@ -57,7 +57,7 @@ def situation(o: dict, module: dict, v: dict) -> str:
         return "hors programme"
     if len(vus) < len(st):
         return "en partie"
-    return "hors examen" if any(s in FAIBLES for s in vus) else "programme"
+    return "hors examen" if any(s in FAIBLES or not est_exigible(s) for s in vus) else "programme"
 
 
 def nourrir(v: dict, fonds: dict) -> dict | None:

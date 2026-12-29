@@ -38,9 +38,10 @@ import chemins  # noqa: E402
 sys.path.insert(0, str(ICI))
 import decisions as DE  # noqa: E402
 import fonds as FO  # noqa: E402
-from choix import EXIGIBLES as TRAVAILLES, RANG, candidats, conseils, examiner, manquants, precede  # noqa: E402
+from choix import RANG, candidats, conseils, examiner, manquants, precede  # noqa: E402
 from reemploi import nourrir  # noqa: E402
-from statuts import statut_de, statut_module, statut_vu  # noqa: E402
+from statuts import (a_completer, code, en_lettres, est_exigible, lire_statut, reponses, statut_de,  # noqa: E402
+                     statut_module, statut_vu)
 
 STATUTS = ["cours magistral", "TD", "autonomie programmée", "autonomie libre, exigible", "autonomie libre, non exigible",
            "survolé", "évoqué", "impasse"]
@@ -203,7 +204,9 @@ def deriver(versions: list, fonds: dict) -> list:
                     continue
                 if "notions" in ch:                      # un module et ses notions, réglés pour lui seul
                     propres = {r: s for r, s in ch["notions"].items() if s != vers}
-                    v["fixes"] = {**(v.get("fixes") or {}), ref: (vers, {**propres, **(exceptions.get(ref) or {})})}
+                    # un objectif resté à l'ancien mot que donne aussi le module n'est plus une exception : il en prend les réponses
+                    objs = {o: s for o, s in (exceptions.get(ref) or {}).items() if o not in ch["notions"] and (getattr(s, "reponses", None) or vers is None or s != str(vers))}
+                    v["fixes"] = {**(v.get("fixes") or {}), ref: (vers, {**propres, **objs})}
                     continue
                 if ref in notions_de:                    # module entier, sans toucher aux notions qu'il partage
                     if "de" in ch and next((e["statut"] for e in v["modules"] if e["module"] == ref), None) != ch["de"]:
@@ -280,6 +283,8 @@ def deriver(versions: list, fonds: dict) -> list:
         v.setdefault("cadre", base.get("cadre"))
         if not v.get("facon"):                           # à dire seulement si elle change
             v["facon"], v["facon_de"] = base.get("facon"), base["id"]
+        if not v.get("fil_historique") and base.get("fil_historique"):
+            v["fil_historique"], v["fil_de"] = base["fil_historique"], base["id"]
         for cle in ("modules", "notions", "fixes") + (("trame_detaillee", "complements") if meme else ()):
             if cle not in v and cle in base:
                 v[cle] = copy.deepcopy(base[cle])
@@ -403,6 +408,9 @@ def comparer(v: dict, base: dict, fonds: dict, raisons: dict | None = None):
             # un objectif pris par une seule des deux versions, ou réglé à part : le reste suit son module
             if (x is None) != (y is None) or (ea["statut"] == eb["statut"] and x != y):
                 v["ecarts"].append({"ref": o["id"], "titre": o["texte"], "de": x, "vers": y, "raison": (raisons or {}).get(o["id"])})
+    for x in v["ecarts"]:                                # même nom court, mais d'autres réponses aux quatre questions
+        if x["de"] and x["vers"] and str(x["de"]) == str(x["vers"]):
+            x["precise"] = [en_lettres(x["de"], base.get("facon")), en_lettres(x["vers"], v.get("facon"))]
 
 
 PRESENT = lambda st: bool(st) and st != "impasse"  # noqa: E731
@@ -481,7 +489,7 @@ def sans_exercice(d: Path, fonds: dict, v: dict) -> list:
     statut = {e["module"]: e for e in v.get("modules", [])}
     return [{"id": o["id"], "texte": o.get("texte"), "module": m["id"], "quiz": o["id"] in vises,
              "limite": o["id"] in limites or m["id"] in limites}
-            for m in fonds["modules"] if (statut.get(m["id"]) or {}).get("statut") in TRAVAILLES
+            for m in fonds["modules"] if est_exigible((statut.get(m["id"]) or {}).get("statut"))
             for o in m.get("objectifs", [])
             if o.get("exigible") and o["id"] not in travaille
             and (statut[m["id"]].get("sauf") or {}).get(o["id"]) != "impasse"
@@ -552,6 +560,15 @@ def _statut_notion(v: dict, fonds: dict, section: str):
     return " ; ".join(f"module{'s' if len(l) > 1 else ''} {', '.join(l)} : {s or 'absent'}" for s, l in par.items()), None
 
 
+def _statuts_lus(e: dict | None, facon: str | None) -> dict | None:
+    """Ce qu'une version dit d'un module : le statut court, et à côté (``plein``) les réponses aux quatre questions, pour le
+    module (clé vide) et pour chaque exception ; ``incomplet`` : les questions qui attendent encore une réponse."""
+    if e is None:
+        return None
+    tout = {"": e["statut"], **(e.get("sauf") or {})}
+    return {**e, "plein": code(tout), "incomplet": {r: l for r, s in tout.items() if (l := a_completer(s, facon))}}
+
+
 def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict:
     """Une version, telle que la page la lit."""
     c = par_cadre.get(v.get("cadre"), {})
@@ -562,14 +579,15 @@ def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict
         mods[e["module"]] = {"statut": e["statut"], "sauf": e.get("sauf"), "non_retenus": e.get("non_retenus") or [],
                              "approche": e.get("approche"), "variante": e.get("variante"),
                              "seance": t.get("seance"), "signal": t.get("signalement"), "reponse": t.get("reponse")}
+        mods[e["module"]] = _statuts_lus(mods[e["module"]], v.get("facon"))
     return {"id": v["id"], "titre": v.get("titre") or v["id"], "derive_de": v.get("derive_de"), "cadre_id": v.get("cadre"),
-                   "changements": v.get("changements") or [], "entraines": v.get("entraines") or [], "ecrit_par": v.get("ecrit_par"),
+                   "changements": code(v.get("changements") or []), "entraines": v.get("entraines") or [], "ecrit_par": v.get("ecrit_par"),
                    "precedentes": [w["id"] for w in versions if w is not v and not w.get("derive_de") and precede(w, v, par_cadre)],
                    "seances": seances(d, v), "hors_seance": hors_seance(d, v),
                    "limites": (v.get("complements") or {}).get("limites") or [],
                    "a_rappeler": (v.get("complements") or {}).get("a_rappeler") or [],
                    "facon": v.get("facon"), "facon_detail": v.get("facon_detail"), "facon_de": v.get("facon_de"), "alertes": alertes(v, fonds),
-                   "lots": [{"le": x["le"], "note": x.get("note"), "changements": x.get("changements") or [], "entraines": x.get("entraines") or [],
+                   "lots": [{"le": x["le"], "note": x.get("note"), "changements": code(x.get("changements") or []), "entraines": x.get("entraines") or [],
                              "annulable": bool(v.get("derive_de")) or "avant" in x} for x in DE.lots(v)],
                    "propres": sorted({r for ch in [*(v.get("changements") or []), *(c for x in v.get("decisions") or [] for c in x["changements"])]
                                       for r in [*_liste(ch["cible"]), *([ch["module"]] if ch.get("module") else [])]}) if v.get("derive_de") else [],
@@ -577,7 +595,8 @@ def _lue(d: Path, fonds: dict, par_cadre: dict, versions: list, v: dict) -> dict
                    "choix": examen(d, v, versions, fonds, par_cadre),
                    "etat": v.get("etat"), "ressources": v.get("ressources") or [], "quiz": v.get("quiz") or [],
                    "sans_exercice": sans_exercice(d, fonds, v), "reemploi": nourrir(v, fonds),
-                   "introduction": v.get("introduction"), "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres", "cours_par_seance_h",
+                   "introduction": _statuts_lus(v.get("introduction"), v.get("facon")), "fil_historique": v.get("fil_historique"), "fil_de": v.get("fil_de"),
+                   "cadre": {k: c.get(k) for k in ("ecole", "seances", "ects", "charge_h", "avant", "apres", "cours_par_seance_h",
                                              "td_par_seance_h", "volume_seances_h")},
                    "modules": mods}
 
@@ -733,7 +752,7 @@ def _verifier(changements) -> list:
     propres = []
     for ch in changements or []:
         cible = [str(r) for r in _liste(ch.get("cible") or [])]
-        vers = ch.get("vers") or None
+        vers = lire_statut(ch.get("vers") or None)
         if not cible or (vers is not None and vers not in STATUTS):
             raise ValueError(f"changement illisible : {ch}")
         x = {"type": "statut", "cible": cible, "vers": vers}
@@ -744,7 +763,7 @@ def _verifier(changements) -> list:
         if "dans" in ch and cible == [FO.INTRO]:
             x["dans"] = ch["dans"] or None
         if "notions" in ch:
-            x["notions"] = {str(r): s for r, s in (ch["notions"] or {}).items()}
+            x["notions"] = {str(r): lire_statut(s) for r, s in (ch["notions"] or {}).items()}
             if len(cible) != 1 or cible != [x.get("module")] or any(s not in (*STATUTS, "vide") for s in x["notions"].values()):
                 raise ValueError(f"changement illisible : {ch}")
         x.update(_reponses(ch))
@@ -875,7 +894,7 @@ def decider(cours: str, version: str, changements: list, entraines: list | None 
     modules = [{**e, **({"decide": True} if e["module"] in fixes else {})} for e in essai["modules"]]
     modules += [{"module": m, "statut": None, "decide": True} for m, (st, _) in fixes.items() if st is None]
     # l'introduction garde ce qui a été choisi, pas ce qui en est déduit
-    intro = (DE.lire(d / "versions" / f"{version}.yaml") or {}).get("introduction")
+    intro = (DE.lire_version(d / "versions" / f"{version}.yaml") or {}).get("introduction")
     for ch in chg:
         for ref in ch["cible"]:
             if ref == FO.INTRO:
@@ -897,6 +916,11 @@ def annuler(cours: str, version: str, le: str) -> Path:
 
 def choisir_facon(cours: str, version: str, facon: str | None) -> Path:
     return DE.choisir_facon(dossier(cours), version, facon or None)
+
+
+def choisir_fil(cours: str, version: str, texte: str | None) -> Path:
+    """La forme que prend le fil historique dans une version (un portrait, un petit texte), en toutes lettres."""
+    return DE.choisir_fil(dossier(cours), version, texte)
 
 
 # --- export Excel ---------------------------------------------------------------------------------------------
@@ -982,6 +1006,28 @@ def exporter(cours: str) -> Path:
     ws.column_dimensions["D"].width = 40
     for j in range(5, 5 + len(versions)):
         ws.column_dimensions[get_column_letter(j)].width = 12
+
+    # 2 bis. Les quatre questions
+    ws = wb.create_sheet("Quatre questions")
+    questions = ["profondeur", "cours magistral", "travaux dirigés", "travaux pratiques", "exigible"]
+    entete(ws, ["Version", "Module", "Titre", "Partie", "Statut court"] + [q[0].upper() + q[1:] for q in questions] + ["À compléter"], 99)
+    titres = {m["id"]: m["titre"] for m in FO.tous(fonds, histoire=True)}
+    for v in versions:
+        intro_v = [{"module": FO.INTRO, **v["introduction"]}] if v.get("introduction") else []
+        for e in intro_v + (v.get("modules") or []):
+            for ref, s in [("", e["statut"]), *(e.get("sauf") or {}).items()]:
+                x = reponses(s, v.get("facon"))
+                if not x:
+                    continue
+                reste = a_completer(s, v.get("facon"))
+                ws.append([v.get("titre") or v["id"], int(e["module"][1:]), titres.get(e["module"]), ref or "module entier", s]
+                          + [x.get(q) or ("à compléter" if q in reste else "") for q in questions]
+                          + [", ".join(reste) + (f" ({x['autonomie']} : à la place de quelle séance ?)" if x.get("autonomie") else "")])
+                remplir(ws.cell(ws.max_row, 5), s)
+    for col, w in zip("ABCDEFGHIJK", (26, 9, 44, 16, 26, 14, 22, 22, 18, 12, 60)):
+        ws.column_dimensions[col].width = w
+    ws.row_dimensions[1].height = 20
+    ws.freeze_panes = "A2"
 
     # 3. Objectifs
     ws = wb.create_sheet("Objectifs")
