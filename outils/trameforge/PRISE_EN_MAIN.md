@@ -5,8 +5,16 @@ Dans l'atelier, écran **Cours**, bouton **Trame du cours**. Les images montrent
 ## Je veux démarrer la trame d'un cours
 
 1. Écran **Cours** : créer le cours, puis ouvrir **Trame du cours**.
-2. **Créer le classeur modèle**. Il s'ouvre dans Excel ; son premier onglet explique comment le remplir. Trois onglets suffisent : Cadres, Modules, Objectifs.
-3. Enregistrer dans Excel, revenir à la page, **Importer**. Ce classeur ne sert qu'une fois : ensuite, tout se change dans la page.
+2. Dans « Commencer une trame vide », donner un nom à la première version, puis cliquer sur **Commencer la trame vide**. Le reste peut attendre.
+3. **Notions** : coller le sommaire de la source, une section par ligne avec son numéro (« I.2 Description du mouvement »), puis **Créer ces notions**. L'aperçu montre ce qui sera créé.
+4. **Modules** : une ligne par module, sans tiret ; dessous, un tiret devant chaque objectif ; `#` devant le nom d'une grande partie du cours.
+5. **Ranger les notions dans les modules**, dans un seul tableau. Les prérequis s'écrivent en ouvrant chaque module.
+6. **Cadres et versions** : si les séances ne se ressemblent pas, les décrire une par une ; ajouter les évaluations. Les totaux se calculent en dessous.
+7. **Choisir ses modules** : « Voir » un module, répondre aux questions, donner son temps, enregistrer. Les temps se retrouvent dans « Une version », « Le temps, module par module ».
+
+Une saisie commencée n'est pas perdue en changeant d'onglet : « Commencé, pas enregistré » propose de la reprendre.
+
+Si la carte du cours existe déjà dans un classeur : **Créer le classeur modèle**, le remplir, l'enregistrer, puis **Importer**. Il ne sert qu'une fois.
 
 ![Un cours sans trame](captures/depart.png)
 

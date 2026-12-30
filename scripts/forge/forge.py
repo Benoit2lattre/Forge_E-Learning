@@ -17,12 +17,12 @@ Routes :
        /api/trame/confronter {cours, version, depart}, /api/trame/essayer {cours, depart, cadre, changements, entraines} (n'écrit rien),
        /api/trame/couverture {cours} (ce qui existe par module, objectifs et sections),
        /api/trame/enregistrer {cours, titre, depart, cadre, changements, entraines, remplacer},
-       /api/trame/decider {cours, version, changements, entraines} (change la version elle-même), {…, annuler: date}, {…, facon} ou {…, fil_historique},
-       /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer, …} (travail sur le fonds),
+       /api/trame/decider {cours, version, changements, entraines} (change la version elle-même), {…, annuler: date}, {…, facon}, {…, temps} ou {…, fil_historique},
+       /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer|plan_notions|plan_modules|rattacher|cadre|version|renommer, …} (travail sur le fonds),
        /api/trame/squelette {cours, module, version, quoi, exercices, sections, refaire, ecrire} (n'écrase rien de rempli)
        ou {cours, module, placer: {fiche, section}} (fait appeler un exercice par une section de la capsule)
        ou {cours, module, relier: {fiche, objectifs}} (écrit en tête de la fiche les objectifs travaillés),
-       /api/trame/depart {cours, action: modele|importer, fichier} (cours sans trame : classeur modèle, import)
+       /api/trame/depart {cours, action: vierge|modele|importer, …} (cours sans trame : trame vide, classeur modèle, import)
   GET  /api/quizforge/classeurs, /api/diagforge/dossiers   listes des écrans Questions et Bilans
   GET  /api/reglages          réglages de l'atelier (data/_atelier/reglages.json)
   GET  /api/taches            résumé des tâches de la séance
@@ -1537,6 +1537,8 @@ def gestionnaire(at: Atelier):
                             return self._json({"ok": True, **TR.completer_fonds(cours, str(p.get("action") or ""), p)})
                         if chemin.endswith("depart"):
                             import depart as DP
+                            if p.get("action") == "vierge":
+                                return self._json(DP.vierge(cours, p))
                             if p.get("action") == "modele":
                                 return self._json(DP.modele(cours))
                             if p.get("action") == "importer":
@@ -1572,6 +1574,7 @@ def gestionnaire(at: Atelier):
                             f = (TR.annuler(cours, version, str(p["annuler"])) if p.get("annuler") else
                                  TR.choisir_facon(cours, version, p["facon"]) if "facon" in p else
                                  TR.choisir_fil(cours, version, p["fil_historique"]) if "fil_historique" in p else
+                                 TR.choisir_temps(cours, version, p["temps"]) if "temps" in p else
                                  TR.decider(cours, version, p.get("changements") or [], p.get("entraines") or []))
                             return self._json({"ok": True, "chemin": str(f.relative_to(RACINE)).replace("\\", "/")})
                         f = TR.enregistrer(cours, str(p.get("titre") or ""), depart, p.get("cadre") or None,

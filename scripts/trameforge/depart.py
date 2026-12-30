@@ -1,4 +1,5 @@
-"""TrameForge — démarrer la trame d'un cours qui n'en a pas : écrire le classeur modèle, puis l'importer.
+"""TrameForge — démarrer la trame d'un cours qui n'en a pas : une trame vide, à remplir dans la page, ou l'import
+d'un classeur Excel (le classeur modèle, ou une carte déjà remplie). Dans les deux cas, les fichiers YAML font ensuite foi.
 
 Utilisé par la page « Trame du cours ». Rien n'est remplacé : un classeur ou une trame qui existe est laissé tel quel.
 
@@ -32,6 +33,12 @@ def etat(cours: str) -> dict:
     d = _dossier(cours)
     return {"ok": True, "dossier": _rel(d), "trame": (d / "trame" / "fonds.yaml").is_file(),
             "classeurs": [f.name for f in sorted(d.glob("*.xlsx")) if not f.name.startswith("~")]}
+
+
+def vierge(cours: str, p: dict) -> dict:
+    """Une trame vide : la source principale, un premier cadre et une première version."""
+    import cadres
+    return {"ok": True, **cadres.commencer(_dossier(cours) / "trame", p)}
 
 
 def modele(cours: str) -> dict:

@@ -223,6 +223,170 @@ def _rattacher(f: dict, ident: str, module: str | None) -> str:
     return o["id"]
 
 
+def _refs(f: dict, texte) -> list:
+    """« I.1 ; I.2 ; V.3.5 » : des notions du fonds, ou une partie de l'une d'elles."""
+    par, l = {n["ref"]: n for n in f["notions"]}, []
+    for r in (_une_ligne(t) for t in re.split(r"[;,\n]", str(texte or ""))):
+        if not r or r in l:
+            continue
+        n = par.get(_section(r))
+        if n is None:
+            raise ValueError(f"notion inconnue : « {r} ». Écris-la d'abord dans « Notions »")
+        if r != n["ref"] and r not in {s["ref"] for s in n.get("sous_sections") or []}:
+            raise ValueError(f"« {r} » n'est pas une partie connue de {n['ref']}. Ajoute-la d'abord dans « Notions »")
+        l.append(r)
+    return l
+
+
+def _ranger_partie(f: dict, ident: str, nom: str):
+    """Range un module dans une grande partie du cours, créée au besoin ; une partie vidée disparaît."""
+    l = f.get("parties") or []
+    if not l:                                            # ancienne écriture : la partie est notée sur chaque module
+        for m in f["modules"]:
+            if m.get("partie"):
+                x = next((x for x in l if x["titre"] == m["partie"]), None)
+                if x is None:
+                    l.append(x := {"titre": m["partie"], "modules": []})
+                x["modules"].append(m["id"])
+    actuelle = next((x for x in l if ident in (x.get("modules") or [])), None)
+    if _cle(actuelle["titre"] if actuelle else "") == _cle(nom):
+        return
+    if actuelle:
+        actuelle["modules"].remove(ident)
+    if nom:
+        x = next((x for x in l if _cle(x["titre"]) == _cle(nom)), None)
+        if x is None:
+            l.append(x := {"titre": nom, "modules": []})
+        x["modules"] = sorted([*(x.get("modules") or []), ident])
+    f["parties"] = [x for x in l if x.get("modules")]
+
+
+def _neuf(f: dict, champs: dict, introduction: bool = False) -> str:
+    """Ajoute un module vide au fonds et rend son identifiant."""
+    if introduction and f["introduction"]:
+        raise ValueError("ce cours a déjà une introduction générale")
+    num = 0 if introduction else _numero("m", {m["id"] for m in f["modules"]} | set(f["numeros_retires"]))
+    m = {"id": f"m{num:02d}", "num": num, **{k: v for k, v in champs.items() if v}, "ajoute_le": date.today().isoformat(),
+         "notions": [], "objectifs": []}
+    if num:
+        f["modules"].append(m)
+    else:
+        f["introduction"] = m
+    return m["id"]
+
+
+def plan_modules(d: Path, texte) -> dict:
+    """Crée plusieurs modules d'un coup. Une ligne : un module ; une ligne qui commence par un tiret : un objectif du
+    module au-dessus ; une ligne qui commence par # : la grande partie du cours où vont les modules suivants. Ce qui est
+    déjà dans le fonds est laissé tel quel : la même liste, complétée, peut être recollée."""
+    f, partie, faits, objs, deja, ici = charger(d), "", [], [], [], None
+    titres = {_cle(m["titre"]): m["id"] for m in tous(f)}
+    textes = {_cle(o.get("texte")): m for o, _, m in _objectifs(f)}
+    for i, brut in enumerate(str(texte or "").splitlines(), 1):
+        t = _une_ligne(brut)
+        if not t:
+            continue
+        if t.startswith("#"):
+            partie, ici = t.lstrip("# "), None
+        elif t[0] in "-•–":
+            t = t[1:].strip()
+            if not t:
+                continue
+            if not ici:
+                raise ValueError(f"ligne {i} : « {t} » commence par un tiret, c'est donc un objectif, mais il n'y a pas de module "
+                                 + (f"au-dessus de lui dans « {partie} »" if partie else "au-dessus de lui") + ". Si c'est un module, enlève le tiret")
+            if _cle(t) in textes:
+                if textes[_cle(t)] != ici:
+                    raise ValueError(f"ligne {i} : cet objectif existe déjà dans un autre module, « {t} »")
+                deja.append(t)
+                continue
+            textes[_cle(t)] = ici
+            objs.append((ici, _ajouter_objectif(f, ici, {"texte": t, "statut": "noyau", "exigible": True})["id"]))
+        elif _cle(t) in titres:
+            ici = titres[_cle(t)]
+            deja.append(t)
+        else:
+            ici = titres[_cle(t)] = _neuf(f, {"titre": t})
+            faits.append(ici)
+            if partie:
+                _ranger_partie(f, ici, partie)
+    if not faits and not objs:
+        raise ValueError("tout est déjà dans le fonds : rien à créer" if deja else "écris au moins un module, un par ligne")
+    _ecrire(d, f)
+    for m in {m for m, _ in objs} - set(faits):          # un objectif de plus n'entre pas tout seul dans les versions
+        DE.nouvel_objectif(d, m, [o for x, o in objs if x == m], False)
+    return {"id": (faits or [objs[0][0]])[0], "modules": faits, "objectifs": [o for _, o in objs], "deja": deja}
+
+
+_REF = re.compile(r"(Annexe\s+[A-Za-z0-9]+|[A-Za-z0-9]+(?:\.[0-9]+)+)\.?[\s:–-]+(\S.*)", re.I)
+
+
+def plan_notions(d: Path, texte) -> dict:
+    """Crée d'un coup les notions de la source principale, d'après son sommaire : « I.2 Description du mouvement », une
+    section par ligne ; « I.2.1 … » est une partie de I.2. Un titre de chapitre (« II Déformations ») est laissé de côté."""
+    f = charger(d)
+    par, faits, laisses, deja = {n["ref"]: n for n in f["notions"]}, [], [], []
+    for i, brut in enumerate(str(texte or "").splitlines(), 1):
+        t = _une_ligne(brut)
+        if not t:
+            continue
+        m = _REF.fullmatch(t)
+        if m is None:
+            laisses.append(t)
+            continue
+        ref = re.sub(r"^annexe\s+", "Annexe ", m[1], flags=re.I)
+        titre = m[2]
+        if ref.upper().startswith("H."):
+            raise ValueError(f"ligne {i} : « {ref} » est réservé aux notions prises hors de la source principale")
+        sec = _section(ref)
+        if ref == sec:
+            if ref in par and _cle(par[ref].get("titre")) == _cle(titre):
+                deja.append(ref)
+                continue
+            if ref in par:
+                raise ValueError(f"ligne {i} : la notion {ref} existe déjà, « {par[ref].get('titre')} »")
+            par[ref] = {"ref": ref, "titre": titre, "ajoute_le": date.today().isoformat()}
+            f["notions"].append(par[ref])
+            f["numeros_retires"] = [x for x in f["numeros_retires"] if x != ref]
+        else:
+            if sec not in par:
+                raise ValueError(f"ligne {i} : écris d'abord la section {sec}, avant sa partie {ref}")
+            l = par[sec].setdefault("sous_sections", [])
+            if any(s["ref"] == ref and _cle(s.get("titre")) == _cle(titre) for s in l):
+                deja.append(ref)
+                continue
+            if any(s["ref"] == ref for s in l):
+                raise ValueError(f"ligne {i} : {ref} existe déjà")
+            l.append({"ref": ref, "titre": titre})
+        faits.append(ref)
+    if not faits and deja:
+        raise ValueError("tout est déjà dans le fonds : rien à créer")
+    if not faits:
+        raise ValueError("aucune section reconnue : chaque ligne commence par son numéro, par exemple « I.2 Description du mouvement »")
+    _ecrire(d, f)
+    return {"id": _section(faits[0]), "notions": faits, "laisses": laisses, "deja": deja}
+
+
+def rattacher(d: Path, liste: dict) -> dict:
+    """Range d'un coup plusieurs notions, chacune dans un module : {notion: module}. Les modules qui les couvrent déjà restent."""
+    f, changes, faits = charger(d), set(), []
+    par = {n["ref"]: n for n in f["notions"]}
+    connus = {m["id"]: m for m in tous(f, histoire=True)}
+    for ref, mid in (liste or {}).items():
+        if not mid:
+            continue
+        if ref not in par or mid not in connus:
+            raise ValueError(f"notion ou module inconnu : « {ref} », « {mid} »")
+        deja = {m["id"] for m in connus.values() if any(_section(r) == ref for r in m.get("notions") or [])}
+        changes |= set(_affecter(f, par[ref], deja | {mid}, None, False) or ())
+        faits.append(ref)
+    if not faits:
+        raise ValueError("choisis au moins un module")
+    _ecrire(d, f)
+    DE.redire(d, f, changes)
+    return {"id": faits[0], "notions": faits}
+
+
 def module(d: Path, versions: dict, p: dict) -> dict:
     """Crée ou modifie un module. Aucune version n'est nécessaire : l'onglet « Préparer un choix » l'ajoute à une version."""
     f, ident = charger(d), p.get("id") or None
@@ -254,22 +418,22 @@ def module(d: Path, versions: dict, p: dict) -> dict:
         raise ValueError("le même objectif est écrit deux fois")
     for i in choisis:
         _refuser_si_cite(d, i, "changer son numéro")
+    refs = _refs(f, p["notions"]) if p.get("notions") is not None else None
     if ident:
         _changer(_module(f, ident), champs)
     else:
-        if p.get("introduction") and f["introduction"]:
-            raise ValueError("ce cours a déjà une introduction générale")
-        num = 0 if p.get("introduction") else _numero("m", {m["id"] for m in f["modules"]} | set(f["numeros_retires"]))
-        ident = f"m{num:02d}"
-        neuf = {"id": ident, "num": num, **{k: v for k, v in champs.items() if v}, "ajoute_le": date.today().isoformat(),
-                "notions": [], "objectifs": []}
-        if num:
-            f["modules"].append(neuf)
-        else:
-            f["introduction"] = neuf
+        ident = _neuf(f, champs, bool(p.get("introduction")))
+    if p.get("partie") is not None and ident != INTRO:
+        _ranger_partie(f, ident, _une_ligne(p["partie"]))
     faits = [_rattacher(f, i, ident) for i in choisis]
     faits += [_ajouter_objectif(f, ident, {"texte": t, "statut": "noyau", "exigible": True})["id"] for t in textes]
     changes = set()
+    if refs is not None and refs != _module(f, ident)["notions"]:
+        _module(f, ident)["notions"] = refs
+        changes.add(ident)
+        for n in f["notions"]:
+            if n["ref"] in {_section(r) for r in refs}:
+                _changer(n, {"prevu": None, "hors_module": None})
     if prevu:       # le module à faire est fait : ce qui l'attendait encore le rejoint
         for n in f["notions"]:
             if n.get("prevu") == prevu:

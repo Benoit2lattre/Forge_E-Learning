@@ -17,6 +17,10 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Retrouver ce qui manque** : chaque « à compléter » mène droit à la liste à remplir, et « Préparer un choix » montre ce qui reste. La question « Évalué ou utilisé au bureau d'étude » disparaît : « Exigible » la remplace.
 - **Un objectif se règle comme une notion**, dans « Préparer un choix » ; la page signale un objectif traité dont toute la source est en impasse, et un module en impasse dont une partie est traitée.
 - **Fil historique** : sa forme se note pour chaque version (`fil_historique`).
+- **Démarrer un cours sans Excel** : « Commencer une trame vide » écrit le premier cadre et la première version ; la page guide ensuite étape par étape. Les notions se créent d'après le sommaire de la source, les modules et leurs objectifs d'après une liste, d'un seul coup. Cadres et versions se créent et se modifient dans « Compléter le fonds » (`scripts/trameforge/cadres.py`). Un module dit aussi quelles notions, ou parties de notion, il couvre.
+- **Écrire une liste sans surprise** : la page montre ce qui sera créé avant de l'écrire, signale un objectif sans module, et laisse tel quel ce qui existe déjà. Une saisie commencée est gardée dans le navigateur. Les notions se rangent dans les modules en une fois.
+- **Séances une par une et évaluations** : un cadre peut décrire des séances différentes (`programme`) et ses évaluations (`evaluations` : sorte, nombre, durée, part de la note, où leur temps compte). Un devoir à la maison s'ajoute au travail personnel.
+- **Temps par module** : chaque version garde les heures prévues par module (`temps`) et les compare au cadre.
 - L'export Excel porte sa date : c'est une photo, jamais relue. Il a une feuille « Quatre questions ».
 
 ### TrameForge 0.1 — importer une carte du fonds, voir la trame

@@ -212,6 +212,50 @@ def annuler(d: Path, vid: str, le: str, ordre: list) -> Path:
     return f
 
 
+def renommer(d: Path, vid: str, titre: str) -> Path:
+    """Change le titre d'une version, sans toucher au reste du fichier."""
+    f = _fichier(d, vid)
+    t, n = re.subn(r"^titre:.*\n(?:[ \t]+.*\n)*", lambda _: texte({"titre": titre}), f.read_text(encoding="utf-8"), count=1, flags=re.M)
+    if not n or (yaml.load(t, Loader=LECTEUR) or {}).get("titre") != titre:
+        raise ValueError("le nom n'a pas pu être écrit : le fichier de la version n'a pas de titre")
+    _poser(f, t)
+    return f
+
+
+TEMPS = ("cours_h", "td_h", "personnel_h")
+
+
+def choisir_temps(d: Path, vid: str, temps: dict) -> Path:
+    """Écrit le temps prévu pour des modules ({module: {cours_h, td_h, personnel_h}}), sans toucher aux statuts ni aux
+    modules qui ne sont pas cités. Un temps vide s'efface."""
+    f = _fichier(d, vid)
+    l = dict(lire(f).get("temps") or {})
+    for m, x in (temps or {}).items():
+        if not re.fullmatch(r"m\d+", str(m)):
+            raise ValueError(f"module inconnu : « {m} »")
+        y = {}
+        for k in TEMPS:
+            t = str(x.get(k) if x.get(k) is not None else "").strip().replace(",", ".")
+            if t:
+                if not re.fullmatch(r"\d{1,3}(\.\d+)?", t):
+                    raise ValueError(f"module {int(m[1:])} : « {t} » n'est pas une durée en heures")
+                y[k] = int(float(t)) if float(t) == int(float(t)) else float(t)
+        l[m] = y
+        if not y:
+            l.pop(m)
+    l = {m: l[m] for m in sorted(l)}
+    t = f.read_text(encoding="utf-8")
+    bloc = texte({"temps": l}) if l else ""
+    if re.search(r"^temps:", t, re.M):
+        t = re.sub(r"^temps:.*\n(?:[ \t]+.*\n)*", lambda _: bloc, t, count=1, flags=re.M)
+    else:
+        t = re.sub(r"^titre:.*\n(?:[ \t]+.*\n)*", lambda m: m[0] + bloc, t, count=1, flags=re.M)
+    if ((yaml.load(t, Loader=LECTEUR) or {}).get("temps") or {}) != l:
+        raise ValueError("les temps n'ont pas pu être écrits : le fichier de la version n'a pas de titre")
+    _poser(f, t)
+    return f
+
+
 def choisir_fil(d: Path, vid: str, forme: str | None) -> Path:
     """Écrit la forme du fil historique d'une version, sans toucher au reste du fichier."""
     f, forme = _fichier(d, vid), " ".join(str(forme or "").split())
