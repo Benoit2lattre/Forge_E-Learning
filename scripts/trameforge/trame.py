@@ -89,6 +89,10 @@ def charger(cours: str, essai: dict | None = None):
 def controler(fonds: dict) -> list:
     """Ce qui reste à préciser dans le fonds, tel qu'il est aujourd'hui."""
     sig, pris = [], {_section(r) for m in FO.tous(fonds, histoire=True) for r in m["notions"]}
+    for m in fonds["modules"]:
+        manque = [t for cle, t in (("objectifs", "aucun objectif"), ("notions", "aucune notion")) if not m.get(cle)]
+        if m["id"] != "histoire" and manque:
+            sig.append(f"Module {m['num']} {m['titre']} : {' ni '.join(manque)}")
     for m in FO.tous(fonds):
         for genre in ("approches", "variantes"):
             l = m.get(genre) or []
@@ -569,6 +573,22 @@ def _statuts_lus(e: dict | None, facon: str | None) -> dict | None:
     return {**e, "plein": code(tout), "incomplet": {r: l for r, s in tout.items() if (l := a_completer(s, facon))}}
 
 
+def temps_douteux(versions: list, fonds: dict) -> list:
+    """Un temps qui contredit la réponse donnée : des heures de TD sans TD, ou un TD sans aucune heure."""
+    titres = {m["id"]: f"{m['num']} {m['titre']}" for m in fonds["modules"]}
+    sig = []
+    for v in versions:
+        for m, t in temps_de(v, versions).items():
+            e = next((x for x in v.get("modules") or [] if x["module"] == m), None)
+            dit = reponses(e["statut"]).get("travaux dirigés") if e else None
+            h = t.get("td_h")
+            if dit == "présentiel" and h == 0:
+                sig.append(f"{v.get('titre') or v['id']}, module {titres.get(m, m)} : travaux dirigés en présentiel, mais 0 h prévue")
+            elif dit == "rien" and h:
+                sig.append(f"{v.get('titre') or v['id']}, module {titres.get(m, m)} : aucun travaux dirigés, mais {h:g} h prévues".replace(".", ","))
+    return sig
+
+
 def temps_de(v: dict, versions: list) -> dict:
     """Le temps prévu par module. Une version dérivée reprend celui de sa version de départ, sauf où elle écrit le sien."""
     base = next((w for w in versions if w["id"] == v.get("derive_de")), None)
@@ -667,6 +687,7 @@ def _sortes() -> list:
 
 def lire(cours: str) -> dict:
     d, fonds, cadres, versions, sig = charger(cours)
+    sig = sig + temps_douteux(versions, fonds)
     par_cadre = {c["id"]: c for c in cadres}
     modules = []
     rattache = {}
@@ -694,7 +715,7 @@ def lire(cours: str) -> dict:
              for o in m.get(k, [])]
     return {"ok": True, "cours": cours, "dossier": str(d.relative_to(chemins.RACINE)).replace("\\", "/"),
             "origine": fonds.get("origine"), "statuts": fonds.get("statuts") or STATUTS,
-            "parties": parties(fonds), "introduction": introduction, "prevus": fonds["prevus"], "modules": modules, "versions": sortie, "notions": notions, "choix": choix,
+            "parties": parties(fonds), "introduction": introduction, "prevus": fonds["prevus"], "chapitres": {str(k): t for k, t in (fonds.get("chapitres") or {}).items()}, "modules": modules, "versions": sortie, "notions": notions, "choix": choix,
             "objectifs": _objectifs(d, fonds), "signalements": sig,
             "cadres": cadres, "source": next((s.get("titre") for s in fonds.get("sources") or []), None),
             "facons": list(DE.FACONS), "evaluations": _sortes(),
@@ -718,6 +739,8 @@ def completer_fonds(cours: str, action: str, p: dict) -> dict:
         return FO.notion(d, p)
     if action == "plan_notions":
         return FO.plan_notions(d, p.get("texte"))
+    if action == "chapitres":
+        return FO.chapitres(d, p.get("noms"))
     if action == "rattacher":
         return FO.rattacher(d, p.get("liste") or {})
     if action == "plan_modules":
@@ -958,6 +981,7 @@ def exporter(cours: str) -> Path:
     from openpyxl.utils import get_column_letter
 
     d, fonds, cadres, versions, sig = charger(cours)
+    sig = sig + temps_douteux(versions, fonds)
     if not fonds["notions"] and not any(m["id"] != "histoire" for m in fonds["modules"]):
         raise ValueError("la trame est encore vide : écris d'abord des notions ou des modules, puis exporte")
     wb = Workbook()
@@ -979,7 +1003,7 @@ def exporter(cours: str) -> Path:
             c.font = gras
             if i > larges:
                 c.alignment = vertical
-        ws.freeze_panes = ws.cell(2, larges + 1 if larges < len(titres) else 1)
+        ws.freeze_panes = f"{ws.cell(1, larges + 1 if larges < len(titres) else 1).column_letter}2"
         ws.row_dimensions[1].height = 130
 
     # 1. Modules × versions
@@ -1020,7 +1044,13 @@ def exporter(cours: str) -> Path:
     for m in ([intro] if intro else []) + fonds["modules"]:
         for r in m.get("notions", []):
             rattache.setdefault(_section(r), []).append(m["id"])
+    noms, vu = {str(k): t for k, t in (fonds.get("chapitres") or {}).items()}, None
     for n in fonds["notions"]:
+        chap = n["ref"].split(".")[0]
+        if noms.get(chap) and chap != vu:
+            ws.append([chap, noms[chap]])
+            ws.cell(ws.max_row, 1).font = ws.cell(ws.max_row, 2).font = gras
+        vu = chap
         ws.append([n["ref"], n.get("titre"), ", ".join(sorted(set(rattache.get(n["ref"], []))))
                    or (f"à faire : {n['prevu']}" if n.get("prevu") else "hors module, par choix" if n.get("hors_module") else "module manquant"),
                    " ; ".join(f"{k} : {x}" if x else k for k, x in (n.get("supports") or {}).items())])
@@ -1188,6 +1218,12 @@ def exporter(cours: str) -> Path:
     # 5. Ce qui ouvre le cours, et l'historique des décisions
     lignes = [(v, x, ch) for v in versions for x in DE.lots(v) for ch in x.get("changements") or []]
     if intro or lignes:
+        noms = {m["id"]: f"module {m['num']} {m['titre']}" for m in fonds["modules"]}
+        noms.update({n["ref"]: f"{n['ref']} {n['titre']}" for n in fonds.get("notions") or []})
+        noms.update({o["id"]: f"objectif {int(o['id'][4:6])}.{int(o['id'][7:])} {o['texte']}" for m in FO.tous(fonds) for o in m.get("objectifs") or []
+                     if re.fullmatch(r"obj-\d\d\.\d\d", o["id"])})
+        if fonds.get("introduction"):
+            noms["m00"] = f"module 0 {fonds['introduction']['titre']}"
         ws = wb.create_sheet("Ouverture et décisions")
         ws.append(["Version", "Quoi", "Statut", "Sauf", "Raison ou objet"])
         for c in ws[1]:
@@ -1199,19 +1235,29 @@ def exporter(cours: str) -> Path:
                            f"au début du module {int(e['dans'][1:])}" if e["dans"] else "à part, avant le premier module"])
         for v in versions:
             for x in (v.get("complements") or {}).get("a_rappeler") or []:
-                ws.append([v.get("titre") or v["id"], f"À rappeler : {x['objectif']}", "", "", x.get("quand") or ""])
+                ws.append([v.get("titre") or v["id"], f"À rappeler : {noms.get(x['objectif'], x['objectif'])}", "", "", x.get("quand") or ""])
         for v, x, ch in lignes:
-            ws.append([v.get("titre") or v["id"], ", ".join(_liste(ch["cible"])), ch.get("vers") or ("comme le module" if ch.get("suit") else "retiré"),
+            ws.append([v.get("titre") or v["id"], ", ".join(noms.get(x, x) for x in _liste(ch["cible"])), ch.get("vers") or ("comme le module" if ch.get("suit") else "retiré"),
                        " ; ".join(f"{r} : {s}" for r, s in (ch.get("sauf") or {}).items()), f"{x['le'][:10]} : {ch.get('raison') or 'sans raison notée'}"])
         for col, w in zip("ABCDE", (24, 60, 26, 30, 80)):
             ws.column_dimensions[col].width = w
 
     ws = wb.create_sheet("Cadres")
-    cles = ["id", "nom", "ecole", "seances", "cours_par_seance_h", "td_par_seance_h", "volume_total_h",
-            "hanp_officielles_h", "hanp_estimees_h", "devoirs_h", "ects", "charge_h", "heures_par_credit", "avant", "apres", "remarques"]
-    entete(ws, cles, 99)
+    def volume(c, cle):
+        if c.get("programme"):
+            return sum(x.get(cle) or 0 for x in c["programme"])
+        x, n = c.get(cle.replace("_h", "_par_seance_h")), c.get("seances")
+        return x * n if isinstance(x, (int, float)) and isinstance(n, (int, float)) else None
+    colonnes = [("Cadre", "nom", 34), ("École", "ecole", 12), ("Séances", "seances", 10), ("Cours magistral (h)", "cours_h", 19),
+                ("Travaux dirigés (h)", "td_h", 18), ("Examens (h)", "examens_h", 13), ("Heures programmées (h)", "volume_total_h", 23),
+                ("Travail personnel déclaré (h)", "hanp_officielles_h", 28), ("Travail personnel estimé (h)", "hanp_estimees_h", 27),
+                ("Devoirs et projets (h)", "devoirs_h", 21), ("Charge en tout (h)", "charge_h", 18), ("Crédits (ECTS)", "ects", 15),
+                ("Heures par crédit", "heures_par_credit", 17), ("Fait suite à", "avant", 24), ("Suivi de", "apres", 24), ("Remarques", "remarques", 50)]
+    entete(ws, [t for t, _, _ in colonnes], 99)
     for c in cadres:
-        ws.append([c.get(k) for k in cles])
+        ws.append([volume(c, k) if k in ("cours_h", "td_h") else c.get(k) for _, k, _ in colonnes])
+    for i, (_, _, w) in enumerate(colonnes, 1):
+        ws.column_dimensions[ws.cell(1, i).column_letter].width = w
     ws.row_dimensions[1].height = 20
 
     lignes = [(c, "séance", f"séance {i}", None, s.get("cours_h"), s.get("td_h"), None, s.get("contenu")) for c in cadres for i, s in enumerate(c.get("programme") or [], 1)] \
@@ -1236,7 +1282,7 @@ def exporter(cours: str) -> Path:
 
     # 6. Signalements
     ws = wb.create_sheet("Signalements")
-    ws.append(["Ce qui reste à préciser dans le fonds"])
+    ws.append(["Ce qui reste à préciser" if sig else "Rien à préciser"])
     ws.cell(1, 1).font = gras
     for s in sig:
         ws.append([s])

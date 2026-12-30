@@ -18,7 +18,7 @@ Routes :
        /api/trame/couverture {cours} (ce qui existe par module, objectifs et sections),
        /api/trame/enregistrer {cours, titre, depart, cadre, changements, entraines, remplacer},
        /api/trame/decider {cours, version, changements, entraines} (change la version elle-même), {…, annuler: date}, {…, facon}, {…, temps} ou {…, fil_historique},
-       /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer|plan_notions|plan_modules|rattacher|cadre|version|renommer, …} (travail sur le fonds),
+       /api/trame/completer {cours, action: objectif|module|notion|prevu|chemins|transverse|placer|retenir|retirer|plan_notions|plan_modules|rattacher|chapitres|cadre|version|renommer, …} (travail sur le fonds),
        /api/trame/squelette {cours, module, version, quoi, exercices, sections, refaire, ecrire} (n'écrase rien de rempli)
        ou {cours, module, placer: {fiche, section}} (fait appeler un exercice par une section de la capsule)
        ou {cours, module, relier: {fiche, objectifs}} (écrit en tête de la fiche les objectifs travaillés),

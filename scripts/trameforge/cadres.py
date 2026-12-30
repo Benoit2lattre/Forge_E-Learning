@@ -21,7 +21,7 @@ from statuts import STATUTS  # noqa: E402
 TEXTES = ("ecole", "poly", "avant", "apres", "remarques")
 NOMBRES = {"seances": "nombre de séances", "cours_par_seance_h": "heures de cours par séance",
            "td_par_seance_h": "heures de TD par séance", "examens_h": "heures d'examen",
-           "hanp_estimees_h": "travail personnel estimé", "ects": "crédits"}
+           "hanp_officielles_h": "travail personnel déclaré", "hanp_estimees_h": "travail personnel estimé", "ects": "crédits"}
 # une évaluation, et l'endroit où son temps compte
 EVALUATIONS = ("quiz", "devoir sur table", "bureau d'étude", "projet", "devoir à la maison", "contrôle continu")
 COMPTE = ("examens", "travail personnel", "séances")
@@ -73,7 +73,7 @@ def _totaux(c: dict):
         c["volume_total_h"] = _rond(c["volume_seances_h"] + (c.get("examens_h") or 0))
     if c.get("volume_total_h") is not None and c.get("hanp_estimees_h") is not None:
         c["charge_h"] = _rond(c["volume_total_h"] + c["hanp_estimees_h"] + (c.get("devoirs_h") or 0))
-        c["ecart_hanp_h"] = _rond(c["hanp_estimees_h"] - (c.get("hanp_officielles_h") or 0))
+        c["ecart_hanp_h"] = _rond(c["hanp_estimees_h"] + (c.get("devoirs_h") or 0) - (c.get("hanp_officielles_h") or 0))
         if c.get("ects"):
             c["heures_par_credit"] = _rond(c["charge_h"] / c["ects"])
 

@@ -6,7 +6,7 @@ Dans l'atelier, écran **Cours**, bouton **Trame du cours**. Les images montrent
 
 1. Écran **Cours** : créer le cours, puis ouvrir **Trame du cours**.
 2. Dans « Commencer une trame vide », donner un nom à la première version, puis cliquer sur **Commencer la trame vide**. Le reste peut attendre.
-3. **Notions** : coller le sommaire de la source, une section par ligne avec son numéro (« I.2 Description du mouvement »), puis **Créer ces notions**. L'aperçu montre ce qui sera créé.
+3. **Notions** : coller le sommaire de la source, une section par ligne avec son numéro (« I.2 Description du mouvement »), puis **Créer ces notions**. L'aperçu montre ce qui sera créé. Une ligne « II Déformations » donne son nom au chapitre.
 4. **Modules** : une ligne par module, sans tiret ; dessous, un tiret devant chaque objectif ; `#` devant le nom d'une grande partie du cours.
 5. **Ranger les notions dans les modules**, dans un seul tableau. Les prérequis s'écrivent en ouvrant chaque module.
 6. **Cadres et versions** : si les séances ne se ressemblent pas, les décrire une par une ; ajouter les évaluations. Les totaux se calculent en dessous.

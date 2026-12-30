@@ -10,6 +10,7 @@ page ou d'une modification à la main. Il contient :
   dans la numérotation que voient les étudiants. Chaque version dit si elle le donne à part, ou au début d'un module ;
 - ``objectifs_libres`` : ceux qui attendent leur module, avec un numéro provisoire ``obj-ar.xx`` (« à rattacher ») ;
 - ``prevus`` : les modules à faire. Un nom suffit pour y ranger des objectifs et des notions ; un numéro vient à la création ;
+- ``chapitres`` : le nom des chapitres de la source, par numéro (« II » ou « 2 ») ;
 - ``parties`` : les grandes parties du cours, dans l'ordre d'affichage.
 
 Ce que chaque version fait d'un module ou d'un objectif est dans le fichier de la version (voir ``decisions.py``).
@@ -49,7 +50,7 @@ def charger(d: Path) -> dict:
 
 
 def _ecrire(d: Path, f: dict):
-    DE.ecrire(d / FICHIER, {k: v for k, v in f.items() if v or k not in ("introduction", "objectifs_libres", "prevus", "numeros_retires")})
+    DE.ecrire(d / FICHIER, {k: v for k, v in f.items() if v or k not in ("introduction", "chapitres", "objectifs_libres", "prevus", "numeros_retires")})
 
 
 def tous(fonds: dict, histoire: bool = False) -> list:
@@ -321,10 +322,30 @@ def plan_modules(d: Path, texte) -> dict:
 _REF = re.compile(r"(Annexe\s+[A-Za-z0-9]+|[A-Za-z0-9]+(?:\.[0-9]+)+)\.?[\s:–-]+(\S.*)", re.I)
 
 
+_CHAPITRE = re.compile(r"(?:chapitre\s+)?([IVXLC]+|\d{1,2})(?:\.\s*|\s*[:–-]\s*|\s+)(\S.*)")
+
+
+def chapitres(d: Path, noms: dict) -> dict:
+    """Le nom des chapitres de la source : {« II » ou « 2 » : nom}. Un nom vide s'efface."""
+    f = charger(d)
+    connus = {n["ref"].split(".")[0] for n in f["notions"] if "." in n["ref"] and not n["ref"].startswith("H.")}
+    l = dict(f.get("chapitres") or {})
+    for k, nom in (noms or {}).items():
+        if k not in connus:
+            raise ValueError(f"aucune notion ne commence par « {k} »")
+        l.pop(k, None)
+        if _une_ligne(nom):
+            l[k] = _une_ligne(nom)
+    f["chapitres"] = l
+    _ecrire(d, f)
+    return {"id": "", "chapitres": l}
+
+
 def plan_notions(d: Path, texte) -> dict:
     """Crée d'un coup les notions de la source principale, d'après son sommaire : « I.2 Description du mouvement », une
-    section par ligne ; « I.2.1 … » est une partie de I.2. Un titre de chapitre (« II Déformations ») est laissé de côté."""
+    section par ligne ; « I.2.1 … » est une partie de I.2. « II Déformations » donne son nom au chapitre."""
     f = charger(d)
+    noms, neufs = {str(k): v for k, v in (f.get("chapitres") or {}).items()}, []
     par, faits, laisses, deja = {n["ref"]: n for n in f["notions"]}, [], [], []
     for i, brut in enumerate(str(texte or "").splitlines(), 1):
         t = _une_ligne(brut)
@@ -332,7 +353,12 @@ def plan_notions(d: Path, texte) -> dict:
             continue
         m = _REF.fullmatch(t)
         if m is None:
-            laisses.append(t)
+            c = _CHAPITRE.fullmatch(t)
+            if c is None:
+                laisses.append(t)
+            elif c[1] not in noms:
+                noms[c[1]] = c[2]
+                neufs.append(c[1])
             continue
         ref = re.sub(r"^annexe\s+", "Annexe ", m[1], flags=re.I)
         titre = m[2]
@@ -359,12 +385,15 @@ def plan_notions(d: Path, texte) -> dict:
                 raise ValueError(f"ligne {i} : {ref} existe déjà")
             l.append({"ref": ref, "titre": titre})
         faits.append(ref)
-    if not faits and deja:
+    connus = {n["ref"].split(".")[0] for n in f["notions"]}
+    neufs = [k for k in neufs if k in connus]            # un chapitre sans section n'est pas gardé
+    if not faits and not neufs and deja:
         raise ValueError("tout est déjà dans le fonds : rien à créer")
-    if not faits:
+    if not faits and not neufs:
         raise ValueError("aucune section reconnue : chaque ligne commence par son numéro, par exemple « I.2 Description du mouvement »")
+    f["chapitres"] = {k: v for k, v in noms.items() if k in connus}
     _ecrire(d, f)
-    return {"id": _section(faits[0]), "notions": faits, "laisses": laisses, "deja": deja}
+    return {"id": _section(faits[0]) if faits else "", "notions": faits, "laisses": laisses, "deja": deja, "chapitres": neufs}
 
 
 def rattacher(d: Path, liste: dict) -> dict:

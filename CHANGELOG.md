@@ -21,7 +21,9 @@ Premier essai réel de la traduction de bout en bout : un module d'un cours de 
 - **Écrire une liste sans surprise** : la page montre ce qui sera créé avant de l'écrire, signale un objectif sans module, et laisse tel quel ce qui existe déjà. Une saisie commencée est gardée dans le navigateur. Les notions se rangent dans les modules en une fois.
 - **Séances une par une et évaluations** : un cadre peut décrire des séances différentes (`programme`) et ses évaluations (`evaluations` : sorte, nombre, durée, part de la note, où leur temps compte). Un devoir à la maison s'ajoute au travail personnel.
 - **Temps par module** : chaque version garde les heures prévues par module (`temps`) et les compare au cadre.
-- L'export Excel porte sa date : c'est une photo, jamais relue. Il a une feuille « Quatre questions ».
+- L'export Excel porte sa date : c'est une photo, jamais relue. Il a des feuilles « Quatre questions », « Séances et évaluations » et « Temps par module », nomme les modules et les objectifs, et liste ce qui reste à préciser (module sans objectif ou sans notion, temps qui contredit une réponse).
+- **Chapitres de la source** : leur nom se garde (`chapitres`), depuis le sommaire collé ou « Nommer les chapitres ». Les objectifs se distinguent des notions dans la page.
+- **Travail personnel déclaré** : il se saisit dans le cadre, à côté du travail personnel estimé. Il ne s'ajoute pas à la charge.
 
 ### TrameForge 0.1 — importer une carte du fonds, voir la trame
 
